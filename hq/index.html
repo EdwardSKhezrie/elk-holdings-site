@@ -629,6 +629,7 @@ function norm(d){
   d.tags = (Array.isArray(d.tags) ? d.tags : []).filter(t => TAGS[t]); if (!d.tags.length) d.tags = ["watch"];
   ["highlights","debt","path","gaps","src","contacts"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   if (d.year == null) d.year = 2026;
+  if (!MKT[d.mkt]){ d.mktName = d.mkt || ""; d.mkt = /long island|nassau|suffolk|westchester|new york|\bNY\b/i.test((d.mkt || "") + " " + (d.addr || "")) ? "NYC" : /jersey|\bNJ\b/i.test((d.mkt || "") + " " + (d.addr || "")) ? "NJ" : /miami|\bFL\b/i.test((d.mkt || "") + " " + (d.addr || "")) ? "Miami" : "National"; }
   d.score = fit(d); return d;
 }
 async function loadRoom(){
@@ -764,7 +765,7 @@ function findsList(){
   };
   h += fold("em", "Emailed", sent.sort((a, b) => (SENT[b.id] === "replied") - (SENT[a.id] === "replied")), true);
   h += fold("old", "Older deals", old, false);
-  h += `<p class="dim" style="font-size:13px;margin-top:22px">New finds are added at 7 AM and 1 PM. Open a find and tap Send from Outlook; replies are tracked on the find.</p>`;
+  h += `<p class="dim" style="font-size:13px;margin-top:22px">New finds are added at 7 AM, 11 AM, 3 PM and 7 PM, nationwide. Open a find and tap Send from Outlook; replies are tracked on the find.</p>`;
   $("#main").innerHTML = h;
   document.querySelectorAll(".chip").forEach(b => b.onclick = () => { F_ST.mkt = b.dataset.m; LS.set("fst", F_ST); findsList(); });
   document.querySelectorAll(".folder[data-k]").forEach(fb => fb.onclick = () => { const k = fb.dataset.k; F_ST[k] = !F_ST[k]; LS.set("fst", F_ST); findsList(); });
@@ -780,7 +781,7 @@ function card(d){
     <div class="bd"><div class="tags">${d.tags.map(t => `<span class="tag ${red(t) ? "red" : ""}">${TAGS[t][0]}</span>`).join("")}</div>
       <div class="nm">${esc(d.name)}</div><div class="ad">${esc(d.addr)}</div>
       <div class="hl">${esc(d.headline || "")}</div>
-      <div class="facts"><span><b>${occTxt(d)}</b> occ.</span><span><b>${d.sf ? Math.round(d.sf / 1000) + "K" : "—"}</b> SF</span><span>${esc(MKT[d.mkt] || d.mkt)}</span><span style="margin-left:auto">${fmtDate(d.news)}</span></div></div></article>`;
+      <div class="facts"><span><b>${occTxt(d)}</b> occ.</span><span><b>${d.sf ? Math.round(d.sf / 1000) + "K" : "—"}</b> SF</span><span>${esc(d.mktName || MKT[d.mkt] || d.mkt)}</span><span style="margin-left:auto">${fmtDate(d.news)}</span></div></div></article>`;
 }
 function findPage(id){
   mark("finds");

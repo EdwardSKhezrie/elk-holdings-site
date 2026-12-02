@@ -778,7 +778,10 @@ function findsList(){
     return `<button class="folder" data-k="${key}" aria-expanded="${open}"><span class="fi">${open ? "▾" : "▸"}</span> ${label} <span class="dim">${arr.length}</span></button>` +
       (open ? `<div class="finds">${arr.map(d => sub ? card(d).replace('<div class="tags">', `<div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc(SL[SENT[d.id]] || "Emailed")}</span>`) : card(d)).join("")}</div>` : "");
   };
-  h += fold("em", "Emailed", sent.sort((a, b) => (SENT[b.id] === "replied") - (SENT[a.id] === "replied")), true);
+  const rep = sent.filter(d => SENT[d.id] === "replied"), waiting = sent.filter(d => SENT[d.id] !== "replied");
+  if (F_ST.rp === undefined) F_ST.rp = true;
+  h += fold("rp", "Replied — they wrote back", rep, true);
+  h += fold("em", "Emailed — waiting for a reply", waiting, true);
   h += fold("old", "Older deals", old, false);
   h += `<p class="dim" style="font-size:13px;margin-top:22px">New finds are added at 7 AM, 11 AM, 3 PM and 7 PM, nationwide. Open a find and tap Send from Outlook; replies are tracked on the find.</p>`;
   $("#main").innerHTML = h;

@@ -92,6 +92,7 @@ h3{font-family:var(--mark);font-weight:500;font-size:11px;letter-spacing:.22em;t
 .fcard .ph img{width:100%;height:100%;object-fit:cover;opacity:.82}
 .ph .mono{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mark);color:rgba(201,164,92,.35);font-size:30px;letter-spacing:.2em}
 .fit{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid var(--line2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;color:var(--gold-hi)}
+.auc{position:absolute;top:12px;left:12px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.72);border:1px solid var(--line2)}.auc.d5{background:#B3261E;border-color:#B3261E}.auc.d7{background:#C2410C;border-color:#C2410C}.auc.d14{background:#A16207;border-color:#A16207}.aucbox{border:1px solid #C9A45C;border-radius:14px;padding:14px 16px;margin:0 0 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.aucbox b.big{font-family:var(--disp);font-size:26px}
 .fcard .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
 .fcard .nm{font-family:var(--disp);font-size:22px;font-weight:600;line-height:1.1}
 .fcard .ad{font-size:13px;color:var(--muted)}
@@ -623,7 +624,7 @@ async function loadFinds(){
     fresh[x.sha] = d; out.push(d);
   }));
   FC = fresh;
-  S.finds = out.filter(d => !removed.includes(d.id)).map(norm);
+  S.finds = out.filter(d => !removed.includes(d.id) && !aucPast(d)).map(norm);
 }
 function norm(d){
   d.tags = (Array.isArray(d.tags) ? d.tags : []).filter(t => TAGS[t]); if (!d.tags.length) d.tags = ["watch"];
@@ -632,6 +633,18 @@ function norm(d){
   if (!MKT[d.mkt]){ d.mktName = d.mkt || ""; d.mkt = /long island|nassau|suffolk|westchester|new york|\bNY\b/i.test((d.mkt || "") + " " + (d.addr || "")) ? "NYC" : /jersey|\bNJ\b/i.test((d.mkt || "") + " " + (d.addr || "")) ? "NJ" : /miami|\bFL\b/i.test((d.mkt || "") + " " + (d.addr || "")) ? "Miami" : "National"; }
   d.score = fit(d); return d;
 }
+/* Auction countdown. d.auction = {start, end, endNote, kind, bid, url, src}; dates are YYYY-MM-DD (local). */
+function aucDays(d){ const a = d.auction; if (!a || !a.end) return null; const e = new Date(a.end + "T23:59:59"), t = new Date(); t.setHours(0, 0, 0, 0); return Math.floor((e - t) / 864e5); }
+function aucPast(d){ const n = aucDays(d); return n !== null && n < 0; }
+function aucInfo(d){
+  const n = aucDays(d); if (n === null || n < 0) return null;
+  const a = d.auction, on = new Date(a.start + "T12:00:00") > new Date() ? "Starts " + aucDay(a.start) : "Ends " + aucDay(a.end);
+  const lbl = n === 0 ? "Ends today" : n === 1 ? "1 day left" : n + " days left";
+  const cls = n <= 5 ? "d5" : n <= 7 ? "d7" : n <= 14 ? "d14" : "";
+  const band = n <= 5 ? "5 days or less" : n <= 7 ? "This week" : n <= 14 ? "Within 2 weeks" : "Later";
+  return { n, lbl: n > 14 ? "Auction " + aucDay(a.start) : lbl, cls, band, on };
+}
+function aucDay(x){ const d = new Date(x + "T12:00:00"); return isNaN(d) ? x : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined }); }
 async function loadRoom(){
   const repo = await gh(cfg.room, "");
   S.branch = repo.default_branch || "main";
@@ -755,6 +768,8 @@ function findsList(){
   const isNew = d => d.added && Date.parse(d.added) >= wk, wasSent = d => !!SENT[d.id];
   const cur = list.filter(d => !wasSent(d) && isNew(d)), sent = list.filter(wasSent), old = list.filter(d => !wasSent(d) && !isNew(d));
   const SL = { outlook: "Opened in Outlook", scheduled: "Scheduled", sent: "Sent", replied: "Replied" };
+  const auc = list.filter(d => aucInfo(d)).sort((a, b) => aucDays(a) - aucDays(b));
+  if (auc.length) h += `<div class="eyebrow" style="margin:18px 0 10px">Auctions coming due · ${auc.length}</div><div class="finds">${auc.map(card).join("")}</div>`;
   h += `<div class="eyebrow" style="margin:18px 0 10px">New this week · last 7 days · ${cur.length}</div>`;
   h += cur.length ? `<div class="finds">${cur.map(card).join("")}</div>` : `<p class="muted">No new finds in the last 7 days that haven't been emailed.</p>`;
   const fold = (key, label, arr, sub) => {
@@ -777,7 +792,7 @@ function photo(d, cls){
 function card(d){
   const red = t => ["reo","note","fc"].includes(t);
   return `<article class="fcard" tabindex="0" onclick="go('finds/${esc(d.id)}')" onkeydown="if(event.key==='Enter')go('finds/${esc(d.id)}')">
-    <div class="ph">${photo(d)}<span class="fit">${d.score} · ${fitWord(d.score)}</span></div>
+    <div class="ph">${photo(d)}${(() => { const a = aucInfo(d); return a ? `<span class="auc ${a.cls}">⏱ ${esc(a.lbl)}</span>` : ""; })()}<span class="fit">${d.score} · ${fitWord(d.score)}</span></div>
     <div class="bd"><div class="tags">${d.tags.map(t => `<span class="tag ${red(t) ? "red" : ""}">${TAGS[t][0]}</span>`).join("")}</div>
       <div class="nm">${esc(d.name)}</div><div class="ad">${esc(d.addr)}</div>
       <div class="hl">${esc(d.headline || "")}</div>
@@ -792,6 +807,7 @@ function findPage(id){
   let h = `<button class="back" onclick="go('finds')">← All finds</button>
   <div class="hero"><div class="ph">${photo(d)}${d.photoCredit ? `<span class="credit">${esc(d.photoCredit)}</span>` : ""}<div class="cap"><div class="tags">${d.tags.map(t => `<span class="tag">${TAGS[t][0]}</span>`).join("")}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.addr)} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.addr)}" target="_blank" rel="noopener">Map ↗</a></div></div></div>
     <div class="row">${fig(d.score, fitWord(d.score))}${fig(occTxt(d), "Occupied")}${fig(fmtSf(d.sf).replace(" SF", ""), "Square feet")}${fig(d.stories || "—", "Stories")}${fig(esc(d.built || "—"), "Built")}</div></div>
+  ${(() => { const a = aucInfo(d); if (!a) return ""; const A = d.auction; return `<div class="aucbox"><span class="auc ${a.cls}" style="position:static">⏱ ${esc(a.n === 0 ? "Ends today" : a.n + " days left")}</span><div><b class="big">${esc(aucDay(A.start))}${A.end !== A.start ? " – " + esc(aucDay(A.end)) : ""}</b><div class="muted">${esc(A.kind || "Auction")}${A.bid ? " · " + esc(A.bid) : ""}${A.endNote ? " · " + esc(A.endNote) : ""}</div><div class="dim" style="font-size:12px">${esc(A.src || "")}</div></div>${A.url ? `<a class="btn" style="margin-left:auto" href="${esc(A.url)}" target="_blank" rel="noopener">Auction page ↗</a>` : ""}</div>`; })()}
   <div class="cols"><div class="stack">
     <div class="card"><h3>The story</h3><p class="lede">${esc(d.summary)}</p>${d.highlights.length ? `<ul class="clean" style="margin-top:12px">${d.highlights.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>
     <div class="card"><h3>Against the ELK box</h3><ul class="box" style="list-style:none;padding:0;margin:0">${boxCheck(d).map(([k, l, s]) => `<li><i class="${k}">${k === "y" ? "✓" : k === "n" ? "✕" : "?"}</i><div>${esc(l)}<small>${esc(s)}</small></div></li>`).join("")}</ul></div>

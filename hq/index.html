@@ -416,7 +416,7 @@ ol.asteps li.done i{background:rgba(201,164,92,.18);border-color:var(--gold);col
         <div class="field"><label for="f-hold">Hold (years)</label><input id="f-hold" inputmode="numeric" placeholder="5"></div>
       </div>
       <div class="field"><label for="f-note">Notes for the memo</label><textarea id="f-note" style="min-height:90px" placeholder="Call notes, what the broker said, anything to change from the last memo…"></textarea></div>
-      <p class="muted" style="font-size:12.5px;margin:12px 0 0">Blank boxes use the ELK rules: asking price (or a 12% cap on today's NOI), sell at a 10% cap, hold 5 years, conservative leasing.</p>
+      <p class="muted" id="sendfoot" style="font-size:12.5px;margin:12px 0 0">Blank boxes use the ELK rules: asking price (or a 12% cap on today's NOI), sell at a 10% cap, hold 5 years, conservative leasing.</p>
     </div>
     <footer><button class="btn" id="send">Send to underwriting</button><span class="muted" id="sendst"></span></footer>
   </aside>
@@ -461,10 +461,10 @@ const IC = {
 };
 const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["investors","Investors"],["eddie","Eddie"]];
 const LOCKED = ["finds","room","active","stocks","budget","charity","updates"];
-const ENAV = [["eddie","Eddie"],["finds","Finds"],["room","Underwrite"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
+const ENAV = [["eddie","Eddie"],["finds","Finds"],["room","Underwrite"],["biz","Businesses"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
 const SITE_TAB = v => v === "home" ? "firm" : ["investments","realestate","fixedincome","privateequity","venture","operating","services","equities"].includes(v) ? "investments" : v === "portfolio" ? "portfolio" : v === "leadership" ? "about" : v === "contact" ? "contact" : (v === "login" || v === "room") ? "investors" : "firm";
-const EDDIE_VIEWS = ["eddie","finds","room","active","stocks","budget","charity","updates","settings","prices"];
+const EDDIE_VIEWS = ["eddie","finds","room","biz","active","stocks","budget","charity","updates","settings","prices"];
 function buildNav(){
   $("#tabbar").innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${IC[k]}${l}</button>`).join("");
   $("#ahlocked").innerHTML = `<button class="ahlock" data-go="eddie">${IC.eddie}Eddie</button>`;
@@ -475,7 +475,7 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { finds: "Deal Finds", room: "Underwrite", active: "Active Deals", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { finds: "Deal Finds", room: "Underwrite", biz: "Businesses", active: "Active Deals", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback"); if (back) back.style.visibility = k === "eddie" ? "hidden" : "visible";
 }
@@ -519,6 +519,8 @@ function route(){
   if (v === "finds") return findsList();
   if (v === "room" && arg) return folder(arg);
   if (v === "room") return roomList();
+  if (v === "biz" && arg) return folder(arg, "biz");
+  if (v === "biz") return bizList();
   if (v === "updates") return updates();
   if (v === "active" && arg) return activePage(arg);
   if (v === "active") return activeList();
@@ -606,7 +608,7 @@ const raw = { headers: { Accept: "application/vnd.github.raw" }, raw: true };
 const decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), c => c.charCodeAt(0)));
 
 /* ---------- data ---------- */
-const S = { finds: [], findsErr: "", findsAt: null, index: { deals: [], waiting: [] }, inbox: [], roomErr: "", branch: "main", loading: false };
+const S = { finds: [], findsErr: "", findsAt: null, index: { deals: [], waiting: [] }, inbox: [], biz: { deals: [], waiting: [] }, bizInbox: [], roomErr: "", branch: "main", loading: false };
 const TAGS = { reo:["Lender-owned",30], note:["Note for sale",28], fc:["Foreclosure / auction",24], matured:["Loan past maturity",20], ss:["Special servicing",16], owner:["Owner under pressure",12], watch:["Watchlist",6] };
 const MKT = { NJ: "New Jersey", NYC: "New York", Miami: "Miami", National: "Nationwide" };
 
@@ -651,6 +653,8 @@ async function loadRoom(){
   try{ S.index = JSON.parse(decode((await gh(cfg.room, P("deals/index.json"))).content)); }catch(e){ S.index = { deals: [], waiting: [] }; }
   try{ S.tpl = JSON.parse(decode((await gh(cfg.room, P("eddie-private/outreach.json"))).content)); }catch(e){ S.tpl = null; }
   try{ S.inbox = (await gh(cfg.room, P("inbox"))).filter(x => x.type === "dir"); }catch(e){ S.inbox = []; }
+  try{ S.biz = JSON.parse(decode((await gh(cfg.room, P("businesses/index.json"))).content)); }catch(e){ S.biz = { deals: [], waiting: [] }; }
+  try{ S.bizInbox = (await gh(cfg.room, P("biz-inbox"))).filter(x => x.type === "dir"); }catch(e){ S.bizInbox = []; }
   try{ S.active = JSON.parse(decode((await gh(cfg.room, P("eddie-private/active-deals.json"))).content)).deals || []; }catch(e){ S.active = []; }
   try{ S.mine = JSON.parse(decode((await gh(cfg.room, P("eddie-private/my-portfolio.json"))).content)); }catch(e){ S.mine = null; }
   // Which finds already had an email go out (outreach/<deal id>.json)
@@ -674,7 +678,7 @@ async function refresh(){
 }
 function counts(){
   const set = (k, v) => { const e = $("#ct-" + k); if (e) e.textContent = v || ""; };
-  set("finds", S.finds.length); set("room", (S.index.deals || []).length);
+  set("finds", S.finds.length); set("room", (S.index.deals || []).length); set("biz", ((S.biz || {}).deals || []).length);
 }
 
 /* ---------- fit (same scoring as Deal Finds) ---------- */
@@ -728,7 +732,7 @@ function home(){
   let h = `<div class="head"><div><div class="eyebrow">${esc(today)}</div><h1>${greet}, Eddie</h1></div><div class="grow"></div><button class="btn" onclick="openSend()">Send a deal</button></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const F = S.finds.slice().sort((a, b) => b.score - a.score);
-  const HUB = [["finds","Deal Finds", S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["stocks","My Stocks", S.mine ? usd0(S.mine.totals.value) + " · " + (S.mine.totals.gain >= 0 ? "+" : "") + S.mine.totals.gainPct.toFixed(2) + "%" : "Your Robinhood stocks"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
+  const HUB = [["finds","Deal Finds", S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["biz","Businesses", (S.biz.deals || []).length ? (S.biz.deals || []).length + " business memo" + ((S.biz.deals || []).length > 1 ? "s" : "") : "Stores, health care & other businesses"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["stocks","My Stocks", S.mine ? usd0(S.mine.totals.value) + " · " + (S.mine.totals.gain >= 0 ? "+" : "") + S.mine.totals.gainPct.toFixed(2) + "%" : "Your Robinhood stocks"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
   h += `<div class="hub">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
   const strong = F.filter(d => d.score >= 72).length;
   const D = S.index.deals || [];
@@ -987,26 +991,48 @@ function roomList(){
   document.querySelectorAll(".drow[data-f]").forEach(e => { const f = () => go("room/" + encodeURIComponent(e.dataset.f)); e.onclick = f; e.onkeydown = k => { if (k.key === "Enter") f(); }; });
   const qi = $("#rq"); qi.oninput = () => { LS.set("rq", qi.value); clearTimeout(window._rq); window._rq = setTimeout(() => { roomList(); const i = $("#rq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 220); };
 }
-async function folder(f){
-  mark("room");
+function bizList(){
+  mark("biz");
+  const all = (S.biz || {}).deals || [];
+  let h = `<div class="head"><div><div class="eyebrow">CIM in, ELK business memo out</div><h1>Businesses</h1><div class="sub">${all.length ? `${all.length} business${all.length > 1 ? "es" : ""} underwritten` : "Retail stores, health care and other businesses for sale. Send the CIM, P&Ls and tax returns and you get an ELK business memo."}</div></div><div class="grow"></div><button class="btn" onclick="openBizSend()">Send a business</button></div>`;
+  if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
+  const wait = (S.biz || {}).waiting || [], inb = S.bizInbox || [];
+  if (inb.length || wait.length){
+    h += `<div class="waiting"><h3>Waiting for the next build</h3>` + inb.map(x => `<div>${esc(x.name.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()))} <span class="muted">— received, memo coming</span></div>`).join("") + wait.map(w => `<div>${esc(w.name || "Business")} <span class="muted">— ${esc(w.note || "needs a file")}${w.from ? ", from " + esc(w.from) : ""}</span></div>`).join("") + `</div>`;
+  }
+  if (!all.length) h += `<div class="empty"><h2>No business memos yet</h2><p>Send a CIM, P&amp;Ls, tax returns or bank statements here, or email them to your agent mail with "Underwrite other businesses". Builds run with the real estate builds.</p><button class="btn" onclick="openBizSend()">Send a business</button></div>`;
+  else {
+    h += `<div class="ledger"><div class="drow th"><div>Business</div><div class="r">Price</div><div class="r">EBITDA</div><div class="r">Multiple</div><div class="r">IRR</div><div class="r">Status</div></div>`;
+    all.forEach(d => { const ok = /ready/i.test(d.status || "");
+      h += `<div class="drow" tabindex="0" data-b="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${esc([d.industry, d.location].filter(Boolean).join(" · "))}${d.source ? ", from " + esc(d.source) : ""}</div></div>
+        <div class="r num hide"><b>${fmtM(d.price)}</b></div><div class="r num hide">${fmtM(d.ebitda)}</div><div class="r num"><b>${d.multiple ? d.multiple.toFixed(2) + "x" : "—"}</b></div><div class="r num hide">${pct(d.irr)}</div>
+        <div class="st ${ok ? "ok" : ""}"><i></i>${esc(d.status || "In progress")}</div></div>`; });
+    h += `</div>`;
+  }
+  $("#main").innerHTML = h;
+  document.querySelectorAll(".drow[data-b]").forEach(e => { const f = () => go("biz/" + encodeURIComponent(e.dataset.b)); e.onclick = f; e.onkeydown = k => { if (k.key === "Enter") f(); }; });
+}
+async function folder(f, kind){
+  const B = kind === "biz"; mark(B ? "biz" : "room");
   if (!cfg.token){ $("#main").innerHTML = needKey(); return; }
   $("#main").innerHTML = '<p class="muted">Opening the folder…</p>';
-  const d = (S.index.deals || []).find(x => x.folder === f) || { name: f };
+  const root = B ? "businesses/" : "deals/";
+  const d = ((B ? S.biz : S.index).deals || []).find(x => x.folder === f) || { name: f };
   let items = [], src = [];
-  try{ items = await gh(cfg.room, P("deals/" + f)); }catch(e){}
-  try{ src = await gh(cfg.room, P(`deals/${f}/source`)); }catch(e){}
-  const inv = items.find(x => /Investor Memorandum\.pdf$/.test(x.name)), full = items.find(x => /Full Underwriting\)\.pdf$/.test(x.name));
+  try{ items = await gh(cfg.room, P(root + f)); }catch(e){}
+  try{ src = await gh(cfg.room, P(`${root}${f}/source`)); }catch(e){}
+  const inv = items.find(x => /(Investor|Business) Memorandum\.pdf$/.test(x.name)), full = items.find(x => /Full Underwriting\)\.pdf$/.test(x.name));
   const html = items.filter(x => /\.html$/.test(x.name));
   const ext = n => (n.split(".").pop() || "").toUpperCase().slice(0, 4);
   const row = x => `<div class="file"><span class="ext ${/\.pdf$/i.test(x.name) ? "pdf" : ""}">${esc(ext(x.name))}</span><button data-p="${esc(x.path)}" data-n="${esc(x.name)}">${esc(x.name)}</button><span class="sz">${size(x.size)}</span></div>`;
   const fig = (v, l, hi) => `<div class="${hi ? "hi" : ""}"><b class="num">${v}</b><span>${l}</span></div>`;
-  let h = `<button class="back" onclick="go('room')">← All underwriting</button>
-  <div class="hero"><div style="padding:24px 26px 20px"><div class="eyebrow">${esc(d.area || "")}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.address || "")}${d.source ? " · from " + esc(d.source) : ""}</div></div>
-   <div class="figs">${fig(fmtM(d.price), "Price")}${fig(pct(d.cap_now), "Cap today")}${fig(pct(d.occupancy), "Occupied")}${fig(d.walt != null ? d.walt.toFixed(1) + " yrs" : "—", "WALT")}${fig(d.moic ? d.moic.toFixed(1) + "x" : "—", "MOIC", 1)}${fig(pct(d.irr), "IRR", 1)}</div></div>
-  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">Open investor memo</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${d.id ? `<button class="btn line" onclick="openSend('${esc(d.id)}')">Add files or changes</button>` : ""}</div>
+  let h = `<button class="back" onclick="go('${B ? "biz" : "room"}')">${B ? "← All businesses" : "← All underwriting"}</button>
+  <div class="hero"><div style="padding:24px 26px 20px"><div class="eyebrow">${esc(B ? (d.industry || "") : (d.area || ""))}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(B ? (d.location || "") : (d.address || ""))}${d.source ? " · from " + esc(d.source) : ""}</div></div>
+   <div class="figs">${B ? fig(fmtM(d.price), "Price") + fig(fmtM(d.revenue), "Revenue") + fig(fmtM(d.ebitda), "Our EBITDA") + fig(d.multiple ? d.multiple.toFixed(2) + "x" : "—", "Multiple") : fig(fmtM(d.price), "Price") + fig(pct(d.cap_now), "Cap today") + fig(pct(d.occupancy), "Occupied") + fig(d.walt != null ? d.walt.toFixed(1) + " yrs" : "—", "WALT")}${fig(d.moic ? d.moic.toFixed(1) + "x" : "—", "MOIC", 1)}${fig(pct(d.irr), "IRR", 1)}</div></div>
+  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">Open investor memo</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button>` : ""}</div>
   <div class="cols"><div class="stack"><div class="card"><h3>Documents</h3>${src.filter(x => x.type === "file").map(row).join("") || '<p class="muted" style="margin:0">No source files yet.</p>'}</div>
    ${html.length ? `<div class="card"><h3>Editable memo files</h3>${html.map(row).join("")}</div>` : ""}</div>
-   <div class="card"><h3>What to confirm with the broker</h3><div class="checks muted" id="checks">Nothing yet.</div></div></div>`;
+   <div class="card"><h3>${B ? "What to confirm with the seller" : "What to confirm with the broker"}</h3><div class="checks muted" id="checks">Nothing yet.</div></div></div>`;
   $("#main").innerHTML = h;
   document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => openFile(b.dataset.p, b.dataset.n));
   const ck = items.find(x => x.name === "CHECKS.md");
@@ -1030,7 +1056,27 @@ async function openFile(p, n){
 /* ---------- send a deal ---------- */
 let FILES = [];
 const NEEDS = [["OM", /\b(om|offering|memorandum|flyer|brochure|package|cim)\b/i, 1],["Rent roll", /rent.?roll|\brr\b|tenancy|stacking/i, 1],["P&L", /p\s*&\s*l|pnl|operating|income|statement|budget|t-?12|financial/i, 1],["Leases", /lease|amend|estoppel/i],["Condition report", /pca|pcr|condition/i],["Phase I", /phase|esa|environment/i],["Photos", /\.(jpe?g|png|heic|webp)$/i]];
-function openSend(id){ if (!cfg.token) return go("eddie");
+let SENDMODE = "re";
+const BIZ_NEEDS = [["CIM / teaser", /\b(cim|teaser|offering|memorandum|overview|flyer|package)\b/i, 1],["P&Ls", /p\s*&\s*l|pnl|income|statement|financial|t-?12/i, 1],["Tax returns", /tax|1120|1065|schedule\s*c|return/i, 1],["Bank statements", /bank|statement/i],["Lease", /lease/i],["Payroll / staff", /payroll|staff|employee|census/i],["AR aging / payor mix", /aging|ar\b|payor|payer|receivable/i]];
+function sheetMode(m){
+  SENDMODE = m; const B = m === "biz", L = (id, t) => { const e = document.querySelector(`label[for=${id}]`); if (e) e.textContent = t; };
+  document.querySelector("#send-wrap header h2").textContent = B ? "Send a business" : "Send a deal";
+  L("f-name", B ? "Business name" : "Property name"); L("f-addr", B ? "What it is" : "Street address"); L("f-area", "City, State");
+  L("f-exit", B ? "Sell at (EBITDA multiple)" : "Sell at (exit cap)"); L("f-price", B ? "My price or terms" : "My price or terms");
+  $("#f-name").placeholder = B ? "e.g. Main Street Pharmacy" : "e.g. Main Street Office"; $("#f-addr").placeholder = B ? "e.g. home care agency, retail store" : "e.g. 100 Main St";
+  $("#f-exit").placeholder = B ? "e.g. 3.5x" : "10%"; $("#f-price").placeholder = B ? "e.g. 3x EBITDA, or $1.5M" : "e.g. 16 cap, or $8.5M";
+  const foot = $("#sendfoot");
+  if (foot) foot.textContent = B ? "Blank boxes use the ELK rules: asking price (or 3x our EBITDA), only addbacks with backup, no growth in year 1, sell at the entry multiple less 0.5x, hold 5 years." : "Blank boxes use the ELK rules: asking price (or a 12% cap on today's NOI), sell at a 10% cap, hold 5 years, conservative leasing.";
+}
+function openBizSend(id){ if (!cfg.token) return go("eddie");
+  sheetMode("biz");
+  const sel = $("#f-deal"), ds = ((S.biz || {}).deals || []).slice().sort((a, b) => a.folder.localeCompare(b.folder));
+  sel.innerHTML = `<option value="">A new business</option>` + ds.map(d => `<option value="${esc(d.id)}">Add to: ${esc(d.folder)}</option>`).join("");
+  sel.value = id || ""; sel.onchange = () => { $("#newonly").hidden = !!sel.value; $("#send").textContent = sel.value ? "Add files and rebuild" : "Send to business underwriting"; };
+  FILES = []; showPicked(); sel.onchange(); $("#fprev").innerHTML = "";
+  document.body.classList.add("open");
+}
+function openSend(id){ if (!cfg.token) return go("eddie"); sheetMode("re");
   const sel = $("#f-deal"), ds = (S.index.deals || []).slice().sort((a, b) => a.folder.localeCompare(b.folder));
   sel.innerHTML = `<option value="">A new deal</option>` + ds.map(d => `<option value="${esc(d.id)}">Add to: ${esc(d.folder)}</option>`).join("");
   sel.value = id || ""; sel.onchange = syncSend;
@@ -1040,12 +1086,12 @@ function syncSend(){
   const isNew = !$("#f-deal").value;
   $("#newonly").hidden = !isNew;
   const a = $("#f-area").value.trim(), st = $("#f-addr").value.trim();
-  $("#fprev").innerHTML = a && st ? `Goes into the folder <b>${esc(a + " - " + st)}</b>` : "The folder is named City, State - Street.";
+  $("#fprev").innerHTML = SENDMODE === "biz" ? "" : a && st ? `Goes into the folder <b>${esc(a + " - " + st)}</b>` : "The folder is named City, State - Street.";
   $("#send").textContent = isNew ? "Send to underwriting" : "Add files and rebuild";
 }
 function closeSend(){ document.body.classList.remove("open"); }
 function showPicked(){
-  $("#need").innerHTML = NEEDS.map(([n, re, key]) => `<span class="${FILES.some(f => re.test(f.name)) ? "have" : ""}">${n}${key ? "" : " (if you have it)"}</span>`).join("");
+  $("#need").innerHTML = (SENDMODE === "biz" ? BIZ_NEEDS : NEEDS).map(([n, re, key]) => `<span class="${FILES.some(f => re.test(f.name)) ? "have" : ""}">${n}${key ? "" : " (if you have it)"}</span>`).join("");
   $("#picked").innerHTML = FILES.map((f, i) => `<li>${esc(f.name)}<span>${size(f.size)}</span><button data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></li>`).join("");
   document.querySelectorAll("#picked button").forEach(b => b.onclick = () => { FILES.splice(+b.dataset.i, 1); showPicked(); });
 }
@@ -1061,7 +1107,40 @@ function showPicked(){
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeSend(); });
 })();
 const b64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.onerror = rej; r.readAsDataURL(f); });
+async function sendBiz(){
+  const D = ((S.biz || {}).deals || []).find(d => d.id === $("#f-deal").value);
+  const name = D ? D.name : $("#f-name").value.trim(), industry = D ? D.industry : $("#f-addr").value.trim(), location = D ? D.location : $("#f-area").value.trim();
+  if (!FILES.length && !$("#f-note").value.trim()) return toast("Add a file or a note first");
+  const big = FILES.find(f => f.size > 95e6); if (big) return toast(big.name + " is over 95 MB, GitHub's limit. Split or compress it.", 5000);
+  const btn = $("#send"), st = $("#sendst"); btn.disabled = true;
+  try{
+    const R = cfg.room;
+    const slug = (name || FILES[0]?.name || "business").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
+    const dir = `biz-inbox/${new Date().toISOString().slice(0, 10)}-${slug}`, tree = [];
+    for (let i = 0; i < FILES.length; i++){
+      st.textContent = `Uploading ${i + 1} of ${FILES.length}`;
+      const blob = await gh(R, "/git/blobs", { method: "POST", body: JSON.stringify({ content: await b64(FILES[i]), encoding: "base64" }) });
+      tree.push({ path: `${dir}/${FILES[i].name.replace(/[\\/]/g, "-")}`, mode: "100644", type: "blob", sha: blob.sha });
+    }
+    const num = v => { const x = parseFloat(String(v).replace(/[$,\sx%]/gi, "")); return isNaN(x) ? null : x; };
+    const note = { kind: "business", name, industry, location, folder: D ? D.folder : "", deal_id: D ? D.id : null, from: D ? "" : $("#f-from").value.trim(),
+      asking_price: num($("#f-ask").value), terms: $("#f-price").value.trim(), exit_multiple: num($("#f-exit").value), hold_years: num($("#f-hold").value),
+      note: $("#f-note").value.trim(), files: FILES.map(f => f.name), sent: new Date().toISOString(), via: "ELK app" };
+    const nb = await gh(R, "/git/blobs", { method: "POST", body: JSON.stringify({ content: JSON.stringify(note, null, 1), encoding: "utf-8" }) });
+    tree.push({ path: `${dir}/note.json`, mode: "100644", type: "blob", sha: nb.sha });
+    st.textContent = "Saving";
+    const ref = await gh(R, `/git/ref/heads/${S.branch}`), head = await gh(R, `/git/commits/${ref.object.sha}`);
+    const t = await gh(R, "/git/trees", { method: "POST", body: JSON.stringify({ base_tree: head.tree.sha, tree }) });
+    const c = await gh(R, "/git/commits", { method: "POST", body: JSON.stringify({ message: `Business inbox: ${name || FILES.map(f => f.name).join(", ")}`, tree: t.sha, parents: [ref.object.sha] }) });
+    await gh(R, `/git/refs/heads/${S.branch}`, { method: "PATCH", body: JSON.stringify({ sha: c.sha }) });
+    FILES = []; ["#f-name", "#f-addr", "#f-area", "#f-from", "#f-ask", "#f-price", "#f-exit", "#f-hold", "#f-note"].forEach(s => $(s).value = "");
+    st.textContent = ""; closeSend(); toast("Sent. The business memo gets built on the next run.", 3800);
+    refresh();
+  }catch(e){ st.textContent = ""; toast("Didn't send. " + e.message, 5500); }
+  btn.disabled = false;
+}
 $("#send").onclick = async () => {
+  if (SENDMODE === "biz") return sendBiz();
   const D = (S.index.deals || []).find(d => d.id === $("#f-deal").value);
   const name = D ? D.name : $("#f-name").value.trim(), addr = D ? D.address : $("#f-addr").value.trim(), area = D ? D.area : $("#f-area").value.trim();
   if (!FILES.length && !$("#f-note").value.trim()) return toast("Add a file or a note first");

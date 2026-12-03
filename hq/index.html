@@ -291,6 +291,10 @@ body{overflow-x:hidden}
 .mt{width:100%;border-collapse:collapse;font-size:14px}.mt th{font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}.mt td{padding:9px 6px;border-top:1px solid var(--hair);vertical-align:top}.mt .r{text-align:right;white-space:nowrap}.mt tr.sec td{color:var(--gold-hi);font-family:var(--mark);letter-spacing:.08em;font-size:13px;padding-top:18px;border-top:0}.mt small{display:block;color:var(--dim);font-size:12px}.up{color:var(--pos)}.dn{color:var(--neg)}.mtw{overflow-x:auto}
 .mspark{width:100%;height:120px;display:block}
 .hubc{position:relative;text-align:left;background:linear-gradient(160deg,#16140F,#0D0C0B);border:1px solid var(--line2);border-radius:16px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:4px;min-height:132px;transition:border-color .15s,transform .15s}
+.hub.two{grid-template-columns:1fr 1fr}.hub.two .hubc{min-height:190px;padding:26px}.hub.two .hubc b{font-size:32px}.hub.two .hubc small{font-size:14.5px}
+.hub.four{grid-template-columns:repeat(4,minmax(0,1fr))}.hub.four .hubc{min-height:104px}.hub.four .hubc b{font-size:19px}
+@media (max-width:900px){.hub.two{grid-template-columns:1fr}.hub.two .hubc{min-height:150px}.hub.four{grid-template-columns:1fr 1fr}}
+.bfig{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}.bfig b{color:var(--ink,#F3EBDD);font-size:15px}
 .hubc:hover{border-color:var(--gold);transform:translateY(-1px)}
 .hubc .hi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(201,164,92,.12);color:var(--gold-hi);margin-bottom:10px}
 .hubc .hi svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -457,14 +461,18 @@ const IC = {
   active: '<svg viewBox="0 0 24 24"><path d="M4 20.5h16M6 20.5V10l6-5 6 5v10.5"/><path d="M10 20.5v-5h4v5M9.5 11.5h5"/></svg>',
   stocks: '<svg viewBox="0 0 24 24"><path d="M3.5 19.5h17"/><path d="M4.5 15.5l4.5-4.5 3.5 3 6.5-7"/><path d="M15 7h4v4"/></svg>',
   charity: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>',
+  re: '<svg viewBox="0 0 24 24"><path d="M3.5 20.5h17M5.5 20.5V8.5l6.5-4 6.5 4v12"/><path d="M9 11h2M13 11h2M9 14.5h2M13 14.5h2M10.5 20.5v-3h3v3"/></svg>',
+  ob: '<svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12.5" rx="1.5"/><path d="M9 7V5.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7"/><path d="M12 10.5v6M9 13.5h6"/></svg>',
+  bfinds: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5M10.5 8v5M8 10.5h5"/></svg>',
+  biz: '<svg viewBox="0 0 24 24"><path d="M6 3.5h8.5L18.5 7.5V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M14 3.5V8h4.5M12 11v6M9 14h6"/></svg>',
   eddie: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'
 };
 const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["investors","Investors"],["eddie","Eddie"]];
-const LOCKED = ["finds","room","active","stocks","budget","charity","updates"];
-const ENAV = [["eddie","Eddie"],["finds","Finds"],["room","Underwrite"],["biz","Businesses"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
+const LOCKED = ["re","ob","bfinds","finds","room","biz","active","stocks","budget","charity","updates"];
+const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Other Businesses"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
 const SITE_TAB = v => v === "home" ? "firm" : ["investments","realestate","fixedincome","privateequity","venture","operating","services","equities"].includes(v) ? "investments" : v === "portfolio" ? "portfolio" : v === "leadership" ? "about" : v === "contact" ? "contact" : (v === "login" || v === "room") ? "investors" : "firm";
-const EDDIE_VIEWS = ["eddie","finds","room","biz","active","stocks","budget","charity","updates","settings","prices"];
+const EDDIE_VIEWS = ["eddie","re","ob","bfinds","finds","room","biz","active","stocks","budget","charity","updates","settings","prices"];
 function buildNav(){
   $("#tabbar").innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${IC[k]}${l}</button>`).join("");
   $("#ahlocked").innerHTML = `<button class="ahlock" data-go="eddie">${IC.eddie}Eddie</button>`;
@@ -475,9 +483,11 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { finds: "Deal Finds", room: "Underwrite", biz: "Businesses", active: "Active Deals", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { re: "Real Estate", ob: "Other Businesses", bfinds: "Business Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Businesses", active: "Active Deals", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
-  const back = document.querySelector("#enav .eback"); if (back) back.style.visibility = k === "eddie" ? "hidden" : "visible";
+  const back = document.querySelector("#enav .eback");
+  if (back){ const up = ["finds","room","active"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Other Businesses"] : ["eddie","Eddie"];
+    back.dataset.go = up[0]; back.querySelector("span").textContent = up[1]; back.style.visibility = k === "eddie" ? "hidden" : "visible"; }
 }
 function go(view){ if (location.hash !== "#" + view) location.hash = view; else route(); }
 
@@ -515,6 +525,10 @@ function route(){
   window.scrollTo(0, 0);
   $("#enav").hidden = !unlocked();
   if (!unlocked()) return gate();
+  if (v === "re") return reHome();
+  if (v === "ob") return obHome();
+  if (v === "bfinds" && arg) return bizFindPage(arg);
+  if (v === "bfinds") return bizFindsList();
   if (v === "finds" && arg) return findPage(arg);
   if (v === "finds") return findsList();
   if (v === "room" && arg) return folder(arg);
@@ -608,10 +622,20 @@ const raw = { headers: { Accept: "application/vnd.github.raw" }, raw: true };
 const decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), c => c.charCodeAt(0)));
 
 /* ---------- data ---------- */
-const S = { finds: [], findsErr: "", findsAt: null, index: { deals: [], waiting: [] }, inbox: [], biz: { deals: [], waiting: [] }, bizInbox: [], roomErr: "", branch: "main", loading: false };
+const S = { bfinds: [], finds: [], findsErr: "", findsAt: null, index: { deals: [], waiting: [] }, inbox: [], biz: { deals: [], waiting: [] }, bizInbox: [], roomErr: "", branch: "main", loading: false };
 const TAGS = { reo:["Lender-owned",30], note:["Note for sale",28], fc:["Foreclosure / auction",24], matured:["Loan past maturity",20], ss:["Special servicing",16], owner:["Owner under pressure",12], watch:["Watchlist",6] };
 const MKT = { NJ: "New Jersey", NYC: "New York", Miami: "Miami", National: "Nationwide" };
 
+async function loadBizFinds(){
+  let list = [];
+  try{ list = (await gh(cfg.finds, P("data/biz"))).filter(x => x.type === "file" && /\.json$/.test(x.name)); }catch(e){ S.bfinds = []; return; }
+  let removed = [];
+  try{ removed = await (await gh(cfg.finds, P("data/removed.json"), raw)).json(); }catch(e){}
+  const out = [];
+  await Promise.all(list.map(async x => { let d = BFC[x.sha]; if (!d){ try{ d = await (await gh(cfg.finds, P(x.path), raw)).json(); }catch(e){ return; } } if (d && d.name){ BFC[x.sha] = d; out.push(d); } }));
+  S.bfinds = out.filter(d => !removed.includes(d.id)).map(d => { ["highlights","risks","src","contacts","tags"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); d.bscore = bizScore(d); return d; });
+}
+let BFC = {};
 async function loadFinds(){
   const cache = FC;
   const list = (await gh(cfg.finds, P("data/deals"))).filter(x => x.type === "file" && /\.json$/.test(x.name));
@@ -667,14 +691,14 @@ async function loadRoom(){
 async function refresh(){
   if (!cfg.token) return;
   S.loading = true;
-  const [a, b] = await Promise.allSettled([loadFinds(), loadRoom()]);
+  const [a, b] = await Promise.allSettled([loadFinds(), loadRoom(), loadBizFinds()]);
   S.findsErr = a.status === "rejected" ? a.reason.message : "";
   S.roomErr = b.status === "rejected" ? b.reason.message : "";
   S.loading = false;
   if ($("#sync")) $("#sync").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   counts();
   const h = location.hash.slice(1).split("/")[0] || "firm";
-  if (unlocked() && ["eddie","finds","room"].includes(h) && !document.body.classList.contains("open")) route();
+  if (unlocked() && ["eddie","re","ob","bfinds","finds","room","biz"].includes(h) && !document.body.classList.contains("open")) route();
 }
 function counts(){
   const set = (k, v) => { const e = $("#ct-" + k); if (e) e.textContent = v || ""; };
@@ -729,11 +753,24 @@ function home(){
   mark("eddie");
   const hr = new Date().getHours(), greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-  let h = `<div class="head"><div><div class="eyebrow">${esc(today)}</div><h1>${greet}, Eddie</h1></div><div class="grow"></div><button class="btn" onclick="openSend()">Send a deal</button></div>`;
+  let h = `<div class="head"><div><div class="eyebrow">${esc(today)}</div><h1>${greet}, Eddie</h1></div></div>`;
+  if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
+  const BF = S.bfinds || [], BD = (S.biz || {}).deals || [], D = S.index.deals || [];
+  const F2 = [["re","Real Estate", `${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Other Businesses", `${BF.length} business finds · ${BD.length} memos · health care, stores, services`]];
+  h += `<div class="hub two">${F2.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  const PER = [["stocks","My Stocks", S.mine ? usd0(S.mine.totals.value) + " · " + (S.mine.totals.gain >= 0 ? "+" : "") + S.mine.totals.gainPct.toFixed(2) + "%" : "Your Robinhood stocks"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
+  h += `<div class="eyebrow" style="margin:6px 0 10px">Personal</div><div class="hub four">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
+  $("#main").innerHTML = h;
+}
+function reHome(){
+  mark("re");
+  const hr = new Date().getHours(), greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  let h = `<div class="head"><div><div class="eyebrow">Folder</div><h1>Real Estate</h1><div class="sub">Deal finds, underwriting and the deals we're doing.</div></div><div class="grow"></div><button class="btn" onclick="openSend()">Send a deal</button></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const F = S.finds.slice().sort((a, b) => b.score - a.score);
-  const HUB = [["finds","Deal Finds", S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["biz","Businesses", (S.biz.deals || []).length ? (S.biz.deals || []).length + " business memo" + ((S.biz.deals || []).length > 1 ? "s" : "") : "Stores, health care & other businesses"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["stocks","My Stocks", S.mine ? usd0(S.mine.totals.value) + " · " + (S.mine.totals.gain >= 0 ? "+" : "") + S.mine.totals.gainPct.toFixed(2) + "%" : "Your Robinhood stocks"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
-  h += `<div class="hub">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
+  const HUB = [["finds","Deal Finds", S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"]];
+  h += `<div class="hub">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   const strong = F.filter(d => d.score >= 72).length;
   const D = S.index.deals || [];
   const ready = D.filter(d => /ready/i.test(d.status || "")).length;
@@ -753,6 +790,76 @@ function home(){
   h += `<div class="btns"><button class="btn sm" onclick="openSend()">Send a deal</button><button class="btn line sm" onclick="go('room')">Open Underwriting</button></div></div>
     <div class="card"><h3>Website</h3><p class="muted" style="margin:0 0 4px">The public site and the partner portal.</p><div class="btns"><button class="btn line sm" onclick="go('firm')">Open here</button><a class="btn line sm" href="${SITE}" target="_blank" rel="noopener">New tab ↗</a></div></div></div></div>`;
   $("#main").innerHTML = h;
+}
+
+/* ---------- other businesses ---------- */
+const BTAG = { profitable: ["Profitable", 0], cheap: ["Low price", 0], distress: ["Distressed", 1], "low-occ": ["Low occupancy", 1], vacant: ["Vacant", 1], license: ["License only", 0], public: ["Public auction", 1], stale: ["Old numbers", 0] };
+const BGRP = [["all","All"],["home","CHHA / home health"],["lhcsa","LHCSA / home care"],["rehab","Drug rehab"],["nh","Nursing homes / ALF"],["other","Other"]];
+function bGroup(d){ const k = (d.kind || "").toLowerCase(); return /chha|home health|medicare/.test(k) ? "home" : /lhcsa|home care/.test(k) ? "lhcsa" : /rehab|detox|treatment|behavioral/.test(k) ? "rehab" : /nursing|assisted|alf|snf|memory/.test(k) ? "nh" : "other"; }
+function bizScore(d){
+  let s = 40; const y = d.cf && d.price ? d.cf / d.price : null;
+  if (y != null) s += Math.min(35, y * 100); else s -= 6;
+  if (d.cf && d.price && d.price / d.cf <= 3) s += 8;
+  const t = d.tags || [];
+  if (t.includes("distress")) s += 7; if (t.includes("low-occ")) s += 8; if (t.includes("vacant")) s += 4; if (t.includes("license")) s += 3; if (t.includes("cheap")) s += 4; if (t.includes("profitable")) s += 4; if (t.includes("public")) s += 3;
+  if (t.includes("stale")) s -= 8; if (!d.price) s -= 8;
+  if (["NJ","NYC"].includes(d.mkt)) s += 6;
+  return Math.max(1, Math.min(99, Math.round(s)));
+}
+const bMult = d => d.price && d.cf ? (d.price / d.cf).toFixed(1) + "x" : "—";
+const bYield = d => d.price && d.cf ? Math.round(d.cf / d.price * 100) + "%" : "—";
+function bcard(d){
+  return `<article class="fcard" tabindex="0" onclick="go('bfinds/${esc(d.id)}')" onkeydown="if(event.key==='Enter')go('bfinds/${esc(d.id)}')">
+    <div class="bd"><div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc(d.kind || "Business")}</span>${(d.tags || []).filter(t => BTAG[t]).map(t => `<span class="tag ${BTAG[t][1] ? "red" : ""}">${BTAG[t][0]}</span>`).join("")}<span class="tag" style="margin-left:auto">${d.bscore}</span></div>
+      <div class="nm">${esc(d.name)}</div><div class="ad">${esc(d.loc || "")}</div>
+      <div class="hl">${esc(d.headline || "")}</div>
+      <div class="bfig"><span><b>${d.price ? fmtM(d.price) : "Ask"}</b> price</span><span><b>${d.cf ? fmtM(d.cf) : "—"}</b> cash flow</span><span><b>${bMult(d)}</b></span><span><b>${bYield(d)}</b> yield</span>${d.beds ? `<span><b>${d.beds}</b> beds</span>` : ""}${d.occ != null ? `<span><b>${Math.round(d.occ * 100)}%</b> occ.</span>` : ""}</div></div></article>`;
+}
+function obHome(){
+  mark("ob");
+  let h = `<div class="head"><div><div class="eyebrow">Folder</div><h1>Other Businesses</h1><div class="sub">Home care, CHHAs, LHCSAs, rehabs, nursing homes, stores and services.</div></div><div class="grow"></div><button class="btn" onclick="openBizSend()">Send a business</button></div>`;
+  if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
+  const BF = (S.bfinds || []).slice().sort((a, b) => b.bscore - a.bscore), BD = (S.biz || {}).deals || [];
+  const HUB = [["bfinds","Business Finds", BF.length + " finds · " + BF.filter(d => d.bscore >= 70).length + " strong"],["biz","Underwrite", BD.length ? BD.length + " business memo" + (BD.length > 1 ? "s" : "") : "Send a CIM, P&Ls, tax returns"]];
+  h += `<div class="hub two">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  if (BF.length) h += `<div class="eyebrow" style="margin:8px 0 10px">Best business finds right now</div><div class="finds">${BF.slice(0, 6).map(bcard).join("")}</div>`;
+  $("#main").innerHTML = h;
+}
+const BF_ST = Object.assign({ q: "", g: "all" }, LS.get("bfst", {}));
+function bizFindsList(){
+  mark("bfinds");
+  let h = `<div class="head"><div><div class="eyebrow">Health care and other businesses for sale</div><h1>Business Finds</h1><div class="sub">Ranked by cash yield on price, distress and low occupancy. Seller numbers until we check them.</div></div><div class="grow"></div><input class="search" id="bq" placeholder="Search name, kind, place, broker" value="${esc(BF_ST.q)}" aria-label="Search business finds"></div>`;
+  if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
+  const all = S.bfinds || [];
+  h += `<div class="chips">${BGRP.map(([k, l]) => `<button class="chip" data-g="${k}" aria-pressed="${BF_ST.g === k}">${l} <span class="dim">${k === "all" ? all.length : all.filter(d => bGroup(d) === k).length}</span></button>`).join("")}</div>`;
+  const q = BF_ST.q.toLowerCase();
+  const list = all.filter(d => (BF_ST.g === "all" || bGroup(d) === BF_ST.g) && (!q || [d.name, d.kind, d.loc, d.headline, (d.contacts || []).map(c => c.org + " " + c.person).join(" ")].join(" ").toLowerCase().includes(q))).sort((a, b) => b.bscore - a.bscore);
+  if (!all.length && S.loading) h += '<p class="muted">Loading…</p>';
+  else if (!list.length) h += `<div class="empty"><h2>Nothing here yet</h2><p>New business finds are added on every scheduled run.</p></div>`;
+  else h += `<div class="finds">${list.map(bcard).join("")}</div>`;
+  h += `<p class="dim" style="font-size:13px;margin-top:22px">Searched on every scheduled run: CHHAs, LHCSAs, drug rehabs, nursing homes, assisted living and other health care businesses. Open one and tap Underwrite to send it to the business memo.</p>`;
+  $("#main").innerHTML = h;
+  document.querySelectorAll(".chip[data-g]").forEach(b => b.onclick = () => { BF_ST.g = b.dataset.g; LS.set("bfst", BF_ST); bizFindsList(); });
+  const bq = $("#bq"); bq.oninput = () => { BF_ST.q = bq.value; LS.set("bfst", BF_ST); clearTimeout(window._bq); window._bq = setTimeout(() => { bizFindsList(); const i = $("#bq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 220); };
+}
+function bizFindPage(id){
+  mark("bfinds");
+  const d = (S.bfinds || []).find(x => x.id === id);
+  if (!d){ $("#main").innerHTML = `<button class="back" onclick="go('bfinds')">← All business finds</button>` + (S.loading ? '<p class="muted">Loading…</p>' : `<div class="empty"><h2>Not found</h2><p>This find may have been removed.</p></div>`); return; }
+  const fig = (v, l) => `<div class="card stat"><b class="num">${v}</b><span>${l}</span></div>`;
+  let h = `<button class="back" onclick="go('bfinds')">← All business finds</button>
+  <div class="head"><div><div class="eyebrow">${esc(d.kind || "")} · ${esc(d.status || "")}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.loc || "")}</div></div><div class="grow"></div><button class="btn" id="bUw">Underwrite this</button></div>
+  <div class="grid g4">${fig(d.price ? fmtM(d.price) : "Ask", "Asking price")}${fig(d.cf ? fmtM(d.cf) : "—", esc(d.cfLabel || "Cash flow"))}${fig(bMult(d), "Price ÷ cash flow")}${fig(bYield(d), "Cash yield on price")}</div>
+  <div class="cols" style="margin-top:18px"><div class="stack">
+    <div class="card"><h3>The story</h3><p class="lede">${esc(d.headline || "")}</p>${d.highlights.length ? `<ul class="clean" style="margin-top:12px">${d.highlights.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      <table class="kv" style="margin-top:12px">${[["Revenue", d.revenue ? "$" + Number(d.revenue).toLocaleString() : ""],["Beds / units", d.beds || d.units || ""],["Occupancy", d.occ != null ? Math.round(d.occ * 100) + "%" : ""],["Added", d.added]].filter(r => r[1]).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table></div>
+    ${d.risks.length ? `<div class="card"><h3>What to check</h3><ul class="clean">${d.risks.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+  </div><div class="stack">
+    <div class="card"><h3>Who to call</h3>${d.contacts.map(x => `<div class="who"><b>${esc(x.person || x.org)}</b><div class="wr">${x.person ? esc(x.org) + " · " : ""}${esc(x.role || "")}</div><div class="ln">${x.phone ? `<a href="${tel(x.phone)}">${esc(x.phone)}</a>` : ""}${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ""}</div></div>`).join("") || '<p class="muted" style="margin:0">No name or number on the listing — use the listing\'s contact form.</p>'}</div>
+    <div class="card"><h3>Sources</h3>${d.src.map(([t, u]) => `<div class="who"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a></div>`).join("")}</div>
+  </div></div>`;
+  $("#main").innerHTML = h;
+  $("#bUw").onclick = () => { openBizSend(); $("#f-name").value = d.name; $("#f-addr").value = d.kind || ""; $("#f-area").value = d.loc || ""; if (d.price) $("#f-ask").value = d.price; $("#f-note").value = "From Business Finds: " + d.id + "\n" + d.src.map(x => x[1]).join("\n"); };
 }
 
 /* ---------- deal finds ---------- */

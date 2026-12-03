@@ -633,7 +633,7 @@ async function loadBizFinds(){
   try{ removed = await (await gh(cfg.finds, P("data/removed.json"), raw)).json(); }catch(e){}
   const out = [];
   await Promise.all(list.map(async x => { let d = BFC[x.sha]; if (!d){ try{ d = await (await gh(cfg.finds, P(x.path), raw)).json(); }catch(e){ return; } } if (d && d.name){ BFC[x.sha] = d; out.push(d); } }));
-  S.bfinds = out.filter(d => !removed.includes(d.id)).map(d => { ["highlights","risks","src","contacts","tags"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); d.bscore = bizScore(d); return d; });
+  S.bfinds = out.filter(d => !removed.includes(d.id)).map(d => { ["highlights","risks","src","contacts","tags"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); d.contacts.forEach(c => { if (c.web && !c.src) c.src = ""; }); d.bscore = bizScore(d); return d; });
 }
 let BFC = {};
 async function loadFinds(){
@@ -810,7 +810,7 @@ const bMult = d => d.price && d.cf ? (d.price / d.cf).toFixed(1) + "x" : "—";
 const bYield = d => d.price && d.cf ? Math.round(d.cf / d.price * 100) + "%" : "—";
 function bcard(d){
   return `<article class="fcard" tabindex="0" onclick="go('bfinds/${esc(d.id)}')" onkeydown="if(event.key==='Enter')go('bfinds/${esc(d.id)}')">
-    <div class="bd"><div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc(d.kind || "Business")}</span>${(d.tags || []).filter(t => BTAG[t]).map(t => `<span class="tag ${BTAG[t][1] ? "red" : ""}">${BTAG[t][0]}</span>`).join("")}<span class="tag" style="margin-left:auto">${d.bscore}</span></div>
+    <div class="bd"><div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc(d.kind || "Business")}</span>${(d.tags || []).filter(t => BTAG[t]).map(t => `<span class="tag ${BTAG[t][1] ? "red" : ""}">${BTAG[t][0]}</span>`).join("")}${(() => { const o = (S.sent || {})["biz-" + d.id]; return o ? `<span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${o === "replied" ? "Replied" : o === "outlook" ? "Opened in Outlook" : "Emailed"}</span>` : ""; })()}<span class="tag" style="margin-left:auto">${d.bscore}</span></div>
       <div class="nm">${esc(d.name)}</div><div class="ad">${esc(d.loc || "")}</div>
       <div class="hl">${esc(d.headline || "")}</div>
       <div class="bfig"><span><b>${d.price ? fmtM(d.price) : "Ask"}</b> price</span><span><b>${d.cf ? fmtM(d.cf) : "—"}</b> cash flow</span><span><b>${bMult(d)}</b></span><span><b>${bYield(d)}</b> yield</span>${d.beds ? `<span><b>${d.beds}</b> beds</span>` : ""}${d.occ != null ? `<span><b>${Math.round(d.occ * 100)}%</b> occ.</span>` : ""}</div></div></article>`;
@@ -847,19 +847,62 @@ function bizFindPage(id){
   const d = (S.bfinds || []).find(x => x.id === id);
   if (!d){ $("#main").innerHTML = `<button class="back" onclick="go('bfinds')">← All business finds</button>` + (S.loading ? '<p class="muted">Loading…</p>' : `<div class="empty"><h2>Not found</h2><p>This find may have been removed.</p></div>`); return; }
   const fig = (v, l) => `<div class="card stat"><b class="num">${v}</b><span>${l}</span></div>`;
+  const withEmail = d.contacts.filter(x => x.email), c = withEmail[0] || d.contacts[0] || null;
+  const drOf = x => { const dr = (x && x.draft) || d.draft || { subject: d.name + " – Global Group Acquisitions", body: "" }; const nm = x && x.person ? x.person.split(/[,(]/)[0].trim().split(" ")[0] : ""; return { to: x && x.email ? x.email : "", subject: dr.subject, body: x && x.draft ? dr.body : dr.body.replace(/^Hi [^,\n]*,/, "Hi " + (nm && /^[A-Z][a-z]+$/.test(nm) ? nm : "there") + ",") }; };
+  const dr = drOf(c), OST = (S.sent || {})["biz-" + d.id];
   let h = `<button class="back" onclick="go('bfinds')">← All business finds</button>
-  <div class="head"><div><div class="eyebrow">${esc(d.kind || "")} · ${esc(d.status || "")}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.loc || "")}</div></div><div class="grow"></div><button class="btn" id="bUw">Underwrite this</button></div>
+  <div class="head"><div><div class="eyebrow">${esc(d.kind || "")} · ${esc(d.status || "")}${OST ? " · " + esc({ outlook: "Opened in Outlook", sent: "Emailed", replied: "They replied", scheduled: "Scheduled" }[OST] || OST) : ""}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.loc || "")}</div></div><div class="grow"></div>${d.listing ? `<a class="btn line" href="${esc(d.listing)}" target="_blank" rel="noopener">Open listing ↗</a>` : ""}<button class="btn" id="bUw">Underwrite this</button></div>
   <div class="grid g4">${fig(d.price ? fmtM(d.price) : "Ask", "Asking price")}${fig(d.cf ? fmtM(d.cf) : "—", esc(d.cfLabel || "Cash flow"))}${fig(bMult(d), "Price ÷ cash flow")}${fig(bYield(d), "Cash yield on price")}</div>
   <div class="cols" style="margin-top:18px"><div class="stack">
     <div class="card"><h3>The story</h3><p class="lede">${esc(d.headline || "")}</p>${d.highlights.length ? `<ul class="clean" style="margin-top:12px">${d.highlights.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       <table class="kv" style="margin-top:12px">${[["Revenue", d.revenue ? "$" + Number(d.revenue).toLocaleString() : ""],["Beds / units", d.beds || d.units || ""],["Occupancy", d.occ != null ? Math.round(d.occ * 100) + "%" : ""],["Added", d.added]].filter(r => r[1]).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table></div>
     ${d.risks.length ? `<div class="card"><h3>What to check</h3><ul class="clean">${d.risks.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    <div class="card"><h3>Who to call</h3>${d.contacts.map(x => `<div class="who"><b>${esc(x.person || x.org)}</b><div class="wr">${x.person ? esc(x.org) + " · " : ""}${esc(x.role || "")}</div><div class="ln">${x.phone ? `<a href="${tel(x.phone)}">${esc(x.phone)}</a>` : ""}${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ""}${x.web ? `<a href="${esc(x.web)}" target="_blank" rel="noopener">Where we found it ↗</a>` : ""}</div>${x.src ? `<div class="dim" style="font-size:12px">${esc(x.src)}</div>` : ""}</div>`).join("") || '<p class="muted" style="margin:0">The listing doesn\'t name anyone. Use the listing\'s contact form.</p>'}</div>
   </div><div class="stack">
-    <div class="card"><h3>Who to call</h3>${d.contacts.map(x => `<div class="who"><b>${esc(x.person || x.org)}</b><div class="wr">${x.person ? esc(x.org) + " · " : ""}${esc(x.role || "")}</div><div class="ln">${x.phone ? `<a href="${tel(x.phone)}">${esc(x.phone)}</a>` : ""}${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ""}</div></div>`).join("") || '<p class="muted" style="margin:0">No name or number on the listing — use the listing\'s contact form.</p>'}</div>
-    <div class="card"><h3>Sources</h3>${d.src.map(([t, u]) => `<div class="who"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a></div>`).join("")}</div>
+    <div class="card out"><h3>Reach out</h3>
+      ${c ? `<div class="best"><div><div class="muted" style="font-size:12.5px">Best contact</div><b style="font-size:17px">${esc(c.person || c.org)}</b>${c.person ? `<div class="muted" style="font-size:13.5px">${esc(c.org)}</div>` : ""}</div>${c.phone ? `<a class="btn sm" href="${tel(c.phone)}">Call ${esc(c.phone)}</a>` : ""}</div>` : ""}
+      ${!withEmail.length ? `<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email for this one. ${d.listing ? `<a href="${esc(d.listing)}" target="_blank" rel="noopener">Open the listing ↗</a>, tap its contact button and paste this email (Copy below).` : "Call, or type the email once you have it."}</p>` : ""}
+      ${withEmail.length > 1 ? `<div class="field"><label>Who to email</label><div class="pick" id="oPick">${withEmail.map((x, i) => `<button type="button" class="chip${i === 0 ? " on" : ""}" data-i="${i}">${esc((x.person || x.org).split(/[,(]/)[0].trim())}<small>${esc((x.role || "").split(/[—(]/)[0].trim())}</small></button>`).join("")}</div></div>` : ""}
+      <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(dr.to)}" placeholder="name@company.com"></div>
+      <div class="field"><label for="oSub">Subject</label><input id="oSub" value="${esc(dr.subject)}"></div>
+      <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div>
+      <div class="btns"><a class="btn sm" id="oWeb" href="#" target="_blank" rel="noopener">Send from Outlook</a><a class="btn line sm" id="oApp" href="#">Outlook app</a><button class="btn line sm" id="oCopy">Copy</button></div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook, from your own address. You hit Send. A hidden copy goes to your agent mail tracker so Claude follows the thread here; replies (subject has "Global Group Acquisitions") are forwarded to Claude automatically.</p>
+      <div id="oThread"></div>
+    </div>
+    <div class="card srcs"><h3>Where we found it</h3>${d.listing ? `<a href="${esc(d.listing)}" target="_blank" rel="noopener"><b>The listing ↗</b></a>` : ""}${d.src.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div>
   </div></div>`;
   $("#main").innerHTML = h;
-  $("#bUw").onclick = () => { openBizSend(); $("#f-name").value = d.name; $("#f-addr").value = d.kind || ""; $("#f-area").value = d.loc || ""; if (d.price) $("#f-ask").value = d.price; $("#f-note").value = "From Business Finds: " + d.id + "\n" + d.src.map(x => x[1]).join("\n"); };
+  $("#bUw").onclick = () => { openBizSend(); $("#f-name").value = d.name; $("#f-addr").value = d.kind || ""; $("#f-area").value = d.loc || ""; if (d.price) $("#f-ask").value = d.price; if (c) $("#f-from").value = (c.person ? c.person + ", " : "") + c.org; $("#f-note").value = "From Business Finds: " + d.id + "\n" + (d.listing || "") + "\n" + d.src.map(x => x[1]).join("\n"); };
+  const TRK = (S.tpl && S.tpl.track) || ""; /* tracking address lives in the private repo */
+  const links = () => { const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), sj = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
+    $("#oWeb").href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + b;
+    $("#oApp").href = (/iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + b : "mailto:" + to + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + b); };
+  ["#oTo", "#oSub", "#oBody"].forEach(x => $(x).oninput = links); links();
+  document.querySelectorAll("#oPick .chip").forEach(b => b.onclick = () => { const r = drOf(withEmail[+b.dataset.i]); $("#oTo").value = r.to; $("#oSub").value = r.subject; $("#oBody").value = r.body; document.querySelectorAll("#oPick .chip").forEach(z => z.classList.toggle("on", z === b)); links(); });
+  $("#oCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("#oBody").value); toast("Email copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
+  const OP = "outreach/biz-" + d.id + ".json"; let oSha = null;
+  const showThread = o => {
+    const st = { outlook: "Opened in Outlook. Once you hit Send, Claude picks it up within the hour and tracks replies here.", sent: "Sent. Waiting for a reply.", replied: "They replied.", cancelled: "Cancelled." }[o.status] || o.status;
+    $("#oThread").innerHTML = `<div style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px"><div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.to)}</span>` : ""}</div>` +
+      (o.messages || []).map(m => `<div style="margin-top:10px;font-size:13.5px"><div class="muted">${esc(m.from || "")} · ${esc(m.at ? new Date(m.at).toLocaleString() : "")}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(m.text || "")}</div>${(m.attachments || []).length ? `<div class="muted" style="margin-top:4px">📎 ${m.attachments.map(esc).join(", ")}</div>` : ""}</div>`).join("") +
+      (o.reply_draft ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div><div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="9" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><a class="btn" id="rOpen" href="#" style="margin-top:8px">Reply in Outlook</a></div>` : "") + `</div>`;
+    if (o.reply_draft){ const rl = () => { const t = encodeURIComponent(o.reply_draft.to), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value); $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + "&subject=" + sj + "&body=" + bd : "mailto:" + t + "?subject=" + sj + "&body=" + bd; }; $("#rBody").oninput = rl; rl(); }
+  };
+  gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => {});
+  const markOpened = () => {
+    const to = $("#oTo").value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast(d.listing ? "No email for this one — tap Copy, then paste it into the listing's contact form" : "Type the email address first", 4200); return false; }
+    (async () => {
+      let o = {}; try{ const f = await gh(cfg.room, P(OP)); oSha = f.sha; o = JSON.parse(decode(f.content)); }catch(e){}
+      if (["sent", "replied"].includes(o.status)) return;
+      const at = new Date().toISOString();
+      o = Object.assign(o, { id: "biz-" + d.id, find: d.id, kind: "business", name: d.name, to, subject: $("#oSub").value, body: $("#oBody").value, via: "outlook", status: "outlook", opened_at: at, updated_at: at });
+      try{ const r = await gh(cfg.room, P(OP), { method: "PUT", body: JSON.stringify({ message: "Outreach opened in Outlook", content: b64u(JSON.stringify(o, null, 1)), sha: oSha || undefined }) }); oSha = r.content && r.content.sha; (S.sent = S.sent || {})["biz-" + d.id] = "outlook"; showThread(o); }catch(e){}
+    })();
+    return true;
+  };
+  ["#oWeb", "#oApp"].forEach(x => $(x).addEventListener("click", e => { if (!markOpened()) e.preventDefault(); }));
 }
 
 /* ---------- deal finds ---------- */

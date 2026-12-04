@@ -776,6 +776,8 @@ async function brokersPage(){
   let B = []; try{ B = JSON.parse(decode((await gh(cfg.room, P("outreach/_brokers.json"))).content)).brokers || []; }catch(e){}
   const O = {}; await Promise.all(B.map(async b => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); O[b.outreach] = { o: JSON.parse(decode(f.content)), sha: f.sha }; }catch(e){} }));
   const TRK = (S.tpl && S.tpl.track) || "";
+  const show = b => { const o = (O[b.outreach] || { o: {} }).o, t = thrInfo(o); return (t && t.wait) || !["sent", "replied"].includes(o.status); };
+  const done = B.filter(b => !show(b)).length; B = B.filter(show);
   h += B.length ? B.map((b, i) => { const r = O[b.outreach] || { o: {} }, o = r.o, t = thrInfo(o) || null;
     const st = t ? (t.wait ? `<span class="tag red">Your turn · ${esc(t.who)} wrote ${esc(ago(t.at))}</span>` : `<span class="tag">You answered</span>`) : o.status === "sent" ? `<span class="tag">Sent · waiting for her reply</span>` : o.status === "outlook" ? `<span class="tag">Opened in Outlook</span>` : "";
     return `<div class="card out" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(b.name)}</h3><div class="muted" style="font-size:13.5px">${esc(b.title || "")}${b.firm ? " · " + esc(b.firm) : ""}</div></div><div>${st}</div></div>
@@ -785,7 +787,8 @@ async function brokersPage(){
       <div class="field"><label>Subject</label><input id="bSub${i}" value="${esc(o.subject || "Intro – Global Group Acquisitions")}"></div>
       <div class="field"><label>Email</label><textarea id="bBody${i}" rows="7">${esc((t && t.wait && o.reply_draft) ? o.reply_draft.body : (o.body || ""))}</textarea></div>
       <div class="btns"><a class="btn sm" id="bApp${i}" href="#">Outlook app</a><a class="btn line sm" id="bWeb${i}" href="#" target="_blank" rel="noopener">Outlook on the web</a><button class="btn line sm" id="bCopy${i}">Copy</button></div>
-      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook with a hidden copy to your tracker, so her reply and any deals she sends show up here and in Deal Finds.</p></div>`; }).join("") : `<div class="empty"><h2>No brokers yet</h2><p>Tell Claude a broker's email and it adds them here.</p></div>`;
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook with a hidden copy to your tracker, so her reply and any deals she sends show up here and in Deal Finds.</p></div>`; }).join("") : `<div class="empty"><h2>Nothing to send</h2><p>Give Claude a broker's email and it adds them here with an intro ready to go.</p></div>`;
+  if (done) h += `<p class="dim" style="font-size:13px;margin-top:18px">${done} broker${done > 1 ? "s" : ""} already emailed. Claude is watching for deals they send and their replies; a broker comes back here only if they write and it's your turn.</p>`;
   $("#main").innerHTML = h;
   B.forEach((b, i) => { const r = O[b.outreach] || { o: {} };
     const links = () => { const e = x => encodeURIComponent(x), to = e($("#bTo" + i).value.trim()).replace(/%40/g, "@"), sj = e($("#bSub" + i).value), bd = e($("#bBody" + i).value), bc = TRK ? e(TRK).replace(/%40/g, "@") : "";

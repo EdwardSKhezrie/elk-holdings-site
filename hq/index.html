@@ -765,6 +765,8 @@ function home(){
   $("#main").innerHTML = h;
 }
 /* ---------- replies: whose turn is it ---------- */
+const SENTST = k => ["outlook", "scheduled", "sent", "replied"].includes((S.sent || {})[k]);
+function composeMode(o){ const done = o && (["outlook", "scheduled", "sent", "replied"].includes(o.status) || (o.messages || []).length || (o.outlook_sends || []).length); const c = $("#oCompose"), n = $("#oNew"), hd = $("#oHead"); if (!c) return; if (done && !c.dataset.forced){ c.hidden = true; if (n) n.hidden = false; if (hd) hd.textContent = "Conversation"; } if (n) n.onclick = () => { c.hidden = false; c.dataset.forced = "1"; n.hidden = true; if (hd) hd.textContent = "New email"; }; }
 const isMine = m => !!m.mine || /eddie|\(you\)|ggacq\.com|edkhezrie/i.test(m.from || "");
 const isNoise = m => /bounce|mailer-daemon|out of office|automatic reply|auto-reply/i.test((m.from || "") + " " + (m.text || "").slice(0, 80));
 function thrInfo(o){
@@ -881,8 +883,9 @@ function bizFindPage(id){
     ${d.risks.length ? `<div class="card"><h3>What to check</h3><ul class="clean">${d.risks.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <div class="card"><h3>Who to call</h3>${d.contacts.map(x => `<div class="who"><b>${esc(x.person || x.org)}</b><div class="wr">${x.person ? esc(x.org) + " · " : ""}${esc(x.role || "")}</div><div class="ln">${x.phone ? `<a href="${tel(x.phone)}">${esc(x.phone)}</a>` : ""}${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ""}${x.web ? `<a href="${esc(x.web)}" target="_blank" rel="noopener">Where we found it ↗</a>` : ""}</div>${x.addr ? `<div class="dim" style="font-size:12px">${esc(x.addr)}</div>` : ""}${x.src ? `<div class="dim" style="font-size:12px">${esc(x.src)}</div>` : ""}</div>`).join("") || '<p class="muted" style="margin:0">The listing doesn\'t name anyone. Use the listing\'s contact form.</p>'}</div>
   </div><div class="stack">
-    <div class="card out"><h3>Reach out</h3>
+    <div class="card out"><h3 id="oHead">${SENTST("biz-" + d.id) ? "Conversation" : "Reach out"}</h3>
       ${c ? `<div class="best"><div><div class="muted" style="font-size:12.5px">Best contact</div><b style="font-size:17px">${esc(c.person || c.org)}</b>${c.person ? `<div class="muted" style="font-size:13.5px">${esc(c.org)}</div>` : ""}</div>${c.phone ? `<a class="btn sm" href="${tel(c.phone)}">Call ${esc(c.phone)}</a>` : ""}</div>` : ""}
+      <div id="oCompose"${SENTST("biz-" + d.id) ? ' hidden' : ""}>
       ${!withEmail.length ? `<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email for this one${c && c.phone ? " — call " + esc(c.phone) + " and ask where to send it, or" : "."} ${d.listing ? `<a href="${esc(d.listing)}" target="_blank" rel="noopener noreferrer">Open the listing ↗</a>, tap its contact button and paste this email (Copy below).` : "Call, or type the email once you have it."}</p>` : ""}
       ${withEmail.length > 1 ? `<div class="field"><label>Who to email</label><div class="pick" id="oPick">${withEmail.map((x, i) => `<button type="button" class="chip${i === 0 ? " on" : ""}" data-i="${i}">${esc((x.person || x.org).split(/[,(]/)[0].trim())}<small>${esc((x.role || "").split(/[—(]/)[0].trim())}</small></button>`).join("")}</div></div>` : ""}
       <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(dr.to)}" placeholder="name@company.com"></div>
@@ -890,6 +893,7 @@ function bizFindPage(id){
       <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div>
       <div class="btns"><a class="btn sm" id="oWeb" href="#" target="_blank" rel="noopener">Send from Outlook</a><a class="btn line sm" id="oApp" href="#">Outlook app</a><button class="btn line sm" id="oCopy">Copy</button></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook, from your own address. You hit Send. A hidden copy goes to your agent mail tracker so Claude follows the thread here; replies (subject has "Global Group Acquisitions") are forwarded to Claude automatically.</p>
+      </div><button class="btn line sm" id="oNew" style="margin-top:12px"${SENTST("biz-" + d.id) ? "" : " hidden"}>Email someone new on this deal</button>
       <div id="oThread"></div>
     </div>
     <div class="card srcs"><h3>Where we found it</h3>${d.listing ? `<a href="${esc(d.listing)}" target="_blank" rel="noopener noreferrer"><b>The listing ↗</b></a>` : ""}${d.listingNote ? `<div class="dim" style="font-size:12.5px;margin:2px 0 6px">${esc(d.listingNote)}</div>` : ""}${d.listingBackup ? `<a href="${esc(d.listingBackup)}" target="_blank" rel="noopener noreferrer">Same listing on another site ↗</a>` : ""}<a href="https://www.google.com/search?q=${encodeURIComponent(d.listingAlt || d.name)}" target="_blank" rel="noopener noreferrer">Listing won't open? Search for it ↗</a>${d.src.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div>
@@ -909,8 +913,9 @@ function bizFindPage(id){
     const ti = thrInfo(o);
     $("#oThread").innerHTML = `<div style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px">${ti && ti.wait ? `<div class="turn" style="margin:0 0 10px"><b class="yt">Your turn.</b> ${esc(ti.who)} wrote ${esc(ago(ti.at))} and you haven't answered yet.${ti.opened ? " You opened a reply in Outlook; it moves out of this list once Claude sees it was sent." : ""} <button class="btn" id="tDone" style="margin-left:6px;padding:4px 10px;font-size:12.5px;background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">I already answered</button></div>` : ""}<div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.to)}</span>` : ""}</div>` +
       (o.messages || []).map(m => `<div style="margin-top:10px;font-size:13.5px"><div class="muted">${esc(m.from || "")} · ${esc(m.at ? new Date(m.at).toLocaleString() : "")}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(m.text || "")}</div>${(m.attachments || []).length ? `<div class="muted" style="margin-top:4px">📎 ${m.attachments.map(esc).join(", ")}</div>` : ""}</div>`).join("") +
-      (o.reply_draft ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div><div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="9" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><a class="btn" id="rOpen" href="#" style="margin-top:8px">Reply in Outlook</a></div>` : "") + `</div>`;
-    if (o.reply_draft){ const rl = () => { const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "mailto:" + t + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + bd; }; $("#rBody").oninput = rl; rl(); $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() })); }
+      (o.reply_draft && ti && ti.wait ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div><div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="9" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><a class="btn" id="rOpen" href="#" style="margin-top:8px">Reply in Outlook</a></div>` : "") + `</div>`;
+    if (o.reply_draft && ti && ti.wait){ const rl = () => { const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "mailto:" + t + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + bd; }; $("#rBody").oninput = rl; rl(); $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() })); }
+    composeMode(o);
     const td = $("#tDone"); if (td) td.onclick = async () => { await saveThr({ answered_at: new Date().toISOString() }); toast("Marked as answered"); };
   };
   const saveThr = async patch => {
@@ -920,7 +925,7 @@ function bizFindPage(id){
       oSha = r.content && r.content.sha; const t = thrInfo(o); if (t) (S.thr = S.thr || {})["biz-" + d.id] = t; showThread(o);
     }catch(e){ toast("Couldn't save. Try again."); }
   };
-  gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => {});
+  gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => composeMode(null));
   const markOpened = () => {
     const to = $("#oTo").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast(d.listing ? "No email for this one — tap Copy, then paste it into the listing's contact form" : "Type the email address first", 4200); return false; }
@@ -1007,9 +1012,10 @@ function findPage(id){
     ${d.path.length ? `<div class="card"><h3>How we get it</h3><ol class="steps">${d.path.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
     ${d.gaps.length ? `<div class="card"><h3>Still unknown</h3><ul class="clean">${d.gaps.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
   </div><div class="stack">
-    <div class="card out"><h3>Reach out</h3>
+    <div class="card out"><h3 id="oHead">${SENTST(d.id) ? "Conversation" : "Reach out"}</h3>
       <div class="best"><div><div class="muted" style="font-size:12.5px">Best contact</div><b style="font-size:17px">${c ? esc(c.person || c.org) : "No contact on file yet"}</b>${c && c.person ? `<div class="muted" style="font-size:13.5px">${esc(c.org)} · ${esc(c.role || "")}</div>` : ""}</div>
       ${c && c.phone ? `<a class="btn sm" href="${tel(c.phone)}">Call ${esc(c.phone)}</a>` : ""}</div>
+      <div id="oCompose"${SENTST(d.id) ? ' hidden' : ""}>
       ${c && !c.email ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email yet. Call the number, or type the email once you have it.</p>' : ""}
       ${d.contacts.filter(x => x.email).length > 1 ? `<div class="field"><label>Who to email</label><div class="pick" id="oPick">${d.contacts.map((x, i) => x.email ? `<button type="button" class="chip${x === c ? " on" : ""}" data-i="${i}">${esc((x.person || x.org).split(/[,(]/)[0].trim())}<small>${esc((x.role || "").split(/[—(]/)[0].trim())}</small></button>` : "").join("")}</div></div>` : ""}
       <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(dr.to)}" placeholder="name@company.com"></div>
@@ -1017,6 +1023,7 @@ function findPage(id){
       <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div>
       <div class="btns"><a class="btn sm" id="oWeb" href="#" target="_blank" rel="noopener">Send from Outlook</a><a class="btn line sm" id="oApp" href="#">Outlook app</a><button class="btn line sm" id="oCopy">Copy</button></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook, from your own address. You hit Send. A hidden copy goes to the tracker so Claude can follow the thread here; replies with the same subject are forwarded to Claude automatically.</p>
+      </div><button class="btn line sm" id="oNew" style="margin-top:12px"${SENTST(d.id) ? "" : " hidden"}>Email someone new on this deal</button>
       <div id="oThread"></div>
     </div>
     <div class="card"><h3>Everyone involved</h3>${d.contacts.map(x => `<div class="who"><b>${esc(x.person || x.org)}</b><div class="wr">${x.person ? esc(x.org) + " · " : ""}${esc(x.role || "")}</div><div class="ln">${x.phone ? `<a href="${tel(x.phone)}">${esc(x.phone)}</a>` : ""}${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ""}${x.web ? `<a href="${esc(x.web)}" target="_blank" rel="noopener">${esc(x.src || "Source")} ↗</a>` : ""}</div></div>`).join("") || '<p class="muted" style="margin:0">None yet.</p>'}</div>
@@ -1038,13 +1045,14 @@ function findPage(id){
     $("#oThread").innerHTML = `<div class="thread" style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px">${ti && ti.wait ? `<div class="turn" style="margin:0 0 10px"><b class="yt">Your turn.</b> ${esc(ti.who)} wrote ${esc(ago(ti.at))} and you haven't answered yet.${ti.opened ? " You opened a reply in Outlook; it moves out of this list once Claude sees it was sent." : ""} <button class="btn" id="tDone" style="margin-left:6px;padding:4px 10px;font-size:12.5px;background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">I already answered</button></div>` : ""}<div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.to)}</span>` : ""}</div>` +
       (o.messages || []).map(m => `<div style="margin-top:10px;font-size:13.5px"><div class="muted">${esc(m.from || "")} · ${esc(m.at ? new Date(m.at).toLocaleString() : "")}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(m.text || "")}</div>${(m.attachments || []).length ? `<div class="muted" style="margin-top:4px">📎 ${m.attachments.map(esc).join(", ")}</div>` : ""}</div>`).join("") +
       (o.note ? `<div class="muted" style="margin-top:10px;font-size:13px">${esc(o.note)}</div>` : "") +
-      (o.reply_draft ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div>${o.reply_draft.note ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${esc(o.reply_draft.note)}</div>` : ""}<div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px;margin-top:2px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="10" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><a class="btn" id="rOpen" href="#">Reply in Outlook</a><button class="btn" id="rCopy" style="background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">Copy text</button></div><div class="dim" style="font-size:12px;margin-top:6px">Opens a new email in Outlook with this text filled in. On your phone it opens the Outlook app.</div></div>` : "") + `</div>`;
-    if (o.reply_draft) {
+      (o.reply_draft && ti && ti.wait ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div>${o.reply_draft.note ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${esc(o.reply_draft.note)}</div>` : ""}<div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px;margin-top:2px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="10" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><a class="btn" id="rOpen" href="#">Reply in Outlook</a><button class="btn" id="rCopy" style="background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">Copy text</button></div><div class="dim" style="font-size:12px;margin-top:6px">Opens a new email in Outlook with this text filled in. On your phone it opens the Outlook app.</div></div>` : "") + `</div>`;
+    if (o.reply_draft && ti && ti.wait) {
       const rl = () => { const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "mailto:" + t + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + bd; };
       $("#rBody").oninput = rl; rl();
       $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() }));
       $("#rCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("#rBody").value); toast("Reply copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
     }
+    composeMode(o);
     const td = $("#tDone"); if (td) td.onclick = async () => { await saveThr({ answered_at: new Date().toISOString() }); toast("Marked as answered"); };
   };
   const saveThr = async patch => {
@@ -1054,7 +1062,7 @@ function findPage(id){
       oSha = r.content && r.content.sha; const t = thrInfo(o); if (t) (S.thr = S.thr || {})[d.id] = t; showThread(o);
     }catch(e){ toast("Couldn't save. Try again."); }
   };
-  gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => {});
+  gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => composeMode(null));
   const markOpened = () => {
     const to = $("#oTo").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast("Type the email address first"); return false; }

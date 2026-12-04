@@ -1423,7 +1423,10 @@ async function budget(view){
     ]);
     if (location.hash.slice(1) !== (view || "budget")) return;
     BUD.sha = file.sha;
-    window.__budget = { data: JSON.parse(decode(file.content)), save: saveBudget, view: view || "" };
+    if (!S.mine){ try{ S.mine = JSON.parse(decode((await gh(cfg.room, P("eddie-private/my-portfolio.json"))).content)); }catch(e){} }
+    const T = S.mine && S.mine.totals;
+    window.__budget = { data: JSON.parse(decode(file.content)), save: saveBudget, view: view || "",
+      stocks: T ? { value: T.value, costFile: T.cost, marketDate: S.mine.marketDate || "", asof: S.mine.asof || "" } : null };
     $("#main").innerHTML = '<div class="bud"><iframe id="budf" title="2027 Money Plan"></iframe></div>';
     $("#budf").srcdoc = page;
   }catch(e){

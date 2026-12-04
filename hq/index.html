@@ -877,7 +877,10 @@ function obHome(){
   const HUB = [["bfinds","Health Care Finds", BF.length + " finds · " + BF.filter(d => d.bscore >= 70).length + " strong"],["biz","Underwrite", BD.length ? BD.length + " business memo" + (BD.length > 1 ? "s" : "") : "Send a CIM, P&Ls, tax returns"]];
   h += `<div class="hub two">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   if (BF.length) h += `<div class="eyebrow" style="margin:8px 0 10px">Best business finds right now</div><div class="finds">${BF.slice(0, 6).map(bcard).join("")}</div>`;
+  h += `<div id="lenders"></div>`;
   $("#main").innerHTML = h;
+  (async () => { try{ if (!S.lenders) S.lenders = JSON.parse(decode((await gh(cfg.finds, P("data/lenders/healthcare.json"))).content)); const L = S.lenders, el = $("#lenders"); if (!el) return;
+    el.innerHTML = `<div class="card" style="margin-top:22px"><h3>Who can fund it</h3><p class="muted" style="font-size:13.5px;margin-top:-4px">${esc(L.note)}</p>${L.lenders.map(x => `<div class="who"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:16px">${esc(x.name)}</b><span class="dim" style="font-size:12.5px">${esc(x.fits.join(" · "))}</span></div><div style="font-size:13.5px;margin-top:4px">${esc(x.what)}</div><div class="wr" style="margin-top:3px"><b>Terms:</b> ${esc(x.terms)}</div><div class="ln" style="margin-top:4px;font-size:13.5px">${x.contact ? esc(x.contact) + " · " : ""}<a href="${esc(x.web)}" target="_blank" rel="noopener noreferrer">Their page ↗</a>${x.src.slice(1).map(([t, u]) => ` · <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a>`).join("")}</div></div>`).join("")}<div class="dim" style="font-size:12px;margin-top:10px">Updated ${esc(L.updated)}.</div></div>`; }catch(e){} })();
 }
 const BF_ST = Object.assign({ q: "", g: "all" }, LS.get("bfst", {}));
 function bizFindsList(){

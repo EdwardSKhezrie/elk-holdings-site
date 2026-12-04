@@ -460,6 +460,7 @@ const IC = {
   room: '<svg viewBox="0 0 24 24"><path d="M6 3.5h8.5L18.5 7.5V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5"/></svg>',
   budget: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="1.5"/><circle cx="12" cy="12.25" r="2.6"/><path d="M6.5 9.5v5.5M17.5 9.5v5.5"/></svg>',
   updates: '<svg viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H9.5L5.5 19.5V16H4z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg>',
+  brokers: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.5a3 3 0 010 5.8M17.5 14.8c1.7.7 2.8 2.3 3 4.7"/></svg>',
   active: '<svg viewBox="0 0 24 24"><path d="M4 20.5h16M6 20.5V10l6-5 6 5v10.5"/><path d="M10 20.5v-5h4v5M9.5 11.5h5"/></svg>',
   stocks: '<svg viewBox="0 0 24 24"><path d="M3.5 19.5h17"/><path d="M4.5 15.5l4.5-4.5 3.5 3 6.5-7"/><path d="M15 7h4v4"/></svg>',
   charity: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>',
@@ -470,11 +471,11 @@ const IC = {
   eddie: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'
 };
 const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["investors","Investors"],["eddie","Eddie"]];
-const LOCKED = ["re","ob","bfinds","finds","room","biz","active","stocks","budget","charity","updates"];
+const LOCKED = ["re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
 const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Health Care"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
 const SITE_TAB = v => v === "home" ? "firm" : ["investments","realestate","fixedincome","privateequity","venture","operating","services","equities"].includes(v) ? "investments" : v === "portfolio" ? "portfolio" : v === "leadership" ? "about" : v === "contact" ? "contact" : (v === "login" || v === "room") ? "investors" : "firm";
-const EDDIE_VIEWS = ["eddie","re","ob","bfinds","finds","room","biz","active","stocks","budget","charity","updates","settings","prices"];
+const EDDIE_VIEWS = ["eddie","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
 function buildNav(){
   $("#tabbar").innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${IC[k]}${l}</button>`).join("");
   $("#ahlocked").innerHTML = `<button class="ahlock" data-go="eddie">${IC.eddie}Eddie</button>`;
@@ -485,10 +486,10 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback");
-  if (back){ const up = ["finds","room","active"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
+  if (back){ const up = ["finds","room","active","brokers"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
     back.dataset.go = up[0]; back.querySelector("span").textContent = up[1]; back.style.visibility = k === "eddie" ? "hidden" : "visible"; }
 }
 function go(view){ if (location.hash !== "#" + view) location.hash = view; else route(); }
@@ -540,6 +541,7 @@ function route(){
   if (v === "updates") return updates();
   if (v === "active" && arg) return activePage(arg);
   if (v === "active") return activeList();
+  if (v === "brokers") return brokersPage();
   if (v === "stocks") return stocksPage();
   if (v === "budget") return budget();
   if (v === "charity") return budget("charity");
@@ -764,6 +766,36 @@ function home(){
   h += `<div class="eyebrow" style="margin:6px 0 10px">Personal</div><div class="hub four">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
   $("#main").innerHTML = h;
 }
+
+/* ---------- Brokers: intro emails + deals they send (outreach/_brokers.json) ---------- */
+async function brokersPage(){
+  mark("brokers");
+  let h = `<div class="head"><div><div class="eyebrow">Real Estate</div><h1>Brokers</h1><div class="sub">Brokers you want deals from. Send your intro from Outlook here; anything they send you is added to Deal Finds and you get a notification.</div></div></div>`;
+  if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
+  $("#main").innerHTML = h + '<p class="muted">Loading…</p>';
+  let B = []; try{ B = JSON.parse(decode((await gh(cfg.room, P("outreach/_brokers.json"))).content)).brokers || []; }catch(e){}
+  const O = {}; await Promise.all(B.map(async b => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); O[b.outreach] = { o: JSON.parse(decode(f.content)), sha: f.sha }; }catch(e){} }));
+  const TRK = (S.tpl && S.tpl.track) || "";
+  h += B.length ? B.map((b, i) => { const r = O[b.outreach] || { o: {} }, o = r.o, t = thrInfo(o) || null;
+    const st = t ? (t.wait ? `<span class="tag red">Your turn · ${esc(t.who)} wrote ${esc(ago(t.at))}</span>` : `<span class="tag">You answered</span>`) : o.status === "sent" ? `<span class="tag">Sent · waiting for her reply</span>` : o.status === "outlook" ? `<span class="tag">Opened in Outlook</span>` : "";
+    return `<div class="card out" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(b.name)}</h3><div class="muted" style="font-size:13.5px">${esc(b.title || "")}${b.firm ? " · " + esc(b.firm) : ""}</div></div><div>${st}</div></div>
+      <div class="ln" style="margin:10px 0;display:flex;gap:14px;flex-wrap:wrap;font-size:14px">${b.phone ? `<a href="${tel(b.phone)}">${esc(b.phone)}</a>` : ""}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>${b.links && b.links.listings ? `<a href="${esc(b.links.listings)}" target="_blank" rel="noopener noreferrer">Current listings ↗</a>` : ""}${b.links && b.links.linkedin ? `<a href="${esc(b.links.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ""}</div>
+      ${t ? turnBlock(t) : ""}
+      <div class="field"><label>To</label><input id="bTo${i}" value="${esc(o.to || b.email)}"></div>
+      <div class="field"><label>Subject</label><input id="bSub${i}" value="${esc(o.subject || "Intro – Global Group Acquisitions")}"></div>
+      <div class="field"><label>Email</label><textarea id="bBody${i}" rows="7">${esc((t && t.wait && o.reply_draft) ? o.reply_draft.body : (o.body || ""))}</textarea></div>
+      <div class="btns"><a class="btn sm" id="bApp${i}" href="#">Outlook app</a><a class="btn line sm" id="bWeb${i}" href="#" target="_blank" rel="noopener">Outlook on the web</a><button class="btn line sm" id="bCopy${i}">Copy</button></div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook with a hidden copy to your tracker, so her reply and any deals she sends show up here and in Deal Finds.</p></div>`; }).join("") : `<div class="empty"><h2>No brokers yet</h2><p>Tell Claude a broker's email and it adds them here.</p></div>`;
+  $("#main").innerHTML = h;
+  B.forEach((b, i) => { const r = O[b.outreach] || { o: {} };
+    const links = () => { const e = x => encodeURIComponent(x), to = e($("#bTo" + i).value.trim()).replace(/%40/g, "@"), sj = e($("#bSub" + i).value), bd = e($("#bBody" + i).value), bc = TRK ? e(TRK).replace(/%40/g, "@") : "";
+      $("#bApp" + i).href = /iPhone|iPad|Android/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "mailto:" + to + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + bd;
+      $("#bWeb" + i).href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd; };
+    ["#bTo", "#bSub", "#bBody"].forEach(x => $(x + i).oninput = links); links();
+    $("#bCopy" + i).onclick = async () => { try{ await navigator.clipboard.writeText($("#bBody" + i).value); toast("Email copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
+    const mk = async () => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); const o = JSON.parse(decode(f.content)); const now = new Date().toISOString(); const t = thrInfo(o); if (t && t.wait) o.reply_opened_at = now; else Object.assign(o, { to: $("#bTo" + i).value.trim(), subject: $("#bSub" + i).value, body: $("#bBody" + i).value, opened_at: now }); o.updated_at = now; await gh(cfg.room, P("outreach/" + b.outreach + ".json"), { method: "PUT", body: JSON.stringify({ message: "Outreach opened in Outlook", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); }catch(e){} };
+    ["#bApp", "#bWeb"].forEach(x => $(x + i).addEventListener("click", mk)); });
+}
 /* ---------- replies: whose turn is it ---------- */
 const SENTST = k => ["outlook", "scheduled", "sent", "replied"].includes((S.sent || {})[k]);
 function composeMode(o){ const done = o && (["outlook", "scheduled", "sent", "replied"].includes(o.status) || (o.messages || []).length || (o.outlook_sends || []).length); const c = $("#oCompose"), n = $("#oNew"), hd = $("#oHead"); if (!c) return; if (done && !c.dataset.forced){ c.hidden = true; if (n) n.hidden = false; if (hd) hd.textContent = "Conversation"; } if (n) n.onclick = () => { c.hidden = false; c.dataset.forced = "1"; n.hidden = true; if (hd) hd.textContent = "New email"; }; }
@@ -787,8 +819,8 @@ function reHome(){
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const F = S.finds.slice().sort((a, b) => b.score - a.score);
   const TN = turnIds().filter(k => S.finds.some(d => d.id === k));
-  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"]];
-  h += `<div class="hub">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}${k === "finds" && TN.length ? `<span class="badge">${TN.length}</span>` : ""}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["brokers","Brokers", "Emails to brokers · deals they send you"]];
+  h += `<div class="hub four">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}${k === "finds" && TN.length ? `<span class="badge">${TN.length}</span>` : ""}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   if (TN.length) h += `<div class="card" style="margin-top:18px;border-color:#E06A4E"><h3 class="yt">Your turn — ${TN.length} broker${TN.length > 1 ? "s" : ""} wrote back</h3>${TN.map(k => { const d = S.finds.find(x => x.id === k), t = S.thr[k]; return `<div class="who" style="cursor:pointer" onclick="go('finds/${esc(k)}')"><b style="font-family:var(--disp);font-size:18px">${esc(d.name)}</b>${turnBlock(t)}</div>`; }).join("")}</div>`;
   const strong = F.filter(d => d.score >= 72).length;
   const D = S.index.deals || [];

@@ -441,7 +441,7 @@ const FULL_FINDS = "https://elk-deal-finds.vercel.app";
 const SITE = "../";
 
 function toast(t, ms){ const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = "none", ms || 2800); }
-const fmtM = x => x == null ? "—" : "$" + (x / 1e6).toFixed(x >= 1e8 ? 0 : 1) + "M";
+const fmtM = x => x == null ? "—" : x < 0 ? "(" + fmtM(-x) + ")" : Math.abs(x) < 1e6 ? "$" + Math.round(x / 1e3) + "K" : "$" + (x / 1e6).toFixed(x >= 1e8 ? 0 : 1) + "M";
 const pct = x => x == null ? "—" : (x * 100).toFixed(1) + "%";
 const size = b => b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB";
 const fmtSf = n => n ? Number(n).toLocaleString("en-US") + " SF" : "—";
@@ -469,7 +469,7 @@ const IC = {
 };
 const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["investors","Investors"],["eddie","Eddie"]];
 const LOCKED = ["re","ob","bfinds","finds","room","biz","active","stocks","budget","charity","updates"];
-const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Other Businesses"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
+const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Health Care"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
 const SITE_TAB = v => v === "home" ? "firm" : ["investments","realestate","fixedincome","privateequity","venture","operating","services","equities"].includes(v) ? "investments" : v === "portfolio" ? "portfolio" : v === "leadership" ? "about" : v === "contact" ? "contact" : (v === "login" || v === "room") ? "investors" : "firm";
 const EDDIE_VIEWS = ["eddie","re","ob","bfinds","finds","room","biz","active","stocks","budget","charity","updates","settings","prices"];
@@ -483,10 +483,10 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { re: "Real Estate", ob: "Other Businesses", bfinds: "Business Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Businesses", active: "Active Deals", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback");
-  if (back){ const up = ["finds","room","active"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Other Businesses"] : ["eddie","Eddie"];
+  if (back){ const up = ["finds","room","active"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
     back.dataset.go = up[0]; back.querySelector("span").textContent = up[1]; back.style.visibility = k === "eddie" ? "hidden" : "visible"; }
 }
 function go(view){ if (location.hash !== "#" + view) location.hash = view; else route(); }
@@ -756,7 +756,7 @@ function home(){
   let h = `<div class="head"><div><div class="eyebrow">${esc(today)}</div><h1>${greet}, Eddie</h1></div></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const BF = S.bfinds || [], BD = (S.biz || {}).deals || [], D = S.index.deals || [];
-  const F2 = [["re","Real Estate", `${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Other Businesses", `${BF.length} business finds · ${BD.length} memos · health care, stores, services`]];
+  const F2 = [["re","Real Estate", `${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Health Care", `${BF.length} health care finds · ${BD.length} memo${BD.length === 1 ? "" : "s"} · nursing homes, home care, rehabs`]];
   h += `<div class="hub two">${F2.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   const PER = [["stocks","My Stocks", S.mine ? usd0(S.mine.totals.value) + " · " + (S.mine.totals.gain >= 0 ? "+" : "") + S.mine.totals.gainPct.toFixed(2) + "%" : "Your Robinhood stocks"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
   h += `<div class="eyebrow" style="margin:6px 0 10px">Personal</div><div class="hub four">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
@@ -817,10 +817,10 @@ function bcard(d){
 }
 function obHome(){
   mark("ob");
-  let h = `<div class="head"><div><div class="eyebrow">Folder</div><h1>Other Businesses</h1><div class="sub">Home care, CHHAs, LHCSAs, rehabs, nursing homes, stores and services.</div></div><div class="grow"></div><button class="btn" onclick="openBizSend()">Send a business</button></div>`;
+  let h = `<div class="head"><div><div class="eyebrow">Folder</div><h1>Health Care</h1><div class="sub">Nursing homes, CHHAs, LHCSAs, home care, rehabs, assisted living — and other businesses. Email your agent mail with "Health care" in the subject to send one in.</div></div><div class="grow"></div><button class="btn" onclick="openBizSend()">Send a health care deal</button></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const BF = (S.bfinds || []).slice().sort((a, b) => b.bscore - a.bscore), BD = (S.biz || {}).deals || [];
-  const HUB = [["bfinds","Business Finds", BF.length + " finds · " + BF.filter(d => d.bscore >= 70).length + " strong"],["biz","Underwrite", BD.length ? BD.length + " business memo" + (BD.length > 1 ? "s" : "") : "Send a CIM, P&Ls, tax returns"]];
+  const HUB = [["bfinds","Health Care Finds", BF.length + " finds · " + BF.filter(d => d.bscore >= 70).length + " strong"],["biz","Underwrite", BD.length ? BD.length + " business memo" + (BD.length > 1 ? "s" : "") : "Send a CIM, P&Ls, tax returns"]];
   h += `<div class="hub two">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   if (BF.length) h += `<div class="eyebrow" style="margin:8px 0 10px">Best business finds right now</div><div class="finds">${BF.slice(0, 6).map(bcard).join("")}</div>`;
   $("#main").innerHTML = h;
@@ -828,7 +828,7 @@ function obHome(){
 const BF_ST = Object.assign({ q: "", g: "all" }, LS.get("bfst", {}));
 function bizFindsList(){
   mark("bfinds");
-  let h = `<div class="head"><div><div class="eyebrow">Health care and other businesses for sale</div><h1>Business Finds</h1><div class="sub">Ranked by cash yield on price, distress and low occupancy. Seller numbers until we check them.</div></div><div class="grow"></div><input class="search" id="bq" placeholder="Search name, kind, place, broker" value="${esc(BF_ST.q)}" aria-label="Search business finds"></div>`;
+  let h = `<div class="head"><div><div class="eyebrow">Health care and other businesses for sale</div><h1>Health Care Finds</h1><div class="sub">Ranked by cash yield on price, distress and low occupancy. Seller numbers until we check them.</div></div><div class="grow"></div><input class="search" id="bq" placeholder="Search name, kind, place, broker" value="${esc(BF_ST.q)}" aria-label="Search business finds"></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const all = S.bfinds || [];
   h += `<div class="chips">${BGRP.map(([k, l]) => `<button class="chip" data-g="${k}" aria-pressed="${BF_ST.g === k}">${l} <span class="dim">${k === "all" ? all.length : all.filter(d => bGroup(d) === k).length}</span></button>`).join("")}</div>`;
@@ -845,12 +845,12 @@ function bizFindsList(){
 function bizFindPage(id){
   mark("bfinds");
   const d = (S.bfinds || []).find(x => x.id === id);
-  if (!d){ $("#main").innerHTML = `<button class="back" onclick="go('bfinds')">← All business finds</button>` + (S.loading ? '<p class="muted">Loading…</p>' : `<div class="empty"><h2>Not found</h2><p>This find may have been removed.</p></div>`); return; }
+  if (!d){ $("#main").innerHTML = `<button class="back" onclick="go('bfinds')">← All health care finds</button>` + (S.loading ? '<p class="muted">Loading…</p>' : `<div class="empty"><h2>Not found</h2><p>This find may have been removed.</p></div>`); return; }
   const fig = (v, l) => `<div class="card stat"><b class="num">${v}</b><span>${l}</span></div>`;
   const withEmail = d.contacts.filter(x => x.email), c = withEmail[0] || d.contacts[0] || null;
   const drOf = x => { const dr = (x && x.draft) || d.draft || { subject: d.name + " – Global Group Acquisitions", body: "" }; const nm = x && x.person ? x.person.split(/[,(]/)[0].trim().split(" ")[0] : ""; return { to: x && x.email ? x.email : "", subject: dr.subject, body: x && x.draft ? dr.body : dr.body.replace(/^Hi [^,\n]*,/, "Hi " + (nm && /^[A-Z][a-z]+$/.test(nm) ? nm : "there") + ",") }; };
   const dr = drOf(c), OST = (S.sent || {})["biz-" + d.id];
-  let h = `<button class="back" onclick="go('bfinds')">← All business finds</button>
+  let h = `<button class="back" onclick="go('bfinds')">← All health care finds</button>
   <div class="head"><div><div class="eyebrow">${esc(d.kind || "")} · ${esc(d.status || "")}${OST ? " · " + esc({ outlook: "Opened in Outlook", sent: "Emailed", replied: "They replied", scheduled: "Scheduled" }[OST] || OST) : ""}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.loc || "")}</div></div><div class="grow"></div>${d.listing ? `<a class="btn line" href="${esc(d.listing)}" target="_blank" rel="noopener">Open listing ↗</a>` : ""}<button class="btn" id="bUw">Underwrite this</button></div>
   <div class="grid g4">${fig(d.price ? fmtM(d.price) : "Ask", "Asking price")}${fig(d.cf ? fmtM(d.cf) : "—", esc(d.cfLabel || "Cash flow"))}${fig(bMult(d), "Price ÷ cash flow")}${fig(bYield(d), "Cash yield on price")}</div>
   <div class="cols" style="margin-top:18px"><div class="stack">
@@ -873,7 +873,7 @@ function bizFindPage(id){
     <div class="card srcs"><h3>Where we found it</h3>${d.listing ? `<a href="${esc(d.listing)}" target="_blank" rel="noopener"><b>The listing ↗</b></a>` : ""}${d.listingNote ? `<div class="dim" style="font-size:12.5px;margin:2px 0 6px">${esc(d.listingNote)}</div>` : ""}<a href="https://www.google.com/search?q=${encodeURIComponent(d.listingAlt || d.name)}" target="_blank" rel="noopener">Listing won't open? Search for it ↗</a>${d.src.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div>
   </div></div>`;
   $("#main").innerHTML = h;
-  $("#bUw").onclick = () => { openBizSend(); $("#f-name").value = d.name; $("#f-addr").value = d.kind || ""; $("#f-area").value = d.loc || ""; if (d.price) $("#f-ask").value = d.price; if (c) $("#f-from").value = (c.person ? c.person + ", " : "") + c.org; $("#f-note").value = "From Business Finds: " + d.id + "\n" + (d.listing || "") + "\n" + d.src.map(x => x[1]).join("\n"); };
+  $("#bUw").onclick = () => { openBizSend(); $("#f-name").value = d.name; $("#f-addr").value = d.kind || ""; $("#f-area").value = d.loc || ""; if (d.price) $("#f-ask").value = d.price; if (c) $("#f-from").value = (c.person ? c.person + ", " : "") + c.org; $("#f-note").value = "From Health Care Finds: " + d.id + "\n" + (d.listing || "") + "\n" + d.src.map(x => x[1]).join("\n"); };
   const TRK = (S.tpl && S.tpl.track) || ""; /* tracking address lives in the private repo */
   const links = () => { const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), sj = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
     $("#oWeb").href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + b;
@@ -1144,13 +1144,13 @@ function roomList(){
 function bizList(){
   mark("biz");
   const all = (S.biz || {}).deals || [];
-  let h = `<div class="head"><div><div class="eyebrow">CIM in, ELK business memo out</div><h1>Businesses</h1><div class="sub">${all.length ? `${all.length} business${all.length > 1 ? "es" : ""} underwritten` : "Retail stores, health care and other businesses for sale. Send the CIM, P&Ls and tax returns and you get an ELK business memo."}</div></div><div class="grow"></div><button class="btn" onclick="openBizSend()">Send a business</button></div>`;
+  let h = `<div class="head"><div><div class="eyebrow">CIM, P&amp;Ls or OM in, ELK memo out</div><h1>Underwrite Health Care</h1><div class="sub">${all.length ? `${all.length} deal${all.length > 1 ? "s" : ""} underwritten` : "Nursing homes, home care, rehabs and other businesses. Send the CIM or OM, P&Ls and tax returns and you get an ELK memo."}</div></div><div class="grow"></div><button class="btn" onclick="openBizSend()">Send a health care deal</button></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const wait = (S.biz || {}).waiting || [], inb = S.bizInbox || [];
   if (inb.length || wait.length){
     h += `<div class="waiting"><h3>Waiting for the next build</h3>` + inb.map(x => `<div>${esc(x.name.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()))} <span class="muted">— received, memo coming</span></div>`).join("") + wait.map(w => `<div>${esc(w.name || "Business")} <span class="muted">— ${esc(w.note || "needs a file")}${w.from ? ", from " + esc(w.from) : ""}</span></div>`).join("") + `</div>`;
   }
-  if (!all.length) h += `<div class="empty"><h2>No business memos yet</h2><p>Send a CIM, P&amp;Ls, tax returns or bank statements here, or email them to your agent mail with "Underwrite other businesses". Builds run with the real estate builds.</p><button class="btn" onclick="openBizSend()">Send a business</button></div>`;
+  if (!all.length) h += `<div class="empty"><h2>No health care memos yet</h2><p>Send a CIM, P&amp;Ls, tax returns or bank statements here, or email them to your agent mail with "Health care" in the subject. Builds run with the real estate builds.</p><button class="btn" onclick="openBizSend()">Send a health care deal</button></div>`;
   else {
     h += `<div class="ledger"><div class="drow th"><div>Business</div><div class="r">Price</div><div class="r">EBITDA</div><div class="r">Multiple</div><div class="r">IRR</div><div class="r">Status</div></div>`;
     all.forEach(d => { const ok = /ready/i.test(d.status || "");
@@ -1176,7 +1176,7 @@ async function folder(f, kind){
   const ext = n => (n.split(".").pop() || "").toUpperCase().slice(0, 4);
   const row = x => `<div class="file"><span class="ext ${/\.pdf$/i.test(x.name) ? "pdf" : ""}">${esc(ext(x.name))}</span><button data-p="${esc(x.path)}" data-n="${esc(x.name)}">${esc(x.name)}</button><span class="sz">${size(x.size)}</span></div>`;
   const fig = (v, l, hi) => `<div class="${hi ? "hi" : ""}"><b class="num">${v}</b><span>${l}</span></div>`;
-  let h = `<button class="back" onclick="go('${B ? "biz" : "room"}')">${B ? "← All businesses" : "← All underwriting"}</button>
+  let h = `<button class="back" onclick="go('${B ? "biz" : "room"}')">${B ? "← All health care memos" : "← All underwriting"}</button>
   <div class="hero"><div style="padding:24px 26px 20px"><div class="eyebrow">${esc(B ? (d.industry || "") : (d.area || ""))}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(B ? (d.location || "") : (d.address || ""))}${d.source ? " · from " + esc(d.source) : ""}</div></div>
    <div class="figs">${B ? fig(fmtM(d.price), "Price") + fig(fmtM(d.revenue), "Revenue") + fig(fmtM(d.ebitda), "Our EBITDA") + fig(d.multiple ? d.multiple.toFixed(2) + "x" : "—", "Multiple") : fig(fmtM(d.price), "Price") + fig(pct(d.cap_now), "Cap today") + fig(pct(d.occupancy), "Occupied") + fig(d.walt != null ? d.walt.toFixed(1) + " yrs" : "—", "WALT")}${fig(d.moic ? d.moic.toFixed(1) + "x" : "—", "MOIC", 1)}${fig(pct(d.irr), "IRR", 1)}</div></div>
   <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">Open investor memo</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button>` : ""}</div>
@@ -1210,7 +1210,7 @@ let SENDMODE = "re";
 const BIZ_NEEDS = [["CIM / teaser", /\b(cim|teaser|offering|memorandum|overview|flyer|package)\b/i, 1],["P&Ls", /p\s*&\s*l|pnl|income|statement|financial|t-?12/i, 1],["Tax returns", /tax|1120|1065|schedule\s*c|return/i, 1],["Bank statements", /bank|statement/i],["Lease", /lease/i],["Payroll / staff", /payroll|staff|employee|census/i],["AR aging / payor mix", /aging|ar\b|payor|payer|receivable/i]];
 function sheetMode(m){
   SENDMODE = m; const B = m === "biz", L = (id, t) => { const e = document.querySelector(`label[for=${id}]`); if (e) e.textContent = t; };
-  document.querySelector("#send-wrap header h2").textContent = B ? "Send a business" : "Send a deal";
+  document.querySelector("#send-wrap header h2").textContent = B ? "Send a health care deal" : "Send a deal";
   L("f-name", B ? "Business name" : "Property name"); L("f-addr", B ? "What it is" : "Street address"); L("f-area", "City, State");
   L("f-exit", B ? "Sell at (EBITDA multiple)" : "Sell at (exit cap)"); L("f-price", B ? "My price or terms" : "My price or terms");
   $("#f-name").placeholder = B ? "e.g. Main Street Pharmacy" : "e.g. Main Street Office"; $("#f-addr").placeholder = B ? "e.g. home care agency, retail store" : "e.g. 100 Main St";
@@ -1284,7 +1284,7 @@ async function sendBiz(){
     const c = await gh(R, "/git/commits", { method: "POST", body: JSON.stringify({ message: `Business inbox: ${name || FILES.map(f => f.name).join(", ")}`, tree: t.sha, parents: [ref.object.sha] }) });
     await gh(R, `/git/refs/heads/${S.branch}`, { method: "PATCH", body: JSON.stringify({ sha: c.sha }) });
     FILES = []; ["#f-name", "#f-addr", "#f-area", "#f-from", "#f-ask", "#f-price", "#f-exit", "#f-hold", "#f-note"].forEach(s => $(s).value = "");
-    st.textContent = ""; closeSend(); toast("Sent. The business memo gets built on the next run.", 3800);
+    st.textContent = ""; closeSend(); toast("Sent. The health care memo gets built on the next run.", 3800);
     refresh();
   }catch(e){ st.textContent = ""; toast("Didn't send. " + e.message, 5500); }
   btn.disabled = false;

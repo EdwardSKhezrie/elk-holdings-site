@@ -296,6 +296,8 @@ body{overflow-x:hidden}
 @media (max-width:900px){.hub.two{grid-template-columns:1fr}.hub.two .hubc{min-height:150px}.hub.four{grid-template-columns:1fr 1fr}}
 .bfig{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}.bfig b{color:var(--ink,#F3EBDD);font-size:15px}
 .hubc:hover{border-color:var(--gold);transform:translateY(-1px)}
+.turn{margin:8px 0 2px;padding:9px 11px;border-left:3px solid #E06A4E;background:rgba(224,106,78,.08);border-radius:6px;font-size:13px;line-height:1.4}.turn .tq{margin-top:4px;color:var(--ink2,#cfc8bb)}
+.yt{color:#F08B72}.badge{display:inline-block;min-width:20px;padding:1px 7px;border-radius:999px;background:#E06A4E;color:#fff;font-size:12.5px;font-weight:600;margin-left:8px;vertical-align:middle}
 .hubc .hi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(201,164,92,.12);color:var(--gold-hi);margin-bottom:10px}
 .hubc .hi svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .hubc b{font-family:var(--disp);font-size:24px;font-weight:600;line-height:1.1}
@@ -682,10 +684,10 @@ async function loadRoom(){
   try{ S.active = JSON.parse(decode((await gh(cfg.room, P("eddie-private/active-deals.json"))).content)).deals || []; }catch(e){ S.active = []; }
   try{ S.mine = JSON.parse(decode((await gh(cfg.room, P("eddie-private/my-portfolio.json"))).content)); }catch(e){ S.mine = null; }
   // Which finds already had an email go out (outreach/<deal id>.json)
-  S.sent = {};
+  S.sent = {}; S.thr = {};
   try{
     const fl = (await gh(cfg.room, P("outreach"))).filter(x => x.type === "file" && /\.json$/.test(x.name) && !x.name.startsWith("_"));
-    await Promise.all(fl.map(async x => { try{ const o = JSON.parse(decode((await gh(cfg.room, P("outreach/" + x.name))).content)); if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; }catch(e){} }));
+    await Promise.all(fl.map(async x => { try{ const o = JSON.parse(decode((await gh(cfg.room, P("outreach/" + x.name))).content)); if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; }catch(e){} }));
   }catch(e){}
 }
 async function refresh(){
@@ -756,12 +758,25 @@ function home(){
   let h = `<div class="head"><div><div class="eyebrow">${esc(today)}</div><h1>${greet}, Eddie</h1></div></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const BF = S.bfinds || [], BD = (S.biz || {}).deals || [], D = S.index.deals || [];
-  const F2 = [["re","Real Estate", `${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Health Care", `${BF.length} health care finds · ${BD.length} memo${BD.length === 1 ? "" : "s"} · nursing homes, home care, rehabs`]];
+  const F2 = [["re","Real Estate", `${(() => { const n = turnIds().filter(k => S.finds.some(d => d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Health Care", `${(() => { const n = turnIds("biz-").length; return n ? n + " waiting on your answer · " : ""; })()}${BF.length} health care finds · ${BD.length} memo${BD.length === 1 ? "" : "s"} · nursing homes, home care, rehabs`]];
   h += `<div class="hub two">${F2.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   const PER = [["stocks","My Stocks", S.mine ? usd0(S.mine.totals.value) + " · " + (S.mine.totals.gain >= 0 ? "+" : "") + S.mine.totals.gainPct.toFixed(2) + "%" : "Your Robinhood stocks"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
   h += `<div class="eyebrow" style="margin:6px 0 10px">Personal</div><div class="hub four">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
   $("#main").innerHTML = h;
 }
+/* ---------- replies: whose turn is it ---------- */
+const isMine = m => !!m.mine || /eddie|\(you\)|ggacq\.com|edkhezrie/i.test(m.from || "");
+const isNoise = m => /bounce|mailer-daemon|out of office|automatic reply|auto-reply/i.test((m.from || "") + " " + (m.text || "").slice(0, 80));
+function thrInfo(o){
+  const ms = (o.messages || []).filter(m => !isNoise(m)); if (!ms.length) return null;
+  const theirs = ms.filter(m => !isMine(m)); if (!theirs.length) return null;
+  const lt = theirs[theirs.length - 1], ltAt = Date.parse(lt.at || 0) || 0, last = ms[ms.length - 1];
+  const answered = (o.answered_at && Date.parse(o.answered_at) >= ltAt) || isMine(last);
+  return { wait: !answered, at: lt.at, who: (lt.from || "").split(/[<,(]/)[0].trim() || "They", text: (lt.text || "").replace(/\s+/g, " ").trim().slice(0, 150), n: theirs.length, opened: !!(o.reply_opened_at && Date.parse(o.reply_opened_at) >= ltAt) };
+}
+const ago = t => { const m = Math.max(0, (Date.now() - Date.parse(t)) / 6e4); return m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; };
+const turnIds = pre => Object.keys(S.thr || {}).filter(k => S.thr[k].wait && (pre ? k.startsWith(pre) : !k.startsWith("biz-"))).sort((a, b) => Date.parse(S.thr[b].at) - Date.parse(S.thr[a].at));
+function turnBlock(t){ return `<div class="turn"><b>${esc(t.who)}</b> wrote${t.n > 1 ? " again" : ""} · ${esc(ago(t.at))}${t.opened ? ' · <span class="dim">reply opened in Outlook, not seen as sent yet</span>' : ""}<div class="tq">“${esc(t.text)}${t.text.length >= 150 ? "…" : ""}”</div></div>`; }
 function reHome(){
   mark("re");
   const hr = new Date().getHours(), greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
@@ -769,8 +784,10 @@ function reHome(){
   let h = `<div class="head"><div><div class="eyebrow">Folder</div><h1>Real Estate</h1><div class="sub">Deal finds, underwriting and the deals we're doing.</div></div><div class="grow"></div><button class="btn" onclick="openSend()">Send a deal</button></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const F = S.finds.slice().sort((a, b) => b.score - a.score);
-  const HUB = [["finds","Deal Finds", S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"]];
-  h += `<div class="hub">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  const TN = turnIds().filter(k => S.finds.some(d => d.id === k));
+  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"]];
+  h += `<div class="hub">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}${k === "finds" && TN.length ? `<span class="badge">${TN.length}</span>` : ""}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  if (TN.length) h += `<div class="card" style="margin-top:18px;border-color:#E06A4E"><h3 class="yt">Your turn — ${TN.length} broker${TN.length > 1 ? "s" : ""} wrote back</h3>${TN.map(k => { const d = S.finds.find(x => x.id === k), t = S.thr[k]; return `<div class="who" style="cursor:pointer" onclick="go('finds/${esc(k)}')"><b style="font-family:var(--disp);font-size:18px">${esc(d.name)}</b>${turnBlock(t)}</div>`; }).join("")}</div>`;
   const strong = F.filter(d => d.score >= 72).length;
   const D = S.index.deals || [];
   const ready = D.filter(d => /ready/i.test(d.status || "")).length;
@@ -836,7 +853,12 @@ function bizFindsList(){
   const list = all.filter(d => (BF_ST.g === "all" || bGroup(d) === BF_ST.g) && (!q || [d.name, d.kind, d.loc, d.headline, (d.contacts || []).map(c => c.org + " " + c.person).join(" ")].join(" ").toLowerCase().includes(q))).sort((a, b) => b.bscore - a.bscore);
   if (!all.length && S.loading) h += '<p class="muted">Loading…</p>';
   else if (!list.length) h += `<div class="empty"><h2>Nothing here yet</h2><p>New business finds are added on every scheduled run.</p></div>`;
-  else h += `<div class="finds">${list.map(bcard).join("")}</div>`;
+  else {
+    const TH = S.thr || {}, bt = d => TH["biz-" + d.id] && TH["biz-" + d.id].wait;
+    const turn = list.filter(bt).sort((a, b) => Date.parse(TH["biz-" + b.id].at) - Date.parse(TH["biz-" + a.id].at));
+    if (turn.length) h += `<div class="eyebrow yt" style="margin:18px 0 10px">Your turn — they wrote back · ${turn.length}</div><div class="finds">${turn.map(d => bcard(d).replace(/(<div class="bd">)/, "$1" + turnBlock(TH["biz-" + d.id]))).join("")}</div><div class="eyebrow" style="margin:18px 0 10px">All finds</div>`;
+    h += `<div class="finds">${list.filter(d => !bt(d)).map(bcard).join("")}</div>`;
+  }
   h += `<p class="dim" style="font-size:13px;margin-top:22px">Searched on every scheduled run: CHHAs, LHCSAs, drug rehabs, nursing homes, assisted living and other health care businesses. Open one and tap Underwrite to send it to the business memo.</p>`;
   $("#main").innerHTML = h;
   document.querySelectorAll(".chip[data-g]").forEach(b => b.onclick = () => { BF_ST.g = b.dataset.g; LS.set("bfst", BF_ST); bizFindsList(); });
@@ -884,10 +906,19 @@ function bizFindPage(id){
   const OP = "outreach/biz-" + d.id + ".json"; let oSha = null;
   const showThread = o => {
     const st = { outlook: "Opened in Outlook. Once you hit Send, Claude picks it up within the hour and tracks replies here.", sent: "Sent. Waiting for a reply.", replied: "They replied.", cancelled: "Cancelled." }[o.status] || o.status;
-    $("#oThread").innerHTML = `<div style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px"><div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.to)}</span>` : ""}</div>` +
+    const ti = thrInfo(o);
+    $("#oThread").innerHTML = `<div style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px">${ti && ti.wait ? `<div class="turn" style="margin:0 0 10px"><b class="yt">Your turn.</b> ${esc(ti.who)} wrote ${esc(ago(ti.at))} and you haven't answered yet.${ti.opened ? " You opened a reply in Outlook; it moves out of this list once Claude sees it was sent." : ""} <button class="btn" id="tDone" style="margin-left:6px;padding:4px 10px;font-size:12.5px;background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">I already answered</button></div>` : ""}<div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.to)}</span>` : ""}</div>` +
       (o.messages || []).map(m => `<div style="margin-top:10px;font-size:13.5px"><div class="muted">${esc(m.from || "")} · ${esc(m.at ? new Date(m.at).toLocaleString() : "")}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(m.text || "")}</div>${(m.attachments || []).length ? `<div class="muted" style="margin-top:4px">📎 ${m.attachments.map(esc).join(", ")}</div>` : ""}</div>`).join("") +
       (o.reply_draft ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div><div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="9" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><a class="btn" id="rOpen" href="#" style="margin-top:8px">Reply in Outlook</a></div>` : "") + `</div>`;
-    if (o.reply_draft){ const rl = () => { const t = encodeURIComponent(o.reply_draft.to), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value); $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + "&subject=" + sj + "&body=" + bd : "mailto:" + t + "?subject=" + sj + "&body=" + bd; }; $("#rBody").oninput = rl; rl(); }
+    if (o.reply_draft){ const rl = () => { const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "mailto:" + t + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + bd; }; $("#rBody").oninput = rl; rl(); $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() })); }
+    const td = $("#tDone"); if (td) td.onclick = async () => { await saveThr({ answered_at: new Date().toISOString() }); toast("Marked as answered"); };
+  };
+  const saveThr = async patch => {
+    try{
+      const f = await gh(cfg.room, P(OP)); const o = Object.assign(JSON.parse(decode(f.content)), patch, { updated_at: new Date().toISOString() });
+      const r = await gh(cfg.room, P(OP), { method: "PUT", body: JSON.stringify({ message: "Outreach update", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) });
+      oSha = r.content && r.content.sha; const t = thrInfo(o); if (t) (S.thr = S.thr || {})["biz-" + d.id] = t; showThread(o);
+    }catch(e){ toast("Couldn't save. Try again."); }
   };
   gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => {});
   const markOpened = () => {
@@ -920,9 +951,12 @@ function findsList(){
   // New finds from the last 7 days stay open on top. Finds already emailed go in the "Emailed" folder; older ones not yet emailed go in "Older deals".
   const wk = Date.now() - 7 * 864e5, SENT = S.sent || {};
   const isNew = d => d.added && Date.parse(d.added) >= wk, wasSent = d => !!SENT[d.id];
-  const cur = list.filter(d => !wasSent(d) && isNew(d)), sent = list.filter(wasSent), old = list.filter(d => !wasSent(d) && !isNew(d));
+  const TH = S.thr || {}, myTurn = d => !!(TH[d.id] && TH[d.id].wait);
+  const turn = list.filter(myTurn).sort((a, b) => Date.parse(TH[b.id].at) - Date.parse(TH[a.id].at));
+  const cur = list.filter(d => !wasSent(d) && isNew(d) && !myTurn(d)), sent = list.filter(d => wasSent(d) && !myTurn(d)), old = list.filter(d => !wasSent(d) && !isNew(d) && !myTurn(d));
   const SL = { outlook: "Opened in Outlook", scheduled: "Scheduled", sent: "Sent", replied: "Replied" };
   const auc = list.filter(d => aucInfo(d)).sort((a, b) => aucDays(a) - aucDays(b));
+  if (turn.length) h += `<div class="eyebrow yt" style="margin:18px 0 10px">Your turn — they wrote back · ${turn.length}</div><div class="finds">${turn.map(d => card(d).replace('<div class="hl">', turnBlock(TH[d.id]) + '<div class="hl">').replace('<div class="tags">', '<div class="tags"><span class="tag red">Needs your answer</span>')).join("")}</div>`;
   if (auc.length) h += `<div class="eyebrow" style="margin:18px 0 10px">Auctions coming due · ${auc.length}</div><div class="finds">${auc.map(card).join("")}</div>`;
   h += `<div class="eyebrow" style="margin:18px 0 10px">New this week · last 7 days · ${cur.length}</div>`;
   h += cur.length ? `<div class="finds">${cur.map(card).join("")}</div>` : `<p class="muted">No new finds in the last 7 days that haven't been emailed.</p>`;
@@ -934,7 +968,7 @@ function findsList(){
   };
   const rep = sent.filter(d => SENT[d.id] === "replied"), waiting = sent.filter(d => SENT[d.id] !== "replied");
   if (F_ST.rp === undefined) F_ST.rp = true;
-  h += fold("rp", "Replied — they wrote back", rep, true);
+  h += fold("rp", "Replied — you answered", rep, true);
   h += fold("em", "Emailed — waiting for a reply", waiting, true);
   h += fold("old", "Older deals", old, false);
   h += `<p class="dim" style="font-size:13px;margin-top:22px">New finds are added at 7 AM, 11 AM, 3 PM and 7 PM, nationwide. Open a find and tap Send from Outlook; replies are tracked on the find.</p>`;
@@ -1000,15 +1034,25 @@ function findPage(id){
   const OP = "outreach/" + d.id + ".json"; let oSha = null;
   const showThread = o => {
     const st = { outlook: "Opened in Outlook. Once you hit Send there, Claude picks it up within the hour and tracks replies here.", requested: "Waiting for Claude to make the draft (within the hour).", draft: "Draft is ready. Open your ELK website chat in Claude and say \"send\" to approve it.", scheduled: "Going out " + (o.send_at ? new Date(o.send_at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "soon") + ". Replies go to you and Claude tracks them.", sent: "Sent. Waiting for a reply.", replied: "They replied.", cancelled: "Cancelled." }[o.status] || o.status;
-    $("#oThread").innerHTML = `<div class="thread" style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px"><div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.to)}</span>` : ""}</div>` +
+    const ti = thrInfo(o);
+    $("#oThread").innerHTML = `<div class="thread" style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px">${ti && ti.wait ? `<div class="turn" style="margin:0 0 10px"><b class="yt">Your turn.</b> ${esc(ti.who)} wrote ${esc(ago(ti.at))} and you haven't answered yet.${ti.opened ? " You opened a reply in Outlook; it moves out of this list once Claude sees it was sent." : ""} <button class="btn" id="tDone" style="margin-left:6px;padding:4px 10px;font-size:12.5px;background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">I already answered</button></div>` : ""}<div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.to)}</span>` : ""}</div>` +
       (o.messages || []).map(m => `<div style="margin-top:10px;font-size:13.5px"><div class="muted">${esc(m.from || "")} · ${esc(m.at ? new Date(m.at).toLocaleString() : "")}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(m.text || "")}</div>${(m.attachments || []).length ? `<div class="muted" style="margin-top:4px">📎 ${m.attachments.map(esc).join(", ")}</div>` : ""}</div>`).join("") +
       (o.note ? `<div class="muted" style="margin-top:10px;font-size:13px">${esc(o.note)}</div>` : "") +
       (o.reply_draft ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div>${o.reply_draft.note ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${esc(o.reply_draft.note)}</div>` : ""}<div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px;margin-top:2px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="10" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><a class="btn" id="rOpen" href="#">Reply in Outlook</a><button class="btn" id="rCopy" style="background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">Copy text</button></div><div class="dim" style="font-size:12px;margin-top:6px">Opens a new email in Outlook with this text filled in. On your phone it opens the Outlook app.</div></div>` : "") + `</div>`;
     if (o.reply_draft) {
-      const rl = () => { const t = encodeURIComponent(o.reply_draft.to), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value); $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + "&subject=" + sj + "&body=" + bd : "mailto:" + t + "?subject=" + sj + "&body=" + bd; };
+      const rl = () => { const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "mailto:" + t + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + bd; };
       $("#rBody").oninput = rl; rl();
+      $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() }));
       $("#rCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("#rBody").value); toast("Reply copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
     }
+    const td = $("#tDone"); if (td) td.onclick = async () => { await saveThr({ answered_at: new Date().toISOString() }); toast("Marked as answered"); };
+  };
+  const saveThr = async patch => {
+    try{
+      const f = await gh(cfg.room, P(OP)); const o = Object.assign(JSON.parse(decode(f.content)), patch, { updated_at: new Date().toISOString() });
+      const r = await gh(cfg.room, P(OP), { method: "PUT", body: JSON.stringify({ message: "Outreach update", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) });
+      oSha = r.content && r.content.sha; const t = thrInfo(o); if (t) (S.thr = S.thr || {})[d.id] = t; showThread(o);
+    }catch(e){ toast("Couldn't save. Try again."); }
   };
   gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => {});
   const markOpened = () => {

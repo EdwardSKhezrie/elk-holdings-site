@@ -1225,7 +1225,7 @@ function roomList(){
   mark("room");
   const all = S.index.deals || [];
   const q = (LS.get("rq", "") || "").toLowerCase();
-  const list = all.filter(d => !q || [d.name, d.address, d.area, d.source, d.status].join(" ").toLowerCase().includes(q));
+  const list = all.filter(d => !q || [d.name, d.address, d.area, d.source, d.status, d.group].join(" ").toLowerCase().includes(q));
   const ready = all.filter(d => /ready/i.test(d.status || "")).length, nA = new Set(all.map(d => d.area)).size;
   let h = `<div class="head"><div><div class="eyebrow">OM in, ELK memo out</div><h1>Underwriting</h1><div class="sub">${all.length ? `${all.length} deal${all.length > 1 ? "s" : ""} in ${nA} area${nA > 1 ? "s" : ""}, ${ready} with a finished memo` : "Every OM you send in becomes an ELK investor memo, filed by area."}</div></div><div class="grow"></div>
     <input class="search" id="rq" placeholder="Search name, address, broker" value="${esc(q)}" aria-label="Search deals"><button class="btn" onclick="openSend()">Send a deal</button></div>`;
@@ -1240,11 +1240,12 @@ function roomList(){
   }
   if (!all.length) h += `<div class="empty"><h2>No memos yet</h2><p>Drop in an OM, rent roll or P&amp;L. Builds run at 7:43 AM, 1:43 PM, 5:43 PM and 9:43 PM.</p><button class="btn" onclick="openSend()">Send a deal</button></div>`;
   else if (!list.length) h += `<div class="empty"><h2>Nothing matches</h2><p>Try a city, a street or a broker.</p></div>`;
-  const areas = {}; list.forEach(d => (areas[d.area] = areas[d.area] || []).push(d));
-  Object.keys(areas).sort().forEach(a => {
+  const areas = {}; list.forEach(d => { const g = d.group || d.area; (areas[g] = areas[g] || []).push(d); });
+  const grp = new Set(list.filter(d => d.group).map(d => d.group));
+  Object.keys(areas).sort((x, y) => (grp.has(y) - grp.has(x)) || x.localeCompare(y)).forEach(a => {
     h += `<section class="area"><div class="atab"><h2>${esc(a)}</h2><span>${areas[a].length} deal${areas[a].length > 1 ? "s" : ""}</span></div><div class="ledger"><div class="drow th"><div>Property</div><div class="r">Price</div><div class="r">Cap today</div><div class="r">MOIC</div><div class="r">IRR</div><div class="r">Status</div></div>`;
     areas[a].forEach(d => { const ok = /ready/i.test(d.status || "");
-      h += `<div class="drow" tabindex="0" data-f="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${esc(d.address)}${d.source ? ", from " + esc(d.source) : ""}</div></div>
+      h += `<div class="drow" tabindex="0" data-f="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${d.group ? esc(d.area) + " · " : ""}${esc(d.address)}${d.source ? ", from " + esc(d.source) : ""}</div></div>
         <div class="r num hide"><b>${fmtM(d.price)}</b></div><div class="r num hide">${pct(d.cap_now)}</div><div class="r num"><b>${d.moic ? d.moic.toFixed(1) + "x" : "—"}</b></div><div class="r num hide">${pct(d.irr)}</div>
         <div class="st ${ok ? "ok" : ""}"><i></i>${esc(d.status || "In progress")}</div></div>`; });
     h += `</div></section>`;

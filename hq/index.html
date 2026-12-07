@@ -799,6 +799,10 @@ async function brokersPage(){
     const mk = async () => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); const o = JSON.parse(decode(f.content)); const now = new Date().toISOString(); const t = thrInfo(o); if (t && t.wait) o.reply_opened_at = now; else Object.assign(o, { to: $("#bTo" + i).value.trim(), subject: $("#bSub" + i).value, body: $("#bBody" + i).value, opened_at: now }); o.updated_at = now; await gh(cfg.room, P("outreach/" + b.outreach + ".json"), { method: "PUT", body: JSON.stringify({ message: "Outreach opened in Outlook", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); }catch(e){} };
     ["#bApp", "#bWeb"].forEach(x => $(x + i).addEventListener("click", mk)); });
 }
+/* ---------- found-by-day (New York dates) ---------- */
+const NYDAY = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const addedDay = d => !d.added ? "" : /^\d{4}-\d{2}-\d{2}$/.test(d.added) ? d.added : NYDAY(d.added);
+const dayLabel = k => { const t = NYDAY(Date.now()), y = NYDAY(Date.now() - 864e5); return k === t ? "Today" : k === y ? "Yesterday" : new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }); };
 /* ---------- replies: whose turn is it ---------- */
 const SENTST = k => ["outlook", "scheduled", "sent", "replied"].includes((S.sent || {})[k]);
 function composeMode(o){ const done = o && (["outlook", "scheduled", "sent", "replied"].includes(o.status) || (o.messages || []).length || (o.outlook_sends || []).length); const c = $("#oCompose"), n = $("#oNew"), hd = $("#oHead"); if (!c) return; if (done && !c.dataset.forced){ c.hidden = true; if (n) n.hidden = false; if (hd) hd.textContent = "Conversation"; } if (n) n.onclick = () => { c.hidden = false; c.dataset.forced = "1"; n.hidden = true; if (hd) hd.textContent = "New email"; }; }
@@ -896,12 +900,21 @@ function bizFindsList(){
   else {
     const TH = S.thr || {}, bt = d => TH["biz-" + d.id] && TH["biz-" + d.id].wait;
     const turn = list.filter(bt).sort((a, b) => Date.parse(TH["biz-" + b.id].at) - Date.parse(TH["biz-" + a.id].at));
-    if (turn.length) h += `<div class="eyebrow yt" style="margin:18px 0 10px">Your turn — they wrote back · ${turn.length}</div><div class="finds">${turn.map(d => bcard(d).replace(/(<div class="bd">)/, "$1" + turnBlock(TH["biz-" + d.id]))).join("")}</div><div class="eyebrow" style="margin:18px 0 10px">All finds</div>`;
+    if (turn.length) h += `<div class="eyebrow yt" style="margin:18px 0 10px">Your turn — they wrote back · ${turn.length}</div><div class="finds">${turn.map(d => bcard(d).replace(/(<div class="bd">)/, "$1" + turnBlock(TH["biz-" + d.id]))).join("")}</div>`;
+    const TODAY = NYDAY(Date.now()), today = list.filter(d => !bt(d) && addedDay(d) === TODAY);
+    if (BF_ST.dtoday === undefined) BF_ST.dtoday = true;
+    const bfold = (key, label, arr) => { const open = BF_ST[key]; return `<button class="folder" data-bk="${key}" aria-expanded="${!!open}"><span class="fi">${open ? "▾" : "▸"}</span> ${label} <span class="dim">${arr.length}</span></button>` + (open ? (arr.length ? `<div class="finds">${arr.map(bcard).join("")}</div>` : `<p class="muted" style="margin:6px 0 14px">No new health care finds yet today. Searches run at 9 AM, 1 PM and 6 PM.</p>`) : ""); };
+    h += `<div style="margin-top:18px">` + bfold("dtoday", `Found today · ${esc(new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric" }))}`, today) + `</div>`;
+    const byDay = {}; list.forEach(d => { const k = addedDay(d); if (k && k !== TODAY && Date.parse(k + "T12:00:00") >= Date.now() - 14 * 864e5) (byDay[k] = byDay[k] || []).push(d); });
+    const days = Object.keys(byDay).sort().reverse();
+    if (days.length) h += `<div class="eyebrow" style="margin:22px 0 8px">Found by day · last 2 weeks</div>` + days.map(k => bfold("d" + k, dayLabel(k), byDay[k])).join("");
+    h += `<div class="eyebrow" style="margin:22px 0 10px">All finds</div>`;
     h += `<div class="finds">${list.filter(d => !bt(d)).map(bcard).join("")}</div>`;
   }
   h += `<p class="dim" style="font-size:13px;margin-top:22px">Searched on every scheduled run: CHHAs, LHCSAs, drug rehabs, nursing homes, assisted living and other health care businesses. Open one and tap Underwrite to send it to the business memo.</p>`;
   $("#main").innerHTML = h;
   document.querySelectorAll(".chip[data-g]").forEach(b => b.onclick = () => { BF_ST.g = b.dataset.g; LS.set("bfst", BF_ST); bizFindsList(); });
+  document.querySelectorAll(".folder[data-bk]").forEach(fb => fb.onclick = () => { const k = fb.dataset.bk; BF_ST[k] = !BF_ST[k]; LS.set("bfst", BF_ST); bizFindsList(); });
   const bq = $("#bq"); bq.oninput = () => { BF_ST.q = bq.value; LS.set("bfst", BF_ST); clearTimeout(window._bq); window._bq = setTimeout(() => { bizFindsList(); const i = $("#bq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 220); };
 }
 function bizFindPage(id){
@@ -996,13 +1009,21 @@ function findsList(){
   const isNew = d => d.added && Date.parse(d.added) >= wk, wasSent = d => !!SENT[d.id];
   const TH = S.thr || {}, myTurn = d => !!(TH[d.id] && TH[d.id].wait);
   const turn = list.filter(myTurn).sort((a, b) => Date.parse(TH[b.id].at) - Date.parse(TH[a.id].at));
-  const cur = list.filter(d => !wasSent(d) && isNew(d) && !myTurn(d)), sent = list.filter(d => wasSent(d) && !myTurn(d)), old = list.filter(d => !wasSent(d) && !isNew(d) && !myTurn(d));
+  const TODAY = NYDAY(Date.now()), isToday = d => addedDay(d) === TODAY;
+  const today = list.filter(d => isToday(d) && !myTurn(d));
+  const cur = list.filter(d => !wasSent(d) && isNew(d) && !myTurn(d) && !isToday(d)), sent = list.filter(d => wasSent(d) && !myTurn(d)), old = list.filter(d => !wasSent(d) && !isNew(d) && !myTurn(d));
   const SL = { outlook: "Opened in Outlook", scheduled: "Scheduled", sent: "Sent", replied: "Replied" };
   const auc = list.filter(d => aucInfo(d)).sort((a, b) => aucDays(a) - aucDays(b));
   if (turn.length) h += `<div class="eyebrow yt" style="margin:18px 0 10px">Your turn — they wrote back · ${turn.length}</div><div class="finds">${turn.map(d => card(d).replace('<div class="hl">', turnBlock(TH[d.id]) + '<div class="hl">').replace('<div class="tags">', '<div class="tags"><span class="tag red">Needs your answer</span>')).join("")}</div>`;
   if (auc.length) h += `<div class="eyebrow" style="margin:18px 0 10px">Auctions coming due · ${auc.length}</div><div class="finds">${auc.map(card).join("")}</div>`;
+  if (F_ST.dtoday === undefined) F_ST.dtoday = true;
+  const dfold = (key, label, arr) => { const open = F_ST[key] || !!q; return `<button class="folder" data-k="${key}" aria-expanded="${open}"><span class="fi">${open ? "▾" : "▸"}</span> ${label} <span class="dim">${arr.length}</span></button>` + (open ? (arr.length ? `<div class="finds">${arr.map(d => SENT[d.id] ? card(d).replace('<div class="tags">', `<div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc({ outlook: "Opened in Outlook", scheduled: "Scheduled", sent: "Sent", replied: "Replied" }[SENT[d.id]] || "Emailed")}</span>`) : card(d)).join("")}</div>` : `<p class="muted" style="margin:6px 0 14px">No new finds yet today. Searches run at 7 AM, 11 AM, 3 PM and 7 PM.</p>`) : ""); };
+  h += `<div style="margin-top:18px">` + dfold("dtoday", `Found today · ${esc(new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric" }))}`, today) + `</div>`;
   h += `<div class="eyebrow" style="margin:18px 0 10px">New this week · last 7 days · ${cur.length}</div>`;
-  h += cur.length ? `<div class="finds">${cur.map(card).join("")}</div>` : `<p class="muted">No new finds in the last 7 days that haven't been emailed.</p>`;
+  h += cur.length ? `<div class="finds">${cur.map(card).join("")}</div>` : `<p class="muted">No other new finds in the last 7 days that haven't been emailed.</p>`;
+  const byDay = {}; list.forEach(d => { const k = addedDay(d); if (k && k !== TODAY && Date.parse(k + "T12:00:00") >= Date.now() - 14 * 864e5) (byDay[k] = byDay[k] || []).push(d); });
+  const days = Object.keys(byDay).sort().reverse();
+  if (days.length) h += `<div class="eyebrow" style="margin:22px 0 8px">Found by day · last 2 weeks</div>` + days.map(k => dfold("d" + k, dayLabel(k), byDay[k])).join("");
   const fold = (key, label, arr, sub) => {
     if (!arr.length) return "";
     const open = F_ST[key] || !!q;

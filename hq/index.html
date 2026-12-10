@@ -779,7 +779,7 @@ async function brokersPage(){
   const show = b => { const o = (O[b.outreach] || { o: {} }).o, t = thrInfo(o); return (t && t.wait) || !["outlook", "scheduled", "sent", "replied"].includes(o.status); };
   const done = B.filter(b => !show(b)).length; B = B.filter(show);
   h += B.length ? B.map((b, i) => { const r = O[b.outreach] || { o: {} }, o = r.o, t = thrInfo(o) || null;
-    const st = t ? (t.wait ? `<span class="tag red">Your turn · ${esc(t.who)} wrote ${esc(ago(t.at))}</span>` : `<span class="tag">You answered</span>`) : o.status === "sent" ? `<span class="tag">Sent · waiting for her reply</span>` : o.status === "outlook" ? `<span class="tag">Opened in Outlook</span>` : "";
+    const st = t ? (t.wait ? `<span class="tag red">Your turn · ${esc(t.who)} wrote ${esc(ago(t.at))}</span>` : `<span class="tag">You answered</span>`) : o.status === "sent" ? `<span class="tag">Sent · waiting for a reply</span>` : o.status === "outlook" ? `<span class="tag">Opened in Outlook</span>` : "";
     return `<div class="card out" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(b.name)}</h3><div class="muted" style="font-size:13.5px">${esc(b.title || "")}${b.firm ? " · " + esc(b.firm) : ""}</div></div><div>${st}</div></div>
       <div class="ln" style="margin:10px 0;display:flex;gap:14px;flex-wrap:wrap;font-size:14px">${b.phone ? `<a href="${tel(b.phone)}">${esc(b.phone)}</a>` : ""}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>${b.links && b.links.listings ? `<a href="${esc(b.links.listings)}" target="_blank" rel="noopener noreferrer">Current listings ↗</a>` : ""}${b.links && b.links.linkedin ? `<a href="${esc(b.links.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ""}</div>
       ${t ? turnBlock(t) : ""}
@@ -787,7 +787,7 @@ async function brokersPage(){
       <div class="field"><label>Subject</label><input id="bSub${i}" value="${esc(o.subject || "Intro – Global Group Acquisitions")}"></div>
       <div class="field"><label>Email</label><textarea id="bBody${i}" rows="7">${esc((t && t.wait && o.reply_draft) ? o.reply_draft.body : (o.body || ""))}</textarea></div>
       <div class="btns"><a class="btn sm" id="bApp${i}" href="#">Outlook app</a><a class="btn line sm" id="bWeb${i}" href="#" target="_blank" rel="noopener">Outlook on the web</a><button class="btn line sm" id="bCopy${i}">Copy</button></div>
-      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook with a hidden copy to your tracker, so her reply and any deals she sends show up here and in Deal Finds.</p></div>`; }).join("") : `<div class="empty"><h2>Nothing to send</h2><p>Give Claude a broker's email and it adds them here with an intro ready to go.</p></div>`;
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook with a hidden copy to your tracker, so their reply and any deals they send show up here and in Deal Finds.</p></div>`; }).join("") : `<div class="empty"><h2>Nothing to send</h2><p>Give Claude a broker's email and it adds them here with an intro ready to go.</p></div>`;
   if (done) h += `<p class="dim" style="font-size:13px;margin-top:18px">${done} broker${done > 1 ? "s" : ""} already emailed. Claude is watching for deals they send and their replies; a broker comes back here only if they write and it's your turn.</p>`;
   $("#main").innerHTML = h;
   B.forEach((b, i) => { const r = O[b.outreach] || { o: {} };

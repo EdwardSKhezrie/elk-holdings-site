@@ -774,6 +774,7 @@ async function brokersPage(){
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   $("#main").innerHTML = h + '<p class="muted">Loading…</p>';
   let B = []; try{ B = JSON.parse(decode((await gh(cfg.room, P("outreach/_brokers.json"))).content)).brokers || []; }catch(e){}
+  const cleared = B.filter(b => b.cleared).length; B = B.filter(b => !b.cleared);
   const O = {}; await Promise.all(B.map(async b => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); O[b.outreach] = { o: JSON.parse(decode(f.content)), sha: f.sha }; }catch(e){} }));
   const TRK = (S.tpl && S.tpl.track) || "";
   const show = b => { const o = (O[b.outreach] || { o: {} }).o, t = thrInfo(o); return (t && t.wait) || !["outlook", "scheduled", "sent", "replied"].includes(o.status); };
@@ -789,6 +790,7 @@ async function brokersPage(){
       <div class="btns"><a class="btn sm" id="bApp${i}" href="#">Outlook app</a><a class="btn line sm" id="bWeb${i}" href="#" target="_blank" rel="noopener">Outlook on the web</a><button class="btn line sm" id="bCopy${i}">Copy</button></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook with a hidden copy to your tracker, so their reply and any deals they send show up here and in Deal Finds.</p></div>`; }).join("") : `<div class="empty"><h2>Nothing to send</h2><p>Give Claude a broker's email and it adds them here with an intro ready to go.</p></div>`;
   if (done) h += `<p class="dim" style="font-size:13px;margin-top:18px">${done} broker${done > 1 ? "s" : ""} already emailed. Claude is watching for deals they send and their replies; a broker comes back here only if they write and it's your turn.</p>`;
+  if (cleared) h += `<p class="dim" style="font-size:13px;margin-top:6px">${cleared} earlier contact${cleared > 1 ? "s" : ""} cleared from this page (still on record).</p>`;
   $("#main").innerHTML = h;
   B.forEach((b, i) => { const r = O[b.outreach] || { o: {} };
     const links = () => { const e = x => encodeURIComponent(x), to = e($("#bTo" + i).value.trim()).replace(/%40/g, "@"), sj = e($("#bSub" + i).value), bd = e($("#bBody" + i).value), bc = TRK ? e(TRK).replace(/%40/g, "@") : "";

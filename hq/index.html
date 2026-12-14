@@ -689,7 +689,9 @@ async function loadRoom(){
   S.sent = {}; S.thr = {};
   try{
     const fl = (await gh(cfg.room, P("outreach"))).filter(x => x.type === "file" && /\.json$/.test(x.name) && !x.name.startsWith("_"));
-    await Promise.all(fl.map(async x => { try{ const o = JSON.parse(decode((await gh(cfg.room, P("outreach/" + x.name))).content)); if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; }catch(e){} }));
+    S.intro = {};
+    await Promise.all(fl.map(async x => { try{ const o = JSON.parse(decode((await gh(cfg.room, P("outreach/" + x.name))).content)); if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; if (["sent","replied"].includes(o.status) || (o.messages || []).length) addIntro(o.to, o.name || x.name, o.sent_at || o.updated_at, x.name.replace(/\.json$/, "")); }catch(e){} }));
+    for (const f of ["_introduced.json", "_already_work_with.json"]) { try{ const j = JSON.parse(decode((await gh(cfg.room, P("outreach/" + f))).content)); (j.people || []).forEach(q => addIntro(q.email, q.note || q.reason || "already in touch", q.added, "")); }catch(e){} }
   }catch(e){}
 }
 async function refresh(){
@@ -738,13 +740,22 @@ function bestContact(d){
   const rank = o => { const r = (o.role || "").toLowerCase(); return /special servicer|receiver/.test(r) ? 0 : /leasing/.test(r) ? 5 : /broker/.test(r) ? 1 : /servicer|lender|reo/.test(r) ? 2 : /owner|sponsor/.test(r) ? 3 : 4; };
   return d.contacts.slice().sort((a, b) => ((b.email ? 1 : 0) - (a.email ? 1 : 0)) || (rank(a) - rank(b)))[0] || null;
 }
+/* Who Eddie has already introduced himself to: emails from sent/replied outreach + outreach/_introduced.json. Drafts to them skip the intro. */
+function emKey(e){ const m = String(e || "").toLowerCase().match(/([a-z0-9._%+-]+)@([a-z0-9.-]+)/); if (!m) return ""; const dm = m[2].split("."); return m[1] + "@" + dm.slice(-2).join("."); }
+function addIntro(to, what, at, id){ String(to || "").split(/[;,]/).forEach(e => { const k = emKey(e); if (k && !(S.intro = S.intro || {})[k]) S.intro[k] = { what, at, id }; }); }
+function introOf(to, selfId){ const k = emKey(to), r = k && (S.intro || {})[k]; return r && r.id !== selfId ? r : null; }
+function noIntro(body){
+  return String(body || "").split(/\n\n/).map(p => /^(Hi|Hello|Thanks|Best)\b/.test(p) ? p : p.replace(/(^|\s)(I'm Eddie Khezrie[^.]*\.|I run real estate investments at[^.]*\.|I buy (?:commercial real estate )?all cash[^.]*\.|We're all-cash buyers[^.]*\.)/g, "$1").replace(/\s{2,}/g, " ").trim()).filter(p => p).join("\n\n");
+}
+function introNote(){ const el = $("#oIntro"), t = $("#oTo"); if (!el || !t) return; const r = introOf(t.value, (S.curFind || "")); el.hidden = !r; if (r && /I'm Eddie Khezrie/.test($("#oBody").value)) $("#oBody").value = noIntro($("#oBody").value); if (r) el.textContent = "Already introduced: you emailed this person before" + (r.what ? " (" + r.what + ")" : "") + ", so the intro is left out. Straight to the deal."; }
 function draftFor(d, c){
   const nm = c && c.person ? c.person.split(/[,(]/)[0].trim() : "";
   const first = /^[A-Z][a-z]+ [A-Z][A-Za-z.'-]+$/.test(nm) && !/group|team|management|servic|desk|office|asset|line|department|capital|partners/i.test(nm) ? nm.split(" ")[0] : "";
   const T = S.tpl || { subject: "{name}", body: "Hi {first},\n\nI came across {name}. Would you be able to share some financials?\n\nBest,\nEddie" }; /* real wording lives in the private repo (eddie-private/outreach.json) */
   const f = t => t.replace(/\{first\}/g, first || "there").replace(/\{name\}/g, d.name);
-  if (c && c.draft) return { to: c.email || "", subject: c.draft.subject || f(T.subject), body: c.draft.body || f(T.body) };
-  return { to: c && c.email ? c.email : "", subject: f(T.subject), body: f(T.body) };
+  const r = c && c.draft ? { to: c.email || "", subject: c.draft.subject || f(T.subject), body: c.draft.body || f(T.body) } : { to: c && c.email ? c.email : "", subject: f(T.subject), body: f(T.body) };
+  if (introOf(r.to, d.id)) r.body = noIntro(r.body);
+  return r;
 
 }
 const tel = p => "tel:" + String(p).replace(/[^0-9+]/g, "");
@@ -926,7 +937,8 @@ function bizFindPage(id){
   if (!d){ $("#main").innerHTML = `<button class="back" onclick="go('bfinds')">← All health care finds</button>` + (S.loading ? '<p class="muted">Loading…</p>' : `<div class="empty"><h2>Not found</h2><p>This find may have been removed.</p></div>`); return; }
   const fig = (v, l) => `<div class="card stat"><b class="num">${v}</b><span>${l}</span></div>`;
   const withEmail = d.contacts.filter(x => x.email), c = withEmail[0] || d.contacts[0] || null;
-  const drOf = x => { const dr = (x && x.draft) || d.draft || { subject: d.name + " – Global Group Acquisitions", body: "" }; const nm = x && x.person ? x.person.split(/[,(]/)[0].trim().split(" ")[0] : ""; return { to: x && x.email ? x.email : "", subject: dr.subject, body: x && x.draft ? dr.body : dr.body.replace(/^Hi [^,\n]*,/, "Hi " + (nm && /^[A-Z][a-z]+$/.test(nm) ? nm : "there") + ",") }; };
+  const drOf = x => { const dr = (x && x.draft) || d.draft || { subject: d.name + " – Global Group Acquisitions", body: "" }; const nm = x && x.person ? x.person.split(/[,(]/)[0].trim().split(" ")[0] : ""; const r = { to: x && x.email ? x.email : "", subject: dr.subject, body: x && x.draft ? dr.body : dr.body.replace(/^Hi [^,\n]*,/, "Hi " + (nm && /^[A-Z][a-z]+$/.test(nm) ? nm : "there") + ",") }; if (introOf(r.to, "biz-" + d.id)) r.body = noIntro(r.body); return r; };
+  S.curFind = "biz-" + d.id;
   const dr = drOf(c), OST = (S.sent || {})["biz-" + d.id];
   let h = `<button class="back" onclick="go('bfinds')">← All health care finds</button>
   <div class="head"><div><div class="eyebrow">${esc(d.kind || "")} · ${esc(d.status || "")}${OST ? " · " + esc({ outlook: "Opened in Outlook", sent: "Emailed", replied: "They replied", scheduled: "Scheduled" }[OST] || OST) : ""}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.loc || "")}</div></div><div class="grow"></div>${d.listing ? `<a class="btn line" href="${esc(d.listing)}" target="_blank" rel="noopener noreferrer">Open listing ↗</a>` : ""}<button class="btn" id="bUw">Underwrite this</button></div>
@@ -944,7 +956,7 @@ function bizFindPage(id){
       ${withEmail.length > 1 ? `<div class="field"><label>Who to email</label><div class="pick" id="oPick">${withEmail.map((x, i) => `<button type="button" class="chip${i === 0 ? " on" : ""}" data-i="${i}">${esc((x.person || x.org).split(/[,(]/)[0].trim())}<small>${esc((x.role || "").split(/[—(]/)[0].trim())}</small></button>`).join("")}</div></div>` : ""}
       <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(dr.to)}" placeholder="name@company.com"></div>
       <div class="field"><label for="oSub">Subject</label><input id="oSub" value="${esc(dr.subject)}"></div>
-      <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div>
+      <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div><p class="muted" id="oIntro" style="font-size:12.5px;margin:-4px 0 8px" hidden></p>
       <div class="btns"><a class="btn sm" id="oWeb" href="#" target="_blank" rel="noopener">Send from Outlook</a><a class="btn line sm" id="oApp" href="#">Outlook app</a><button class="btn line sm" id="oCopy">Copy</button></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook, from your own address. You hit Send. A hidden copy goes to your agent mail tracker so Claude follows the thread here; replies (subject has "Global Group Acquisitions") are forwarded to Claude automatically.</p>
       </div>
@@ -955,7 +967,7 @@ function bizFindPage(id){
   $("#main").innerHTML = h;
   $("#bUw").onclick = () => { openBizSend(); $("#f-name").value = d.name; $("#f-addr").value = d.kind || ""; $("#f-area").value = d.loc || ""; if (d.price) $("#f-ask").value = d.price; if (c) $("#f-from").value = (c.person ? c.person + ", " : "") + c.org; $("#f-note").value = "From Health Care Finds: " + d.id + "\n" + (d.listing || "") + "\n" + d.src.map(x => x[1]).join("\n"); };
   const TRK = (S.tpl && S.tpl.track) || ""; /* tracking address lives in the private repo */
-  const links = () => { const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), sj = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
+  const links = () => { introNote(); const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), sj = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
     $("#oWeb").href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + b;
     $("#oApp").href = (/iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + b : "mailto:" + to + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + b); };
   ["#oTo", "#oSub", "#oBody"].forEach(x => $(x).oninput = links); links();
@@ -1060,6 +1072,7 @@ function findPage(id){
   mark("finds");
   const d = S.finds.find(x => x.id === id);
   if (!d){ $("#main").innerHTML = `<button class="back" onclick="go('finds')">← All finds</button>` + (S.loading || !cfg.token ? (cfg.token ? '<p class="muted">Loading…</p>' : needKey()) : `<div class="empty"><h2>Not found</h2><p>This find may have been removed.</p></div>`); return; }
+  S.curFind = d.id;
   const c = bestContact(d), dr = draftFor(d, c);
   const fig = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
   let h = `<button class="back" onclick="go('finds')">← All finds</button>
@@ -1082,7 +1095,7 @@ function findPage(id){
       ${d.contacts.filter(x => x.email).length > 1 ? `<div class="field"><label>Who to email</label><div class="pick" id="oPick">${d.contacts.map((x, i) => x.email ? `<button type="button" class="chip${x === c ? " on" : ""}" data-i="${i}">${esc((x.person || x.org).split(/[,(]/)[0].trim())}<small>${esc((x.role || "").split(/[—(]/)[0].trim())}</small></button>` : "").join("")}</div></div>` : ""}
       <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(dr.to)}" placeholder="name@company.com"></div>
       <div class="field"><label for="oSub">Subject</label><input id="oSub" value="${esc(dr.subject)}"></div>
-      <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div>
+      <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div><p class="muted" id="oIntro" style="font-size:12.5px;margin:-4px 0 8px" hidden></p>
       <div class="btns"><a class="btn sm" id="oWeb" href="#" target="_blank" rel="noopener">Send from Outlook</a><a class="btn line sm" id="oApp" href="#">Outlook app</a><button class="btn line sm" id="oCopy">Copy</button></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in your Outlook, from your own address. You hit Send. A hidden copy goes to the tracker so Claude can follow the thread here; replies with the same subject are forwarded to Claude automatically.</p>
       </div>
@@ -1094,7 +1107,7 @@ function findPage(id){
   </div></div>`;
   $("#main").innerHTML = h;
   const TRK = (S.tpl && S.tpl.track) || ""; /* tracking address lives in the private repo */
-  const links = () => { const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), s = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
+  const links = () => { introNote(); const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), s = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
     $("#oWeb").href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + s + "&body=" + b;
     $("#oApp").href = (/iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + s + "&body=" + b : "mailto:" + to + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + s + "&body=" + b); };
   ["#oTo", "#oSub", "#oBody"].forEach(s => $(s).oninput = links); links();

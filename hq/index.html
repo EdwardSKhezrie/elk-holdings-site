@@ -628,6 +628,10 @@ const decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(
 /* ---------- data ---------- */
 const S = { bfinds: [], finds: [], findsErr: "", findsAt: null, index: { deals: [], waiting: [] }, inbox: [], biz: { deals: [], waiting: [] }, bizInbox: [], roomErr: "", branch: "main", loading: false };
 const TAGS = { reo:["Lender-owned",30], note:["Note for sale",28], fc:["Foreclosure / auction",24], matured:["Loan past maturity",20], ss:["Special servicing",16], owner:["Owner under pressure",12], watch:["Watchlist",6] };
+const liveInfo = d => { const L = d.live || {}, t = L.date ? Date.parse(L.date) : 0, days = t ? (Date.now() - t) / 864e5 : 999;
+  if (!d.unconf && L.status === "confirmed" && days <= 14) return { ok: true, lbl: "Checked live " + new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }), how: L.how || "" };
+  return { ok: false, lbl: "Not confirmed live — check before emailing", how: L.how || "" }; };
+const liveTag = d => { const l = liveInfo(d); return `<span class="tag" title="${esc(l.how)}" style="${l.ok ? "border-color:#5FA77A;color:#7FC79A" : "border-color:#E06A4E;color:#F0A493"}">${l.ok ? "✓ " : "⚠ "}${esc(l.lbl)}</span>`; };
 const MKT = { NJ: "New Jersey", NYC: "New York", Miami: "Miami", National: "Nationwide" };
 
 async function loadBizFinds(){
@@ -657,6 +661,7 @@ async function loadFinds(){
   S.finds = out.filter(d => !removed.includes(d.id) && !aucPast(d)).map(norm);
 }
 function norm(d){
+  d.unconf = Array.isArray(d.tags) && d.tags.includes("unconfirmed");
   d.tags = (Array.isArray(d.tags) ? d.tags : []).filter(t => TAGS[t]); if (!d.tags.length) d.tags = ["watch"];
   ["highlights","debt","path","gaps","src","contacts"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   if (d.year == null) d.year = 2026;
@@ -945,7 +950,7 @@ function bizFindPage(id){
   <div class="head"><div><div class="eyebrow">${esc(d.kind || "")} · ${esc(d.status || "")}${OST ? " · " + esc({ outlook: "Opened in Outlook", sent: "Emailed", replied: "They replied", scheduled: "Scheduled" }[OST] || OST) : ""}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.loc || "")}</div></div><div class="grow"></div>${d.listing ? `<a class="btn line" href="${esc(d.listing)}" target="_blank" rel="noopener noreferrer">Open listing ↗</a>` : ""}<button class="btn" id="bUw">Underwrite this</button></div>
   <div class="grid g4">${fig(d.price ? fmtM(d.price) : "Ask", "Asking price")}${fig(d.cf ? fmtM(d.cf) : "—", esc(d.cfLabel || "Cash flow"))}${fig(bMult(d), "Price ÷ cash flow")}${fig(bYield(d), "Cash yield on price")}</div>
   <div class="cols" style="margin-top:18px"><div class="stack">
-    <div class="card"><h3>The story</h3><p class="lede">${esc(d.headline || "")}</p>${d.highlights.length ? `<ul class="clean" style="margin-top:12px">${d.highlights.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    <div class="card"><div style="margin-bottom:10px">${liveTag(d)}${liveInfo(d).how ? `<span class="dim" style="font-size:12.5px;margin-left:8px">${esc(liveInfo(d).how)}</span>` : ""}</div><h3>The story</h3><p class="lede">${esc(d.headline || "")}</p>${d.highlights.length ? `<ul class="clean" style="margin-top:12px">${d.highlights.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       <table class="kv" style="margin-top:12px">${[["Revenue", d.revenue ? "$" + Number(d.revenue).toLocaleString() : ""],["Beds / units", d.beds || d.units || ""],["Occupancy", d.occ != null ? Math.round(d.occ * 100) + "%" : ""],["Added", d.added]].filter(r => r[1]).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table></div>
     ${d.risks.length ? `<div class="card"><h3>What to check</h3><ul class="clean">${d.risks.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <div class="card"><h3>Who to call</h3>${d.contacts.map(x => `<div class="who"><b>${esc(x.person || x.org)}</b><div class="wr">${x.person ? esc(x.org) + " · " : ""}${esc(x.role || "")}</div><div class="ln">${x.phone ? `<a href="${tel(x.phone)}">${esc(x.phone)}</a>` : ""}${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ""}${x.web ? `<a href="${esc(x.web)}" target="_blank" rel="noopener">Where we found it ↗</a>` : ""}</div>${x.addr ? `<div class="dim" style="font-size:12px">${esc(x.addr)}</div>` : ""}${x.src ? `<div class="dim" style="font-size:12px">${esc(x.src)}</div>` : ""}</div>`).join("") || '<p class="muted" style="margin:0">The listing doesn\'t name anyone. Use the listing\'s contact form.</p>'}</div>
@@ -1064,7 +1069,7 @@ function card(d){
   const red = t => ["reo","note","fc"].includes(t);
   return `<article class="fcard" tabindex="0" onclick="go('finds/${esc(d.id)}')" onkeydown="if(event.key==='Enter')go('finds/${esc(d.id)}')">
     <div class="ph">${photo(d)}${(() => { const a = aucInfo(d); return a ? `<span class="auc ${a.cls}">⏱ ${esc(a.lbl)}</span>` : ""; })()}<span class="fit">${d.score} · ${fitWord(d.score)}</span></div>
-    <div class="bd"><div class="tags">${d.tags.map(t => `<span class="tag ${red(t) ? "red" : ""}">${TAGS[t][0]}</span>`).join("")}</div>
+    <div class="bd"><div class="tags">${liveTag(d)}${d.tags.map(t => `<span class="tag ${red(t) ? "red" : ""}">${TAGS[t][0]}</span>`).join("")}</div>
       <div class="nm">${esc(d.name)}</div><div class="ad">${esc(d.addr)}</div>
       <div class="hl">${esc(d.headline || "")}</div>
       <div class="facts"><span><b>${occTxt(d)}</b> occ.</span><span><b>${d.sf ? Math.round(d.sf / 1000) + "K" : "—"}</b> SF</span><span>${esc(d.mktName || MKT[d.mkt] || d.mkt)}</span><span style="margin-left:auto">${fmtDate(d.news)}</span></div></div></article>`;

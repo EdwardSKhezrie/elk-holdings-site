@@ -1300,7 +1300,7 @@ async function folder(f, kind){
   let items = [], src = [];
   try{ items = await gh(cfg.room, P(root + f)); }catch(e){}
   try{ src = await gh(cfg.room, P(`${root}${f}/source`)); }catch(e){}
-  const inv = items.find(x => /(Investor|Business) Memorandum\.pdf$/.test(x.name)), full = items.find(x => /Full Underwriting\)\.pdf$/.test(x.name));
+  const inv = items.find(x => /(Investor|Business) Memorandum\.pdf$/.test(x.name)) || items.find(x => /First Look\.pdf$/.test(x.name)), full = items.find(x => /Full Underwriting\)\.pdf$/.test(x.name));
   const html = items.filter(x => /\.html$/.test(x.name));
   const ext = n => (n.split(".").pop() || "").toUpperCase().slice(0, 4);
   const row = x => `<div class="file"><span class="ext ${/\.pdf$/i.test(x.name) ? "pdf" : ""}">${esc(ext(x.name))}</span><button data-p="${esc(x.path)}" data-n="${esc(x.name)}">${esc(x.name)}</button><span class="sz">${size(x.size)}</span></div>`;
@@ -1308,7 +1308,7 @@ async function folder(f, kind){
   let h = `<button class="back" onclick="go('${B ? "biz" : "room"}')">${B ? "← All health care memos" : "← All underwriting"}</button>
   <div class="hero"><div style="padding:24px 26px 20px"><div class="eyebrow">${esc(B ? (d.industry || "") : (d.area || ""))}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(B ? (d.location || "") : (d.address || ""))}${d.source ? " · from " + esc(d.source) : ""}</div></div>
    <div class="figs">${B ? fig(fmtM(d.price), "Price") + fig(fmtM(d.revenue), "Revenue") + fig(fmtM(d.ebitda), "Our EBITDA") + fig(d.multiple ? d.multiple.toFixed(2) + "x" : "—", "Multiple") : fig(fmtM(d.price), "Price") + fig(pct(d.cap_now), "Cap today") + fig(pct(d.occupancy), "Occupied") + fig(d.walt != null ? d.walt.toFixed(1) + " yrs" : "—", "WALT")}${fig(d.moic ? d.moic.toFixed(1) + "x" : "—", "MOIC", 1)}${fig(pct(d.irr), "IRR", 1)}</div></div>
-  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">Open investor memo</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button>` : ""}</div>
+  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">${/First Look/.test(inv.name) ? "Open memo (first look)" : "Open investor memo"}</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button>` : ""}</div>
   <div class="cols"><div class="stack"><div class="card"><h3>Documents</h3>${src.filter(x => x.type === "file").map(row).join("") || '<p class="muted" style="margin:0">No source files yet.</p>'}</div>
    ${html.length ? `<div class="card"><h3>Editable memo files</h3>${html.map(row).join("")}</div>` : ""}</div>
    <div class="card"><h3>${B ? "What to confirm with the seller" : "What to confirm with the broker"}</h3><div class="checks muted" id="checks">Nothing yet.</div></div></div>`;

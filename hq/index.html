@@ -788,11 +788,11 @@ async function brokersPage(){
   const cleared = B.filter(b => b.cleared).length; B = B.filter(b => !b.cleared);
   const O = {}; await Promise.all(B.map(async b => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); O[b.outreach] = { o: JSON.parse(decode(f.content)), sha: f.sha }; }catch(e){} }));
   const TRK = (S.tpl && S.tpl.track) || "";
-  const show = b => { const o = (O[b.outreach] || { o: {} }).o, t = thrInfo(o); return (t && t.wait) || !["outlook", "scheduled", "sent", "replied"].includes(o.status); };
+  const show = b => { const o = (O[b.outreach] || { o: {} }).o, t = thrInfo(o); if (o.dismissed_at && !(t && t.wait)) return false; return (t && t.wait) || !["outlook", "scheduled", "sent", "replied"].includes(o.status); };
   const done = B.filter(b => !show(b)).length; B = B.filter(show);
   h += B.length ? B.map((b, i) => { const r = O[b.outreach] || { o: {} }, o = r.o, t = thrInfo(o) || null;
     const st = t ? (t.wait ? `<span class="tag red">Your turn · ${esc(t.who)} wrote ${esc(ago(t.at))}</span>` : `<span class="tag">You answered</span>`) : o.status === "sent" ? `<span class="tag">Sent · waiting for a reply</span>` : o.status === "outlook" ? `<span class="tag">Opened in Outlook</span>` : "";
-    return `<div class="card out" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(b.name)}</h3><div class="muted" style="font-size:13.5px">${esc(b.title || "")}${b.firm ? " · " + esc(b.firm) : ""}</div></div><div>${st}</div></div>
+    return `<div class="card out" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(b.name)}</h3><div class="muted" style="font-size:13.5px">${esc(b.title || "")}${b.firm ? " · " + esc(b.firm) : ""}</div></div><div style="display:flex;gap:10px;align-items:flex-start">${st}<button class="bX" id="bX${i}" title="Clear this email from Brokers" aria-label="Clear this email" style="background:transparent;border:1px solid var(--line,#2a2620);color:inherit;border-radius:50%;width:30px;height:30px;line-height:26px;font-size:16px;cursor:pointer;padding:0">✕</button></div></div>
       <div class="ln" style="margin:10px 0;display:flex;gap:14px;flex-wrap:wrap;font-size:14px">${b.phone ? `<a href="${tel(b.phone)}">${esc(b.phone)}</a>` : ""}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>${b.links && b.links.listings ? `<a href="${esc(b.links.listings)}" target="_blank" rel="noopener noreferrer">Current listings ↗</a>` : ""}${b.links && b.links.linkedin ? `<a href="${esc(b.links.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ""}</div>
       ${t ? turnBlock(t) : ""}
       <div class="field"><label>To</label><input id="bTo${i}" value="${esc(o.to || b.email)}"></div>
@@ -810,7 +810,8 @@ async function brokersPage(){
     ["#bTo", "#bSub", "#bBody"].forEach(x => $(x + i).oninput = links); links();
     $("#bCopy" + i).onclick = async () => { try{ await navigator.clipboard.writeText($("#bBody" + i).value); toast("Email copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
     const mk = async () => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); const o = JSON.parse(decode(f.content)); const now = new Date().toISOString(); const t = thrInfo(o); if (t && t.wait) o.reply_opened_at = now; else Object.assign(o, { to: $("#bTo" + i).value.trim(), subject: $("#bSub" + i).value, body: $("#bBody" + i).value, opened_at: now }); o.updated_at = now; await gh(cfg.room, P("outreach/" + b.outreach + ".json"), { method: "PUT", body: JSON.stringify({ message: "Outreach opened in Outlook", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); }catch(e){} };
-    ["#bApp", "#bWeb"].forEach(x => $(x + i).addEventListener("click", mk)); });
+    ["#bApp", "#bWeb"].forEach(x => $(x + i).addEventListener("click", mk));
+    $("#bX" + i).onclick = async e => { const bt = e.currentTarget, card = bt.closest(".card"); bt.disabled = true; try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); const o = JSON.parse(decode(f.content)); const now = new Date().toISOString(); o.dismissed_at = now; o.updated_at = now; await gh(cfg.room, P("outreach/" + b.outreach + ".json"), { method: "PUT", body: JSON.stringify({ message: "Update app", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); if (S.thr && S.thr[b.outreach]) S.thr[b.outreach].wait = false; if (card) card.remove(); toast("Cleared. It comes back only if they write again."); }catch(err){ bt.disabled = false; toast("Couldn't clear it. Try again."); } }; });
 }
 /* ---------- found-by-day (New York dates) ---------- */
 const NYDAY = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
@@ -826,7 +827,7 @@ function thrInfo(o){
   const ms = (o.messages || []).filter(m => !isNoise(m)); if (!ms.length) return null;
   const theirs = ms.filter(m => !isMine(m)); if (!theirs.length) return null;
   const lt = theirs[theirs.length - 1], ltAt = Date.parse(lt.at || 0) || 0, last = ms[ms.length - 1];
-  const answered = (o.answered_at && Date.parse(o.answered_at) >= ltAt) || isMine(last);
+  const answered = (o.answered_at && Date.parse(o.answered_at) >= ltAt) || (o.dismissed_at && Date.parse(o.dismissed_at) >= ltAt) || isMine(last);
   return { wait: !answered, at: lt.at, who: (lt.from || "").split(/[<,(]/)[0].trim() || "They", text: (lt.text || "").replace(/\s+/g, " ").trim().slice(0, 150), n: theirs.length, opened: !!(o.reply_opened_at && Date.parse(o.reply_opened_at) >= ltAt) };
 }
 const ago = t => { const m = Math.max(0, (Date.now() - Date.parse(t)) / 6e4); return m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; };

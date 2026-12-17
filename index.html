@@ -509,6 +509,24 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .cp-rets span{font-family:var(--mark);font-size:.54rem;letter-spacing:.2em;color:var(--dim)}
 .cp-rets b{font-weight:600;font-size:.98rem;font-variant-numeric:tabular-nums}
 @media (max-width:900px){.rets{grid-template-columns:repeat(3,1fr)}.ret:nth-child(3){border-right:0}.ret:nth-child(n+4){border-top:1px solid var(--line)}.cp-rets{flex-wrap:wrap;gap:14px}}
+
+.ar-folder{border:1px solid var(--gold);background:linear-gradient(180deg,rgba(201,164,92,.10),rgba(201,164,92,.02));padding:22px 26px;margin-bottom:24px}
+.ar-folder h3{margin:4px 0 2px;font-size:1.5rem}
+.ar-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.ar-tabs button{background:#000;border:1px solid var(--line-2);color:var(--ink);padding:12px 16px;cursor:pointer;font:inherit;text-align:left;min-width:190px}
+.ar-tabs button b{display:block;font-family:var(--mark);font-size:.68rem;letter-spacing:.22em;color:var(--gold-hi);margin-bottom:4px}
+.ar-tabs button[aria-selected=true]{border-color:var(--gold);background:rgba(201,164,92,.14)}
+.ar-doc{margin-top:18px;border-top:1px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:20px}
+.ar-photo{width:100%;max-height:280px;object-fit:cover;border:1px solid var(--line)}
+.ar-badge{display:inline-block;border:1px solid var(--gold);color:var(--gold-hi);font-family:var(--mark);font-size:.62rem;letter-spacing:.2em;padding:5px 10px;text-transform:uppercase}
+.ar-tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.ar-tbl th{font-family:var(--mark);font-size:.6rem;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line-2)}
+.ar-tbl td{padding:9px 6px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+.ar-tbl td.r,.ar-tbl th.r{text-align:right;font-variant-numeric:tabular-nums}
+.ar-tbl tr.t td{color:var(--ink);font-weight:500}.ar-tbl tr.t td.r{color:var(--gold-hi)}
+.ar-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.ar-steps li{display:flex;gap:10px;font-size:.92rem}.ar-steps i{font-style:normal;flex:0 0 74px;font-family:var(--mark);font-size:.58rem;letter-spacing:.16em;padding-top:4px}
+@media (max-width:760px){.ar-tabs button{min-width:0;flex:1 1 45%}}
 </style>
 
 </head>
@@ -1570,13 +1588,38 @@ function showPosition(i){
       </div>
     </div>`;
 }
+function reportsFolder(d){
+  const R=d.reports||[];if(!R.length)return "";
+  return `<div class="ar-folder" id="arFolder"><p class="eyebrow">Annual Reports</p><h3>Yearly reports for this investment</h3>
+  <p class="muted" style="font-size:.9rem;margin:0">Each year: where the property stands, every expense, the money in and out, and how we are doing against the plan.</p>
+  <div class="ar-tabs">${R.map((r,i)=>`<button data-ar="${i}" aria-selected="false"><b>${r.year}</b>${r.title}<small style="display:block;color:var(--dim);font-size:.76rem;margin-top:3px">${r.period}</small></button>`).join("")}</div><div id="arDoc"></div></div>`;
+}
+function showReport(d,i){
+  const r=d.reports[i],m=n=>(n<0?"-":"")+"$"+Math.abs(Number(n)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.querySelectorAll("#arFolder [data-ar]").forEach(b=>b.setAttribute("aria-selected",b.dataset.ar==i));
+  const tbl=(head,rows,tot,amt)=>`<table class="ar-tbl"><thead><tr>${head.map((h,j)=>`<th class="${amt&&j===head.length-1?"r":""}">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(x=>`<tr>${x.map((c,j)=>`<td class="${amt&&j===x.length-1?"r":""}">${amt&&j===x.length-1&&typeof c==="number"?m(c):c}</td>`).join("")}</tr>`).join("")}${tot?`<tr class="t">${tot.map((c,j)=>`<td class="${amt&&j===tot.length-1?"r":""}">${amt&&j===tot.length-1&&typeof c==="number"?m(c):c}</td>`).join("")}</tr>`:""}</tbody></table>`;
+  const lbl={done:["DONE","var(--gold-hi)"],now:["NOW","var(--gold)"],next:["NEXT","var(--dim)"]};
+  const img=r.photo&&IMG[r.photo]?`<img class="ar-photo" src="${IMG[r.photo]}" alt="${d.name}">`:"";
+  document.getElementById("arDoc").innerHTML=`<div class="ar-doc">
+    <div class="two"><div class="panel"><p class="eyebrow">${r.title} · ${r.period}</p><h3 style="margin-top:4px">${d.name}</h3>
+      <div><span class="ar-badge">${r.stage}</span></div><p style="margin:4px 0 0">${r.summary}</p></div>
+      <div class="panel" style="padding:0;overflow:hidden">${img||`<div style="padding:26px" class="muted">Photo to come</div>`}</div></div>
+    <div class="kpis">${r.kpis.map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b><em>${k[2]||""}</em></div>`).join("")}</div>
+    <div class="panel"><p class="eyebrow">Have we made money yet?</p><p style="margin:0">${r.profit}</p></div>
+    <div class="panel"><p class="eyebrow">Plan when we bought it vs. where we are now</p>${tbl(r.plan.head,r.plan.rows)}</div>
+    <div class="two"><div class="panel"><p class="eyebrow">Expenses · ${r.year}</p>${tbl(["Expense","Paid to","Amount"],r.expenses,["Total expenses","",r.expTotal],true)}<p class="muted" style="font-size:.78rem;margin:0">${r.expNote||""}</p></div>
+      <div class="panel"><p class="eyebrow">Cash · ${r.year}</p>${tbl(["","Amount"],r.cash.slice(0,-1),r.cash[r.cash.length-1],true)}<p class="eyebrow" style="margin-top:10px">What we own (at cost)</p>${tbl(["","Amount"],r.owned.slice(0,-1),r.owned[r.owned.length-1],true)}</div></div>
+    <div class="two"><div class="panel"><p class="eyebrow">Steps this year, where we are, and the next five</p><ul class="ar-steps">${r.steps.map(x=>`<li><i style="color:${lbl[x.s][1]}">${lbl[x.s][0]}</i><div>${x.t}${x.n?`<small style="display:block;color:var(--dim);font-size:.8rem;margin-top:2px">${x.n}</small>`:""}</div></li>`).join("")}</ul></div>
+      <div class="panel"><p class="eyebrow">Partners' capital</p>${tbl(["Partner","Capital in"],r.capital.slice(0,-1),r.capital[r.capital.length-1],true)}<p class="muted" style="font-size:.78rem;margin:0">${r.source}</p></div></div>
+  </div>`;
+}
 function showDeal(id){
   const d=DEALS[id],h=session.holdings[id];
   document.querySelectorAll("#dealTabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.deal===id));
   const u=d.updates[0],now=(d.steps||[]).find(x=>x.s==="now");
   const money=n=>"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   const mark=s=>s==="done"?"✓":s==="now"?"●":"";
-  document.getElementById("dealView").innerHTML=`
+  document.getElementById("dealView").innerHTML=`${reportsFolder(d)}
     <div class="kpis">
       <div><span>Your share</span><b>${fmt$(h.capital)}</b><em>your capital in, per the partnership's books</em></div>
       <div><span>Your ownership</span><b>${(h.share*100).toFixed(0)}%</b><em>${d.partners}</em></div>
@@ -1613,6 +1656,8 @@ function showDeal(id){
         <div class="history">${d.updates.map(x=>`<button><span>${x.head}</span><span class="muted num">${x.m}</span></button>`).join("")}</div>
       </div>
     </div>`;
+  document.querySelectorAll("#arFolder [data-ar]").forEach(b=>b.onclick=()=>showReport(d,+b.dataset.ar));
+  if((d.reports||[]).length)showReport(d,0);
   document.querySelectorAll("#dealView [data-doc]").forEach(b=>b.onclick=async()=>{
     const x=d.docs[+b.dataset.doc],t=b.textContent;b.disabled=true;b.textContent="Opening…";const w=window.open("","_blank");
     try{const r=await fetch("portal/docs/"+x.file);if(!r.ok)throw 0;const buf=new Uint8Array(await r.arrayBuffer());

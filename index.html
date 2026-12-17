@@ -565,6 +565,17 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .ms-list i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.66rem}
 .ms-list small{display:block;color:var(--dim);font-size:.78rem;margin-top:2px}
 @media (max-width:760px){.ms-list{columns:1}.ar-intro,.ar-grid2{grid-template-columns:1fr}.ar-head{flex-direction:column;align-items:flex-start}.ar-doc{padding:18px}.ar-tabs{padding:0 12px}}
+.kpis.kpis4{grid-template-columns:1fr 1fr 1.2fr 1.25fr}
+.rp-list{list-style:none;margin:4px 0 0;padding:0}.rp-list li{display:flex;align-items:baseline;gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.rp-list li:last-child{border-bottom:0}
+.rp-list a{cursor:pointer;font-size:.8rem;color:var(--gold-hi);text-decoration:none;border-bottom:1px solid transparent}.rp-list a:hover{border-bottom-color:var(--gold)}
+.rp-list a.rp-y{font-family:var(--display);font-size:1.25rem;color:var(--ink);min-width:78px;border:0}
+.ar-docs button:hover{border-color:var(--gold)}
+.rp-modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;display:grid;place-items:center;padding:20px}
+.rp-modal[hidden]{display:none}
+.rp-box{background:var(--surface);border:1px solid var(--line-2);width:min(620px,100%);max-height:85vh;overflow:auto;padding:24px 26px}
+.rp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:6px}
+.rp-top button{background:none;border:0;color:var(--muted);font-size:1.6rem;cursor:pointer;line-height:1}
+@media (max-width:760px){.kpis.kpis4{grid-template-columns:1fr 1fr}}
 </style>
 
 </head>
@@ -1670,12 +1681,13 @@ function showDeal(id){
   document.querySelectorAll("#dealTabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.deal===id));
   const u=(d.updates||[])[0],now=(d.steps||[]).find(x=>x.s==="now");
   document.getElementById("dealView").innerHTML=`
-    <div class="kpis">
+    <div class="kpis kpis4">
       <div><span>Your capital</span><b>${fmt$(h.capital)}</b><em>${d.bought?"invested "+fmtDate(d.bought):"per the partnership's books"}</em></div>
       <div><span>Ownership</span><b>${(h.share*100).toFixed(0)}%</b><em>${d.partners}</em></div>
       <div><span>Current phase</span><b style="font-size:1.05rem">${now?now.t:d.status}</b><em>${d.status}${d.asof?" · updated "+d.asof:""}</em></div>
+      <div><span>Annual reports</span>${(d.reports||[]).length?`<ul class="rp-list">${d.reports.map((r,i)=>`<li><a class="rp-y" data-rpdf="${i}">${r.title.replace("Annual Report ","")}${/Year/.test(r.tab||"")?" YTD":""}</a><a data-rpdf="${i}">Report</a><a data-rdocs="${i}">Files · ${(r.docs||[]).length}</a></li>`).join("")}</ul>`:`<b style="font-size:1rem">First report after year end</b>`}</div>
     </div>
-    ${reportsFolder(d)}
+    <div id="rpModal" class="rp-modal" hidden><div class="rp-box"><div class="rp-top"><div><p class="eyebrow" id="rpEy"></p><h3 id="rpTi" style="margin:4px 0 0"></h3></div><button id="rpX" aria-label="Close">×</button></div><div class="ar-docs" id="rpDocs"></div></div></div>
     <div class="panel" style="margin-bottom:24px">
       <p class="eyebrow">Project milestones</p>
       <ul class="ms-list">${(d.steps||[]).map((x,i)=>`<li${x.s==="now"?' style="color:var(--gold-hi)"':""}><i style="border:1px solid ${x.s==="next"?"var(--line-2)":"var(--gold)"};${x.s==="now"?"background:var(--gold);color:#000":x.s==="done"?"color:var(--gold-hi)":"color:var(--dim)"}">${x.s==="done"?"✓":i+1}</i><div>${x.t}${x.n?`<small>${x.n}</small>`:""}</div></li>`).join("")}</ul>
@@ -1692,8 +1704,15 @@ function showDeal(id){
         ${(d.updates||[]).length>1?`<div class="history" style="margin-top:8px">${d.updates.slice(1).map(x=>`<button><span>${x.head}</span><span class="muted num">${x.m}</span></button>`).join("")}</div>`:""}
       </div>
     </div>`;
-  document.querySelectorAll("#arFolder [data-ar]").forEach(b=>b.onclick=()=>showReport(d,+b.dataset.ar));
-  if((d.reports||[]).length)showReport(d,0);
+  const openDoc=k=>{const t=document.createElement("button");t.dataset.doc=k;t.hidden=true;document.body.appendChild(t);wireDocs(d,"body > ");t.click();setTimeout(()=>t.remove(),60000)};
+  document.querySelectorAll("#dealView [data-rpdf]").forEach(b=>b.onclick=()=>{const r=d.reports[+b.dataset.rpdf];const k=(d.docs||[]).findIndex(x=>x.name===r.pdf);if(k>=0)openDoc(k);});
+  const M=document.getElementById("rpModal");
+  document.querySelectorAll("#dealView [data-rdocs]").forEach(b=>b.onclick=()=>{const r=d.reports[+b.dataset.rdocs];
+    document.getElementById("rpEy").textContent=r.title+" · "+r.period;document.getElementById("rpTi").textContent="Documents";
+    const L=[r.pdf,...(r.docs||[])].map(n=>[(d.docs||[]).findIndex(x=>x.name===n),n]).filter(x=>x[0]>=0);
+    document.getElementById("rpDocs").innerHTML=L.map(([k,n])=>`<div><span>${n}</span><button data-doc="${k}">Open${d.docs[k].mb>=5?" · "+d.docs[k].mb+" MB":""}</button></div>`).join("");
+    wireDocs(d,"#rpDocs");M.hidden=false;});
+  document.getElementById("rpX").onclick=()=>M.hidden=true;M.onclick=e=>{if(e.target===M)M.hidden=true};
 }
 
 (()=>{const h=(location.hash||"").slice(1);go(h==="login"?"login":(PAGE_OF[h]||"home"),h&&h!=="login"?h:undefined)})();

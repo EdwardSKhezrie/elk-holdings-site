@@ -613,6 +613,12 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .bk-c6 .bk-asof{display:none}
 @media (max-width:1100px){.bk-row.bk-c6{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.bk-row.bk-c6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.px-line{margin:8px 0 0;font-size:.78rem;color:var(--dim);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.px-ref{background:none;border:1px solid var(--line-2);color:var(--gold-hi);font:inherit;font-size:.72rem;letter-spacing:.04em;padding:4px 10px;cursor:pointer}
+.px-ref:hover{border-color:var(--gold)}.px-ref:disabled{opacity:.6;cursor:default}
+.bk-asof .px-ref{padding:1px 7px;font-size:.66rem;margin-left:2px}
+.sec-x{color:var(--muted)}.detail-head .sec-x{align-self:flex-start;margin-top:14px}
+.bk-go.on{border-bottom-color:var(--gold)}
 .ct-c{grid-column:2;color:var(--dim);font-size:.72rem}
 </style>
 
@@ -1181,7 +1187,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
     </div>
     <div id="overview"></div>
     <div class="tabs" role="tablist" id="dealTabs" hidden></div>
-    <div class="detail-head"><div><p class="eyebrow" id="detCat"></p><h3 id="detName"></h3></div></div>
+    <div class="detail-head"><div><p class="eyebrow" id="detCat"></p><h3 id="detName"></h3></div><button type="button" class="px-ref sec-x" data-close="deal">Hide ×</button></div>
     <div id="dealView"></div>
   </div>
 </div>
@@ -1283,7 +1289,7 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
   try{
     const p=await unlock(em,pin);
     Object.assign(DEALS,p.deals||{});Object.assign(EXAMPLES,p.examples||{});Object.assign(DESC,p.desc||{});Object.assign(IMG,p.images||{});
-    try{const pr=await pxGet(p,"prices");Object.assign(PRICES,pr)}catch(x){}
+    PK=p.pk||null;OPEN_SEC=null;try{const pr=await pxGet(p,"prices");Object.assign(PRICES,pr)}catch(x){}
     try{HIST=await pxGet(p,"history")}catch(x){}
     err.textContent="";session=p.investor;openRoom();
   }catch(x){err.textContent="That login and code don't match. Check both and try again.";codeEl.value="";codeEl.focus()}
@@ -1333,12 +1339,12 @@ function openRoom(){
       const fund=fCost>0.5?`<article class="bk"><div class="bk-h"><p class="bk-k">ELK Fund</p><h4>Public Equities</h4><span class="bk-tag">Stocks</span></div>
         <div class="bk-big">${fmt$(fVal)}</div><p class="bk-sub">${gtxt(fGain,fCost)}${((session.promote?1:0)+1+ids.length)>=5?"":" since you invested"}</p>
         <div class="bk-stats"><div><span>Invested</span><b>${fmt$(fCost)}</b></div><div><span>${((session.promote?1:0)+1+ids.length)>=5?"Today":"Last trading day"}</span><b class="${dayT>0?"pos":dayT<0?"neg":""}">${dayT?sign(dayT):"$0"}</b></div></div>
-        <div class="bk-f"><a href="#stocks" class="bk-go">${((session.promote?1:0)+1+ids.length)>=5?"By category →":"View holdings by category and performance →"}</a><span class="bk-asof">Prices as of ${asofTxt()}</span></div></article>`:"";
+        <div class="bk-f"><a href="#stocks" class="bk-go" data-sec="fund">${((session.promote?1:0)+1+ids.length)>=5?"By category →":"View holdings by category and performance →"}</a><span class="bk-asof">Prices as of ${asofTxt()} · <button type="button" class="px-ref" data-refresh>Refresh</button></span></div></article>`:"";
       const C6=((session.promote?1:0)+(fCost>0.5?1:0)+ids.length)>=5;
       const deals=ids.map(id=>{const d=DEALS[id],h=session.holdings[id];return `<article class="bk"><div class="bk-h"><p class="bk-k">${dealLabel(d)}</p><h4>${d.name}</h4><span class="bk-tag">${d.status||"Active"}</span></div>
         <div class="bk-big">${fmt$(h.capital)}</div><p class="bk-sub">${C6?"Held at cost":"Held at cost · no gain or loss recorded yet"}</p>
         <div class="bk-stats"><div><span>${C6?"Capital":"Your capital"}</span><b>${fmt$(h.capital)}</b></div><div><span>${C6?"Share":"Your share"}</span><b>${(h.share*100).toFixed(0)}%</b></div><div><span>Invested</span><b>${d.bought?fmtDate(d.bought):"—"}</b></div></div>
-        <div class="bk-f"><a href="#dealView" class="bk-go">${C6?"Details →":"View investment and annual reports →"}</a></div></article>`}).join("");
+        <div class="bk-f"><a href="#dealView" class="bk-go" data-sec="deal:${id}">${C6?"Details →":"View investment and annual reports →"}</a></div></article>`}).join("");
       const n=(pr?1:0)+(fund?1:0)+ids.length;
       return `<div class="bk-row${C6?" bk-c6":""}">${pr}${fund}${deals}</div>
       ${n<2?"":`<div class="bk-sum"><p class="bk-k">Total portfolio</p><div><span>Invested</span><b>${fmt$(cost)}</b></div><div><span>Value today</span><b>${fmt$(value)}</b></div><div><span>Gain</span><b class="${gain>0?"pos":gain<0?"neg":""}">${gain?sign(gain)+" ("+(gain/cost*100).toFixed(2)+"%)":"$0"}</b></div></div>`}`;})()}
@@ -1348,8 +1354,30 @@ ${promoteBlock()}${payoutBlock()}${stocksBlock(value)}
   const op=items.find(x=>x.key.startsWith("d:"))||items.find(x=>x.cat==="Operating Businesses");
   if(op){openItem(op.key);document.getElementById("detCat").textContent=op.key.startsWith("d:")?"Your investment · "+dealLabel(DEALS[op.key.slice(2)]||{}):"Where your money is held · Operating businesses";}
   document.querySelector(".detail-head").hidden=!op;document.getElementById("dealView").hidden=!op;
+  applySec();
   go("room");
 }
+let PK=null,OPEN_SEC=null;
+function applySec(){const st=document.getElementById("stocks"),hasFund=!!document.querySelector('[data-sec="fund"]'),dl=[...document.querySelectorAll('[data-sec^="deal:"]')];
+  if(st&&hasFund)st.hidden=OPEN_SEC!=="fund";
+  const pb=document.getElementById("stocks");
+  if(dl.length){const on=OPEN_SEC&&OPEN_SEC.startsWith("deal:");document.querySelector(".detail-head").hidden=!on;document.getElementById("dealView").hidden=!on;
+    if(on){const id=OPEN_SEC.slice(5);if(DEALS[id]){openItem("d:"+id);document.getElementById("detCat").textContent="Your investment · "+dealLabel(DEALS[id]);}}}
+  document.querySelectorAll("[data-sec]").forEach(a=>a.classList.toggle("on",a.dataset.sec===OPEN_SEC));}
+document.addEventListener("click",async e=>{
+  const a=e.target.closest("[data-sec]");
+  if(a){e.preventDefault();const k=a.dataset.sec;OPEN_SEC=OPEN_SEC===k?null:k;applySec();
+    if(OPEN_SEC){const t=OPEN_SEC==="fund"?document.getElementById("stocks"):document.querySelector(".detail-head");if(t){t.style.scrollMarginTop="110px";t.scrollIntoView({behavior:"smooth",block:"start"})}}
+    if(OPEN_SEC==="fund")try{renderPerf()}catch(x){}
+    return}
+  const c=e.target.closest("[data-close]");
+  if(c){OPEN_SEC=null;applySec();const r=document.querySelector(".bk-row");if(r)r.scrollIntoView({behavior:"smooth",block:"start"});return}
+  const r=e.target.closest("[data-refresh]");
+  if(r){if(r.disabled)return;r.disabled=true;const t0=r.textContent;r.textContent="Updating…";const y=scrollY;
+    try{const pr=await pxGet({pk:PK},"prices");Object.assign(PRICES,pr);try{HIST=await pxGet({pk:PK},"history")}catch(x){}
+      openRoom();scrollTo(0,y);document.querySelectorAll("[data-refresh]").forEach(b=>{b.textContent="Updated ✓";setTimeout(()=>b.textContent=b.closest(".px-line")?"↻ Refresh prices":"Refresh",2500)});}
+    catch(x){r.textContent="Couldn't update. Try again.";r.disabled=false;setTimeout(()=>r.textContent=t0,3000)}}
+});
 document.addEventListener("click",e=>{const x=e.target.closest("[data-open-deal]");if(!x)return;const id=x.dataset.openDeal;
   document.getElementById("detCat").textContent=(DEALS[id].cat||"Real Estate")+" · Development";document.getElementById("detName").textContent=DEALS[id].name;showDeal(id);
   document.querySelector(".detail-head").scrollIntoView();});
@@ -1520,7 +1548,7 @@ function stocksBlock(total){
   const cats=[...new Set(all.map(x=>x.cat))].sort((a,b)=>STOCK_ORDER.indexOf(a)-STOCK_ORDER.indexOf(b));
   if(!stockCat||!cats.includes(stockCat))stockCat=cats[0];
   return `<section class="stocks" id="stocks" data-total="${total}">
-    <div class="stocks-head" style="margin-top:4px"><div><p class="eyebrow">${SHOWT()?"Stocks by category":"ELK Fund · by category"}</p><h3>Where your money is held</h3></div>
+    <div class="stocks-head" style="margin-top:4px"><div><p class="eyebrow">${SHOWT()?"Stocks by category":"ELK Fund · by category"}</p><h3>Where your money is held</h3><p class="px-line">Prices as of ${asofTxt()} <button type="button" class="px-ref" data-refresh>↻ Refresh prices</button> <button type="button" class="px-ref sec-x" data-close="fund">Hide ×</button></p></div>
       ${SHOWT()?`<div class="stocks-tools"><input id="stockQ" type="search" placeholder="Search all tickers or companies" value="${stockQ}"></div>`:""}</div>
     <div class="ctabs" role="tablist">${cats.map(c=>{const r=all.filter(x=>x.cat===c),v=r.reduce((a,x)=>a+x.value,0),g=r.reduce((a,x)=>a+x.value-x.cost,0),co=r.reduce((a,x)=>a+x.cost,0);
       return`<button class="ctab${c===stockCat?" on":""}" role="tab" data-cat="${c}" aria-selected="${c===stockCat}"><span class="sw" style="background:${CAT_COLORS[c]}"></span><span class="ct-n">${c==="Service & Trade Businesses"?"Service &amp; Trade":c}</span><b>${fmt$(v)}</b><em class="${pn(Math.abs(g)<0.5?0:g)}">${co?pctS(Math.abs(g)<0.5?0:g/co):"—"}</em>${SHOWT()?"":`<small class="ct-c">${r.length} holding${r.length===1?"":"s"}</small>`}</button>`}).join("")}</div>
@@ -1528,7 +1556,7 @@ function stocksBlock(total){
     ${SHOWT()?`    <div class="holdings stocks-table"><table><thead><tr>
       <th data-k="t">Ticker</th><th data-k="name">Company</th><th class="r" data-k="shares">Shares</th><th class="r" data-k="buy">Buy</th><th class="r" data-k="last">Last close</th><th class="r" data-k="dayp">Day</th><th class="r" data-k="value">Value</th><th class="r" data-k="gain">Gain</th><th class="r" data-k="ret">Return</th><th class="r" data-k="pct">% of category</th>
     </tr></thead><tbody id="stockRows"></tbody></table></div>
-    <p class="muted" style="font-size:.78rem"><span id="stockN"></span> Closing prices update every morning. Returns use each trading day's close; ranges longer than the tracking history show results since tracking began. Click a column to sort.</p>`:`<p class="muted" style="font-size:.78rem">Values update every morning from closing prices. Your ELK Fund is managed by ELK Holdings; holdings are reported by category.</p>`}
+    <p class="muted" style="font-size:.78rem"><span id="stockN"></span> Prices update every hour while the market is open and at each day's close. Returns use each trading day's close; ranges longer than the tracking history show results since tracking began. Click a column to sort.</p>`:`<p class="muted" style="font-size:.78rem">Prices update every hour while the market is open and at each day's close. Your ELK Fund is managed by ELK Holdings; holdings are reported by category.</p>`}
     <div class="stocks-head" style="margin-top:28px"><div><p class="eyebrow">Performance</p><h3>Whole portfolio</h3></div><div class="stocks-sum" id="perfSum"></div></div>
     <div class="perf" id="perf"></div>
   </section>`;

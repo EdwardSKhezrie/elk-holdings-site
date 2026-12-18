@@ -597,6 +597,22 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .bk-sum div{text-align:right}.bk-sum span{display:block;font-family:var(--mark);font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
 .bk-sum b{font-family:var(--display);font-weight:400;font-size:1.3rem;color:var(--ink);font-variant-numeric:tabular-nums}
 @media (max-width:700px){.bk-sum{grid-template-columns:1fr 1fr 1fr}.bk-sum .bk-k{grid-column:1/-1}.bk-sum div{text-align:left}.bk-big{font-size:2rem}}
+.bk-row.bk-c6{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.bk-c6 .bk{padding:16px 16px 14px;gap:3px}
+.bk-c6 .bk .bk-h{grid-template-columns:1fr;margin-bottom:6px}
+.bk-c6 .bk-tag{grid-column:1;grid-row:auto;justify-self:start;margin-top:6px;font-size:.5rem;padding:3px 7px}
+.bk-c6 .bk-k{font-size:.52rem;letter-spacing:.2em}
+.bk-c6 .bk h4{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-c6 .bk-big{font-size:1.25rem}
+.bk-c6 .bk-sub{font-size:.72rem;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-c6 .bk-stats{grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
+.bk-c6 .bk-stats div:nth-child(3){display:none}
+.bk-c6 .bk-stats span{font-size:.48rem}
+.bk-c6 .bk-stats b{font-size:.84rem}
+.bk-c6 .bk .bk-f{margin-top:auto;padding-top:8px;font-size:.68rem}
+.bk-c6 .bk-asof{display:none}
+@media (max-width:1100px){.bk-row.bk-c6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.bk-row.bk-c6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ct-c{grid-column:2;color:var(--dim);font-size:.72rem}
 </style>
 
@@ -1280,7 +1296,7 @@ function partnerItems(){
   const items=[];
   Object.keys(session.holdings).forEach(id=>{if(session.merge&&session.merge[id]!==undefined)return;const d=DEALS[id],h=session.holdings[id];
     const cost=h.capital;
-    items.push({key:"d:"+id,cat:d.bucket?d.bucket+"s":"Operating Businesses",name:d.name,sub:d.city+" · "+d.type+(d.bought?" · bought "+fmtDate(d.bought):""),cost,value:cost,status:d.status,proj:null,bought:d.bought});});
+    items.push({key:"d:"+id,cat:dealGroup(d),name:d.name,sub:d.city+" · "+d.type+(d.bought?" · bought "+fmtDate(d.bought):""),cost,value:cost,status:d.status,proj:null,bought:d.bought});});
   (session.positions||[]).forEach((p,i)=>{const m=MARKET[p.ticker];const cost=p.shares*p.cost,value=p.shares*m.price;
     const pp=PRICES.t[p.ticker];items.push({key:"p:"+i,cat:"Public Markets",name:p.name+" ("+p.ticker+")",sub:p.shares.toLocaleString("en-US")+" shares · "+p.exchange,cost,value,day:pp&&pp.prev?p.shares*(pp.last-pp.prev):0,status:"Held"});});
   (session.other||[]).map((o,i)=>eff(o,i)).forEach((o,i)=>{const nh=o.alloc.reduce((s,x)=>s+((EXAMPLES[x[0]]||[]).length),0);
@@ -1288,7 +1304,7 @@ function partnerItems(){
       name:o.pipeline?"Operating businesses":o.cat+" portfolio",
       sub:o.pipeline?(o.merged&&o.merged.length?o.merged.map(id=>DEALS[id].name).join(" · ")+" · "+(o.pipelineShort||"deal under review"):(o.pipelineShort||"deal under review")+" · nothing invested"):o.type+" · "+nh+" holdings · bought "+fmtDate(PRICES.buyDate),
       cost:o.cost,value:o.planned?posCalc(o).value:o.value,day:o.planned?posCalc(o).day:0,status:o.pipeline?(o.merged&&o.merged.length?"Active":"Under review"):"Held",proj:o.proj});});
-  const ORDER=["Operating Businesses","Real Estate","Fixed Income","Private Equity","Venture Capital","Service & Trade Businesses","Public Markets","Public Equities"];
+  const ORDER=["Development Sites","Office","Residential","Industrial","Retail","Operating Healthcare","Operating Businesses","Real Estate","Fixed Income","Private Equity","Venture Capital","Service & Trade Businesses","Public Markets","Public Equities"];
   items.sort((a,b)=>ORDER.indexOf(a.cat)-ORDER.indexOf(b.cat));
   return items;
 }
@@ -1315,21 +1331,22 @@ function openRoom(){
       const pr=session.promote?(()=>{const r=promoteRows(),p=session.promote.pct,m=r.reduce((t,x)=>t+p*Math.max(0,x.profit),0),pj=r.reduce((t,x)=>t+(x.proj?p*x.proj:0),0);return `<article class="bk bk-gold"><div class="bk-h"><p class="bk-k">ELK Holdings</p><h4>Your ${Math.round(p*100)}% of net profit</h4></div><div class="bk-big">${fmt$(m)}</div><p class="bk-sub">to date${pj?" · "+fmt$(pj)+" projected":""}</p></article>`})():"";
       const gtxt=(g,c)=>g?`<span class="${g>0?"pos":"neg"}">${sign(g)} (${(g/c*100).toFixed(2)}%)</span>`:`<span>$0</span>`;
       const fund=fCost>0.5?`<article class="bk"><div class="bk-h"><p class="bk-k">ELK Fund</p><h4>Public Equities</h4><span class="bk-tag">Stocks</span></div>
-        <div class="bk-big">${fmt$(fVal)}</div><p class="bk-sub">${gtxt(fGain,fCost)} since you invested</p>
-        <div class="bk-stats"><div><span>Invested</span><b>${fmt$(fCost)}</b></div><div><span>Last trading day</span><b class="${dayT>0?"pos":dayT<0?"neg":""}">${dayT?sign(dayT):"$0"}</b></div></div>
-        <div class="bk-f"><a href="#stocks" class="bk-go">View holdings by category and performance →</a><span class="bk-asof">Prices as of ${asofTxt()}</span></div></article>`:"";
-      const deals=ids.map(id=>{const d=DEALS[id],h=session.holdings[id];return `<article class="bk"><div class="bk-h"><p class="bk-k">${d.bucket||"Operating Business"}</p><h4>${d.name}</h4><span class="bk-tag">${d.status||"Active"}</span></div>
-        <div class="bk-big">${fmt$(h.capital)}</div><p class="bk-sub">Held at cost · no gain or loss recorded yet</p>
-        <div class="bk-stats"><div><span>Your capital</span><b>${fmt$(h.capital)}</b></div><div><span>Your share</span><b>${(h.share*100).toFixed(0)}%</b></div><div><span>Invested</span><b>${d.bought?fmtDate(d.bought):"—"}</b></div></div>
-        <div class="bk-f"><a href="#dealView" class="bk-go">View investment and annual reports →</a></div></article>`}).join("");
+        <div class="bk-big">${fmt$(fVal)}</div><p class="bk-sub">${gtxt(fGain,fCost)}${((session.promote?1:0)+1+ids.length)>=5?"":" since you invested"}</p>
+        <div class="bk-stats"><div><span>Invested</span><b>${fmt$(fCost)}</b></div><div><span>${((session.promote?1:0)+1+ids.length)>=5?"Today":"Last trading day"}</span><b class="${dayT>0?"pos":dayT<0?"neg":""}">${dayT?sign(dayT):"$0"}</b></div></div>
+        <div class="bk-f"><a href="#stocks" class="bk-go">${((session.promote?1:0)+1+ids.length)>=5?"By category →":"View holdings by category and performance →"}</a><span class="bk-asof">Prices as of ${asofTxt()}</span></div></article>`:"";
+      const C6=((session.promote?1:0)+(fCost>0.5?1:0)+ids.length)>=5;
+      const deals=ids.map(id=>{const d=DEALS[id],h=session.holdings[id];return `<article class="bk"><div class="bk-h"><p class="bk-k">${dealLabel(d)}</p><h4>${d.name}</h4><span class="bk-tag">${d.status||"Active"}</span></div>
+        <div class="bk-big">${fmt$(h.capital)}</div><p class="bk-sub">${C6?"Held at cost":"Held at cost · no gain or loss recorded yet"}</p>
+        <div class="bk-stats"><div><span>${C6?"Capital":"Your capital"}</span><b>${fmt$(h.capital)}</b></div><div><span>${C6?"Share":"Your share"}</span><b>${(h.share*100).toFixed(0)}%</b></div><div><span>Invested</span><b>${d.bought?fmtDate(d.bought):"—"}</b></div></div>
+        <div class="bk-f"><a href="#dealView" class="bk-go">${C6?"Details →":"View investment and annual reports →"}</a></div></article>`}).join("");
       const n=(pr?1:0)+(fund?1:0)+ids.length;
-      return `<div class="bk-row">${pr}${fund}${deals}</div>
+      return `<div class="bk-row${C6?" bk-c6":""}">${pr}${fund}${deals}</div>
       ${n<2?"":`<div class="bk-sum"><p class="bk-k">Total portfolio</p><div><span>Invested</span><b>${fmt$(cost)}</b></div><div><span>Value today</span><b>${fmt$(value)}</b></div><div><span>Gain</span><b class="${gain>0?"pos":gain<0?"neg":""}">${gain?sign(gain)+" ("+(gain/cost*100).toFixed(2)+"%)":"$0"}</b></div></div>`}`;})()}
 ${promoteBlock()}${payoutBlock()}${stocksBlock(value)}
     `;
   wireStocks();
   const op=items.find(x=>x.key.startsWith("d:"))||items.find(x=>x.cat==="Operating Businesses");
-  if(op){openItem(op.key);document.getElementById("detCat").textContent=op.key.startsWith("d:")?"Your investment · "+((DEALS[op.key.slice(2)]||{}).bucket||"Operating Business"):"Where your money is held · Operating businesses";}
+  if(op){openItem(op.key);document.getElementById("detCat").textContent=op.key.startsWith("d:")?"Your investment · "+dealLabel(DEALS[op.key.slice(2)]||{}):"Where your money is held · Operating businesses";}
   document.querySelector(".detail-head").hidden=!op;document.getElementById("dealView").hidden=!op;
   go("room");
 }
@@ -1435,7 +1452,7 @@ document.addEventListener("click",e=>{const r=e.target.closest("[data-open-opt]"
 /* Plain-English description of every ticker (public information) */
 const DESC={};
 /* ---- Stocks: whole-portfolio performance (1W to All), then one category at a time ---- */
-const CAT_COLORS={"Operating Businesses":"#F0DCA8","Real Estate":"#E8CB8A","Fixed Income":"#C9A45C","Private Equity":"#A9894E","Venture Capital":"#8C7142","Service & Trade Businesses":"#D8B571","Public Equities":"#6E5935","Public Markets":"#6E5935"};
+const CAT_COLORS={"Development Sites":"#F0DCA8","Office":"#F0DCA8","Residential":"#F0DCA8","Industrial":"#F0DCA8","Retail":"#F0DCA8","Operating Healthcare":"#F0DCA8","Operating Businesses":"#F0DCA8","Real Estate":"#E8CB8A","Fixed Income":"#C9A45C","Private Equity":"#A9894E","Venture Capital":"#8C7142","Service & Trade Businesses":"#D8B571","Public Equities":"#6E5935","Public Markets":"#6E5935"};
 const STOCK_ORDER=["Real Estate","Fixed Income","Private Equity","Venture Capital","Service & Trade Businesses","Public Equities","Public Markets"];
 let HIST=null;
 function allStocks(){
@@ -1491,6 +1508,13 @@ function perfChart(pts){
 function retStrip(all){const first=all.length?all[0].d:"";
   return`<div class="rets">${RANGES.map(r=>{const x=rangeRet(all,r);return`<button class="ret${perfRange===r?" on":""}" data-range="${r}"><span>${r==="All"?"All time":r}</span><b class="${x?pn(x.ch):""}">${x?pctS(x.p):"—"}</b><em>${x?sgn$(x.ch):"no data yet"}${x&&x.since?" · since "+fmtDate(first):""}</em></button>`}).join("")}</div>`}
 const SHOWT=()=>!!(session&&(session.showTickers||/founder/i.test(session.role||"")));
+function dealLabel(d){if(d.bucket)return d.bucket;const t=((d.type||"")+" "+(d.cat||"")).toLowerCase();
+  if(/health|nursing|home care|chha|lhcsa|rehab|assisted/.test(t))return "Operating Healthcare";
+  if(/land|lot|site|development/.test(t))return "Development Site";
+  if(/office/.test(t))return "Office";if(/multifamily|residential|apartment|condo/.test(t))return "Residential";
+  if(/industrial|warehouse|logistics/.test(t))return "Industrial";if(/retail|shopping|mall/.test(t))return "Retail";
+  if(/real estate/.test(t))return "Real Estate";return "Operating Business";}
+const dealGroup=d=>({"Development Site":"Development Sites","Operating Business":"Operating Businesses"})[dealLabel(d)]||dealLabel(d);
 function stocksBlock(total){
   const all=allStocks();if(!all.length)return "";
   const cats=[...new Set(all.map(x=>x.cat))].sort((a,b)=>STOCK_ORDER.indexOf(a)-STOCK_ORDER.indexOf(b));
@@ -1544,7 +1568,7 @@ function renderPerf(){
   const rows=all.filter(r=>r.cat===stockCat),cs=series(rows,0),cv=rows.reduce((a,r)=>a+r.value,0),cd=rows.reduce((a,r)=>a+r.day,0);
   const grp=[...new Set(rows.map(r=>r.group))].map(g=>{const gr=rows.filter(r=>r.group===g),gv=gr.reduce((a,r)=>a+r.value,0),gc=gr.reduce((a,r)=>a+r.cost,0);return{g,n:gr.length,gv,gg:Math.abs(gv-gc)<0.5?0:gv-gc,gc}});
   document.getElementById("catSum").innerHTML=`<div class="cat-perf"><div class="cp-name"><span class="sw" style="background:${CAT_COLORS[stockCat]}"></span><b>${stockCat}</b><em>${rows.length} holdings · ${fmt$(cv)} · last day <span class="${pn(Math.abs(cd)<0.5?0:cd)}">${sgn$(Math.abs(cd)<0.5?0:cd)}</span></em></div>
-    <div class="cp-rets">${RANGES.map(r=>{const y=rangeRet(cs,r);return`<div><span>${r==="All"?"All":r}</span><b class="${y?pn(y.ch):""}">${y?pctS(y.p):"—"}</b></div>`}).join("")}</div></div>`+(SHOWT()?"":`<div class="holdings" style="margin-top:14px"><table><thead><tr><th>Type of holding</th><th class="r">Holdings</th><th class="r">Value</th><th class="r">Gain</th><th class="r">Return</th></tr></thead><tbody>${grp.map(x=>`<tr><td><b>${x.g}</b></td><td class="r">${x.n}</td><td class="r">${fmt$(x.gv)}</td><td class="r ${pn(x.gg)}">${sgn$(x.gg)}</td><td class="r ${pn(x.gg)}">${x.gc?pctS(x.gg/x.gc):"—"}</td></tr>`).join("")}</tbody></table></div>`);
+    <div class="cp-rets">${RANGES.map(r=>{const y=rangeRet(cs,r);return`<div><span>${r==="All"?"All":r}</span><b class="${y?pn(y.ch):""}">${y?pctS(y.p):"—"}</b></div>`}).join("")}</div></div>`;
 }
 function renderStocks(){
   const tb=document.getElementById("stockRows");if(!tb)return;

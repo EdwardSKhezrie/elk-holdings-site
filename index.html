@@ -621,6 +621,13 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .bk-go.on{border-bottom-color:var(--gold)}
 .ct-c{grid-column:2;color:var(--dim);font-size:.72rem}
 .types1{grid-template-columns:minmax(0,1fr)!important;max-width:760px}
+.ct-two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:34px 0 30px}
+.ct-card{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line-2);background:linear-gradient(180deg,rgba(201,164,92,.06),transparent 50%),var(--surface);padding:28px 28px 24px;color:inherit;text-decoration:none;position:relative;transition:border-color .2s}
+.ct-card::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.ct-card:hover{border-color:var(--gold)}.ct-card h3{font-family:var(--display);font-weight:400;font-size:1.7rem;margin:2px 0 0;color:var(--ink)}
+.ct-card p{color:var(--muted);margin:0;max-width:44ch;line-height:1.6}.ct-go{margin-top:auto;padding-top:10px;color:var(--gold-hi);font-size:.9rem}
+.ct-dl{display:flex;gap:48px;flex-wrap:wrap;margin:0}.ct-dl dt{font-size:.8rem;color:var(--dim);margin-bottom:4px}.ct-dl dd{margin:0}
+@media (max-width:760px){.ct-two{grid-template-columns:1fr}}
 </style>
 
 </head>
@@ -1145,9 +1152,13 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <!-- PAGE: contact -->
 <div class="view page" id="v-contact" hidden>
 <section class="sec" id="contact" style="border-bottom:0">
-  <div class="wrap contact">
-    <div><span class="eyebrow" style="display:block;margin-bottom:18px">Contact</span><h2>Bring us a deal.</h2><p class="muted" style="margin-top:18px;max-width:46ch">We review every opportunity that fits our focus and respond quickly. Brokers, bankers, lenders and business owners are welcome to reach out directly.</p></div>
-    <dl>
+  <div class="wrap">
+    <span class="eyebrow" style="display:block;margin-bottom:18px">Contact</span><h2>Work with us.</h2>
+    <div class="ct-two">
+      <a class="ct-card" href="mailto:eddie@elk.com?subject=Deal%20for%20ELK%20Holdings"><span class="eyebrow">For brokers, lenders &amp; owners</span><h3>Bring us a deal</h3><p>Send the offering memo, rent roll or financials. We review every opportunity that fits our focus and respond quickly.</p><span class="ct-go">Send a deal →</span></a>
+      <a class="ct-card" href="mailto:eddie@elk.com?subject=Investing%20with%20ELK%20Holdings"><span class="eyebrow">For partners</span><h3>Want to invest with us</h3><p>Tell us a little about yourself and what you are looking for, and we will set up a time to talk.</p><span class="ct-go">Get in touch →</span></a>
+    </div>
+    <dl class="ct-dl">
       <div><dt>Eddie Khezrie, Founder &amp; CEO</dt><dd><a href="mailto:eddie@elk.com" style="color:inherit">eddie@elk.com</a></dd></div>
       <div><dt>Based in</dt><dd>New Jersey · Investing Nationwide</dd></div>
     </dl>

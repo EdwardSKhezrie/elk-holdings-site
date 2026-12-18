@@ -1535,7 +1535,7 @@ function perfChart(pts){
 }
 function retStrip(all){const first=all.length?all[0].d:"";
   return`<div class="rets">${RANGES.map(r=>{const x=rangeRet(all,r);return`<button class="ret${perfRange===r?" on":""}" data-range="${r}"><span>${r==="All"?"All time":r}</span><b class="${x?pn(x.ch):""}">${x?pctS(x.p):"—"}</b><em>${x?sgn$(x.ch):"no data yet"}${x&&x.since?" · since "+fmtDate(first):""}</em></button>`}).join("")}</div>`}
-const SHOWT=()=>!!(session&&(session.showTickers||/founder/i.test(session.role||"")));
+const SHOWT=()=>false;
 function dealLabel(d){if(d.bucket)return d.bucket;const t=((d.type||"")+" "+(d.cat||"")).toLowerCase();
   if(/health|nursing|home care|chha|lhcsa|rehab|assisted/.test(t))return "Operating Healthcare";
   if(/land|lot|site|development/.test(t))return "Development Site";

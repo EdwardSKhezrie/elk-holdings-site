@@ -597,6 +597,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .bk-sum div{text-align:right}.bk-sum span{display:block;font-family:var(--mark);font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
 .bk-sum b{font-family:var(--display);font-weight:400;font-size:1.3rem;color:var(--ink);font-variant-numeric:tabular-nums}
 @media (max-width:700px){.bk-sum{grid-template-columns:1fr 1fr 1fr}.bk-sum .bk-k{grid-column:1/-1}.bk-sum div{text-align:left}.bk-big{font-size:2rem}}
+.ct-c{grid-column:2;color:var(--dim);font-size:.72rem}
 </style>
 
 </head>
@@ -1489,20 +1490,21 @@ function perfChart(pts){
 }
 function retStrip(all){const first=all.length?all[0].d:"";
   return`<div class="rets">${RANGES.map(r=>{const x=rangeRet(all,r);return`<button class="ret${perfRange===r?" on":""}" data-range="${r}"><span>${r==="All"?"All time":r}</span><b class="${x?pn(x.ch):""}">${x?pctS(x.p):"—"}</b><em>${x?sgn$(x.ch):"no data yet"}${x&&x.since?" · since "+fmtDate(first):""}</em></button>`}).join("")}</div>`}
+const SHOWT=()=>!!(session&&(session.showTickers||/founder/i.test(session.role||"")));
 function stocksBlock(total){
   const all=allStocks();if(!all.length)return "";
   const cats=[...new Set(all.map(x=>x.cat))].sort((a,b)=>STOCK_ORDER.indexOf(a)-STOCK_ORDER.indexOf(b));
   if(!stockCat||!cats.includes(stockCat))stockCat=cats[0];
   return `<section class="stocks" id="stocks" data-total="${total}">
-    <div class="stocks-head" style="margin-top:4px"><div><p class="eyebrow">Stocks by category</p><h3>Where your money is held</h3></div>
-      <div class="stocks-tools"><input id="stockQ" type="search" placeholder="Search all tickers or companies" value="${stockQ}"></div></div>
+    <div class="stocks-head" style="margin-top:4px"><div><p class="eyebrow">${SHOWT()?"Stocks by category":"ELK Fund · by category"}</p><h3>Where your money is held</h3></div>
+      ${SHOWT()?`<div class="stocks-tools"><input id="stockQ" type="search" placeholder="Search all tickers or companies" value="${stockQ}"></div>`:""}</div>
     <div class="ctabs" role="tablist">${cats.map(c=>{const r=all.filter(x=>x.cat===c),v=r.reduce((a,x)=>a+x.value,0),g=r.reduce((a,x)=>a+x.value-x.cost,0),co=r.reduce((a,x)=>a+x.cost,0);
-      return`<button class="ctab${c===stockCat?" on":""}" role="tab" data-cat="${c}" aria-selected="${c===stockCat}"><span class="sw" style="background:${CAT_COLORS[c]}"></span><span class="ct-n">${c==="Service & Trade Businesses"?"Service &amp; Trade":c}</span><b>${fmt$(v)}</b><em class="${pn(Math.abs(g)<0.5?0:g)}">${co?pctS(Math.abs(g)<0.5?0:g/co):"—"}</em></button>`}).join("")}</div>
+      return`<button class="ctab${c===stockCat?" on":""}" role="tab" data-cat="${c}" aria-selected="${c===stockCat}"><span class="sw" style="background:${CAT_COLORS[c]}"></span><span class="ct-n">${c==="Service & Trade Businesses"?"Service &amp; Trade":c}</span><b>${fmt$(v)}</b><em class="${pn(Math.abs(g)<0.5?0:g)}">${co?pctS(Math.abs(g)<0.5?0:g/co):"—"}</em>${SHOWT()?"":`<small class="ct-c">${r.length} holding${r.length===1?"":"s"}</small>`}</button>`}).join("")}</div>
     <div id="catSum"></div>
-    <div class="holdings stocks-table"><table><thead><tr>
+    ${SHOWT()?`    <div class="holdings stocks-table"><table><thead><tr>
       <th data-k="t">Ticker</th><th data-k="name">Company</th><th class="r" data-k="shares">Shares</th><th class="r" data-k="buy">Buy</th><th class="r" data-k="last">Last close</th><th class="r" data-k="dayp">Day</th><th class="r" data-k="value">Value</th><th class="r" data-k="gain">Gain</th><th class="r" data-k="ret">Return</th><th class="r" data-k="pct">% of category</th>
     </tr></thead><tbody id="stockRows"></tbody></table></div>
-    <p class="muted" style="font-size:.78rem"><span id="stockN"></span> Closing prices update every morning. Returns use each trading day's close; ranges longer than the tracking history show results since tracking began. Click a column to sort.</p>
+    <p class="muted" style="font-size:.78rem"><span id="stockN"></span> Closing prices update every morning. Returns use each trading day's close; ranges longer than the tracking history show results since tracking began. Click a column to sort.</p>`:`<p class="muted" style="font-size:.78rem">Values update every morning from closing prices. Your ELK Fund is managed by ELK Holdings; holdings are reported by category.</p>`}
     <div class="stocks-head" style="margin-top:28px"><div><p class="eyebrow">Performance</p><h3>Whole portfolio</h3></div><div class="stocks-sum" id="perfSum"></div></div>
     <div class="perf" id="perf"></div>
   </section>`;
@@ -1540,8 +1542,9 @@ function renderPerf(){
   document.getElementById("perfSum").innerHTML=PERF_SUM();
   document.getElementById("perf").innerHTML=`<div class="rtabs">${RANGES.map(r=>`<button data-range="${r}" class="${perfRange===r?"on":""}">${r}</button>`).join("")}</div>${perfChart(pts)}${retStrip(ser)}`;
   const rows=all.filter(r=>r.cat===stockCat),cs=series(rows,0),cv=rows.reduce((a,r)=>a+r.value,0),cd=rows.reduce((a,r)=>a+r.day,0);
+  const grp=[...new Set(rows.map(r=>r.group))].map(g=>{const gr=rows.filter(r=>r.group===g),gv=gr.reduce((a,r)=>a+r.value,0),gc=gr.reduce((a,r)=>a+r.cost,0);return{g,n:gr.length,gv,gg:Math.abs(gv-gc)<0.5?0:gv-gc,gc}});
   document.getElementById("catSum").innerHTML=`<div class="cat-perf"><div class="cp-name"><span class="sw" style="background:${CAT_COLORS[stockCat]}"></span><b>${stockCat}</b><em>${rows.length} holdings · ${fmt$(cv)} · last day <span class="${pn(Math.abs(cd)<0.5?0:cd)}">${sgn$(Math.abs(cd)<0.5?0:cd)}</span></em></div>
-    <div class="cp-rets">${RANGES.map(r=>{const y=rangeRet(cs,r);return`<div><span>${r==="All"?"All":r}</span><b class="${y?pn(y.ch):""}">${y?pctS(y.p):"—"}</b></div>`}).join("")}</div></div>`;
+    <div class="cp-rets">${RANGES.map(r=>{const y=rangeRet(cs,r);return`<div><span>${r==="All"?"All":r}</span><b class="${y?pn(y.ch):""}">${y?pctS(y.p):"—"}</b></div>`}).join("")}</div></div>`+(SHOWT()?"":`<div class="holdings" style="margin-top:14px"><table><thead><tr><th>Type of holding</th><th class="r">Holdings</th><th class="r">Value</th><th class="r">Gain</th><th class="r">Return</th></tr></thead><tbody>${grp.map(x=>`<tr><td><b>${x.g}</b></td><td class="r">${x.n}</td><td class="r">${fmt$(x.gv)}</td><td class="r ${pn(x.gg)}">${sgn$(x.gg)}</td><td class="r ${pn(x.gg)}">${x.gc?pctS(x.gg/x.gc):"—"}</td></tr>`).join("")}</tbody></table></div>`);
 }
 function renderStocks(){
   const tb=document.getElementById("stockRows");if(!tb)return;
@@ -1563,12 +1566,12 @@ function renderStocks(){
 function wireStocks(){
   const s=document.getElementById("stocks");if(!s)return;
   s.addEventListener("click",e=>{
-    const ct=e.target.closest(".ctab");if(ct&&ct.dataset.op){const h=document.querySelector(".detail-head");if(h)h.scrollIntoView({behavior:"smooth",block:"start"});return}if(ct){stockCat=ct.dataset.cat;stockQ="";document.getElementById("stockQ").value="";s.querySelectorAll(".ctab").forEach(x=>{x.classList.toggle("on",x===ct);x.setAttribute("aria-selected",x===ct)});renderPerf();renderStocks();return}
+    const ct=e.target.closest(".ctab");if(ct&&ct.dataset.op){const h=document.querySelector(".detail-head");if(h)h.scrollIntoView({behavior:"smooth",block:"start"});return}if(ct){stockCat=ct.dataset.cat;stockQ="";{const q=document.getElementById("stockQ");if(q)q.value="";}s.querySelectorAll(".ctab").forEach(x=>{x.classList.toggle("on",x===ct);x.setAttribute("aria-selected",x===ct)});renderPerf();renderStocks();return}
     const rb=e.target.closest("[data-range]");if(rb){perfRange=rb.dataset.range;renderPerf();return}
     const sr=e.target.closest("tr.srow");if(sr){const nx=sr.nextElementSibling;if(nx&&nx.classList.contains("sdesc")){nx.remove();sr.classList.remove("open");return}
       const t=sr.dataset.t,dsc=DESC[t]||"No description yet.";sr.classList.add("open");sr.insertAdjacentHTML("afterend",`<tr class="sdesc"><td></td><td colspan="9"><b>What it is:</b> ${dsc}</td></tr>`);return}
     const th=e.target.closest("th[data-k]");if(th){stockSort=stockSort.k===th.dataset.k?{k:th.dataset.k,d:-stockSort.d}:{k:th.dataset.k,d:["t","name"].includes(th.dataset.k)?1:-1};renderStocks();}});
-  document.getElementById("stockQ").addEventListener("input",e=>{stockQ=e.target.value;renderStocks()});
+  {const q=document.getElementById("stockQ");if(q)q.addEventListener("input",e=>{stockQ=e.target.value;renderStocks()});}
   renderPerf();renderStocks();
 }
 function openItem(key){
@@ -1620,7 +1623,7 @@ function showOther(i){
   let rows="",nh=0,best=null,worst=null;
   o.alloc.forEach(([n,c])=>{const ex=EXAMPLES[n]||[];let av=0;ex.forEach(([nm,amt])=>{av+=holdingCalc(nm,amt).value});
     const ag=Math.abs(av-c)<0.5?0:av-c;rows+=`<tr class="grp"><td colspan="3"><b>${n}</b></td><td class="r"><b>${fmt$(c)}</b></td><td class="r"><b>${fmt$(av)}</b></td><td class="r ${ag>0?"pos":ag<0?"neg":""}"><b>${ag>=0?"+":"-"}${fmt$(Math.abs(ag))}</b></td><td class="r ${ag>0?"pos":ag<0?"neg":""}">${(ag/c*100).toFixed(2)}%</td></tr>`;
-    ex.forEach(([nm,amt])=>{nh++;const h=holdingCalc(nm,amt),hg=Math.abs(h.value-amt)<0.5?0:h.value-amt,r=hg/amt*100;
+    ex.forEach(([nm,amt])=>{nh++;if(!SHOWT())return;const h=holdingCalc(nm,amt),hg=Math.abs(h.value-amt)<0.5?0:h.value-amt,r=hg/amt*100;
       if(h.ok&&r!==0){if(!best||r>best[1])best=[nm,r];if(!worst||r<worst[1])worst=[nm,r];}
       const pd=PRICES.t[h.t]||{};rows+=`<tr><td><span class="nm"><b>${nm}</b>${h.ok?`<small>bought ${fmtDate(pd.buyDate||PRICES.buyDate)} · ${PRICES.asofTime&&pd.lastDate===PRICES.asof?"price at "+PRICES.asofTime+",":"last close"} ${fmtDate(pd.lastDate||PRICES.asof)}</small>`:'<small class="neg">no price found yet · shown at cost</small>'}</span></td><td class="r">${sh(h.shares)}</td><td class="r">${px(h.buy)} → ${px(h.last)}</td><td class="r">${fmt$(amt)}</td><td class="r">${fmt$(h.value)}</td><td class="r ${hg>0?"pos":hg<0?"neg":""}">${hg>=0?"+":"-"}${fmt$(Math.abs(hg))}</td><td class="r ${hg>0?"pos":hg<0?"neg":""}">${r.toFixed(2)}%</td></tr>`;});});
   document.getElementById("dealView").innerHTML=`
@@ -1629,7 +1632,7 @@ function showOther(i){
       <div><span>Current value</span><b>${fmt$(pc.value)}</b><em>at the ${asofTxt()}</em></div>
       <div><span>Gain / loss</span><b class="${g>0?"pos":g<0?"neg":""}">${g>=0?"+":"-"}${fmt$(Math.abs(g))}</b><em>${pct.toFixed(2)}% since purchase</em></div>
       <div><span>Last trading day</span><b class="${pc.day>0?"pos":pc.day<0?"neg":""}">${pc.day>=0?"+":"-"}${fmt$(Math.abs(pc.day))}</b><em>change on ${fmtDate(PRICES.asof)}</em></div>
-      <div><span>Best holding</span><b style="font-size:1.2rem">${best?tkOf(best[0]):"—"}</b><em>${best?best[1].toFixed(2)+"% since purchase":"updates after the next close"}</em></div>
+      <div><span>${SHOWT()?"Best holding":"Categories"}</span><b style="font-size:1.2rem">${SHOWT()?(best?tkOf(best[0]):"—"):o.alloc.length}</b><em>${best?best[1].toFixed(2)+"% since purchase":"updates after the next close"}</em></div>
       <div><span>Holdings</span><b>${nh}</b><em>${pc.miss?pc.miss+" price"+(pc.miss>1?"s":"")+" not confirmed":"all prices confirmed"}</em></div>
     </div>
     <div class="panel"><p class="eyebrow">How this category works on Robinhood</p><p class="muted">${o.why}</p></div>

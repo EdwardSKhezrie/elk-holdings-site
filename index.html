@@ -590,7 +590,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .bk-stats span{display:block;font-family:var(--mark);font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
 .bk-stats b{font-family:var(--display);font-weight:400;font-size:1.12rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .bk .bk-f{margin-top:14px;font-size:.76rem;color:var(--dim)}
-.bk-go{color:var(--gold-hi);text-decoration:none;border-bottom:1px solid transparent}.bk-go:hover{border-bottom-color:var(--gold)}
+.bk-asof{display:block;margin-top:6px}.bk-go{color:var(--gold-hi);text-decoration:none;border-bottom:1px solid transparent}.bk-go:hover{border-bottom-color:var(--gold)}
 .bk-gold{background:linear-gradient(135deg,rgba(201,164,92,.16),transparent 70%),var(--surface)}
 .bk-sum{display:grid;grid-template-columns:auto repeat(3,1fr);align-items:center;gap:10px 24px;border-top:1px solid var(--line-2);padding:16px 4px 8px;margin-bottom:10px}
 .bk-sum div{text-align:right}.bk-sum span{display:block;font-family:var(--mark);font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
@@ -1315,7 +1315,7 @@ function openRoom(){
       const fund=fCost>0.5?`<article class="bk"><div class="bk-h"><p class="bk-k">ELK Fund</p><h4>Public Equities</h4><span class="bk-tag">Stocks</span></div>
         <div class="bk-big">${fmt$(fVal)}</div><p class="bk-sub">${gtxt(fGain,fCost)} since you invested</p>
         <div class="bk-stats"><div><span>Invested</span><b>${fmt$(fCost)}</b></div><div><span>Last trading day</span><b class="${dayT>0?"pos":dayT<0?"neg":""}">${dayT?sign(dayT):"$0"}</b></div></div>
-        <div class="bk-f">Market prices as of ${asofTxt()}</div></article>`:"";
+        <div class="bk-f"><a href="#stocks" class="bk-go">View holdings by category and performance →</a><span class="bk-asof">Prices as of ${asofTxt()}</span></div></article>`:"";
       const deals=ids.map(id=>{const d=DEALS[id],h=session.holdings[id];return `<article class="bk"><div class="bk-h"><p class="bk-k">${d.bucket||"Operating Business"}</p><h4>${d.name}</h4><span class="bk-tag">${d.status||"Active"}</span></div>
         <div class="bk-big">${fmt$(h.capital)}</div><p class="bk-sub">Held at cost · no gain or loss recorded yet</p>
         <div class="bk-stats"><div><span>Your capital</span><b>${fmt$(h.capital)}</b></div><div><span>Your share</span><b>${(h.share*100).toFixed(0)}%</b></div><div><span>Invested</span><b>${d.bought?fmtDate(d.bought):"—"}</b></div></div>

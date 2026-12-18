@@ -486,7 +486,7 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stocks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback");
   if (back){ const up = ["finds","room","active","brokers"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
@@ -778,7 +778,7 @@ function home(){
   const BF = S.bfinds || [], BD = (S.biz || {}).deals || [], D = S.index.deals || [];
   const F2 = [["re","Real Estate", `${(() => { const n = turnIds().filter(k => S.finds.some(d => d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Health Care", `${(() => { const n = turnIds("biz-").length; return n ? n + " waiting on your answer · " : ""; })()}${BF.length} health care finds · ${BD.length} memo${BD.length === 1 ? "" : "s"} · nursing homes, home care, rehabs`]];
   h += `<div class="hub two">${F2.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
-  const PER = [["stocks","My Stocks", S.mine ? usd0(S.mine.totals.value) + " · " + (S.mine.totals.gain >= 0 ? "+" : "") + S.mine.totals.gainPct.toFixed(2) + "%" : "Your Robinhood stocks"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
+  const PER = [["stocks","My Stock Picks", S.mine ? (S.mine.positions || []).length + " picks · " + new Set((S.mine.positions || []).map(x => x.sector)).size + " categories" : "What the ELK Fund holds"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
   h += `<div class="eyebrow" style="margin:6px 0 10px">Personal</div><div class="hub four">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
   $("#main").innerHTML = h;
 }
@@ -1203,38 +1203,26 @@ const pc = (a, b) => b ? ((a / b - 1) * 100) : 0;
 const cls = n => n > 0 ? "up" : n < 0 ? "dn" : "";
 function stocksPage(){
   mark("stocks");
-  let h = `<div class="head"><div><div class="eyebrow">Robinhood · ELK Holdings account</div><h1>My Stocks</h1><div class="sub" id="mAsof"></div></div><div class="grow"></div><input class="search" id="mq" placeholder="Search ticker or name" aria-label="Search stocks"><button class="btn line sm" id="mRef">Refresh</button></div>`;
+  let h = `<div class="head"><div><div class="eyebrow">ELK Fund</div><h1>My Stock Picks</h1><div class="sub" id="mAsof">What the fund holds, by category. No amounts.</div></div><div class="grow"></div><input class="search" id="mq" placeholder="Search ticker or name" aria-label="Search stocks"><button class="btn line sm" id="mRef">Refresh</button></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const M = S.mine;
   if (!M){ $("#main").innerHTML = h + '<p class="muted">Loading…</p>'; if (S.mine === undefined) setTimeout(() => route(), 800); else $("#main").innerHTML = h + '<div class="notice">No stock data yet.</div>'; return; }
-  const T = M.totals, at = new Date(M.asof);
-  const when = at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const H = (M.history || []).filter(x => x.value);
-  let spark = "";
-  if (H.length > 1){
-    const v = H.map(x => x.value), lo = Math.min(...v, T.cost), hi = Math.max(...v, T.cost), W = 600, Ht = 120, sx = i => i / (v.length - 1) * W, sy = y => Ht - 8 - (y - lo) / ((hi - lo) || 1) * (Ht - 16);
-    spark = `<div class="card" style="margin-top:16px"><h3>Value since you bought</h3><svg class="mspark" viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${sy(T.cost)}" y2="${sy(T.cost)}" stroke="#6F685D" stroke-dasharray="4 4"/><polyline fill="none" stroke="#C9A45C" stroke-width="2" points="${v.map((y, i) => sx(i) + "," + sy(y)).join(" ")}"/></svg><div class="muted" style="font-size:12.5px">Dotted line = what you put in. One point per trading day.</div></div>`;
-  }
-  h += `<div class="grid g4">
-    <div class="card"><span class="muted">Value now</span><b class="num" style="display:block;font-size:clamp(18px,5.2vw,26px)">${usd2(T.value)}</b></div>
-    <div class="card"><span class="muted">Put in</span><b class="num" style="display:block;font-size:clamp(18px,5.2vw,26px)">${usd2(T.cost)}</b></div>
-    <div class="card"><span class="muted">Gain since you bought</span><b class="num ${cls(T.gain)}" style="display:block;font-size:clamp(18px,5.2vw,26px)">${sg(T.gain)}</b><small class="${cls(T.gain)}">${T.gainPct >= 0 ? "+" : ""}${T.gainPct.toFixed(2)}%</small></div>
-    <div class="card"><span class="muted">Today</span><b class="num ${cls(T.day)}" style="display:block;font-size:clamp(18px,5.2vw,26px)">${sg(T.day)}</b><small class="muted">${esc(fmtDay(M.marketDate))}</small></div>
-  </div>${spark}`;
-  h += `<div class="card" style="margin-top:16px"><h3>By sector</h3><div class="mtw"><table class="mt"><tr><th>Sector</th><th class="r">Put in</th><th class="r">Value</th><th class="r">Gain</th><th class="r">Share</th></tr>${(M.sectors || []).map(x => `<tr><td>${esc(x.sector)}</td><td class="r">${usd2(x.cost)}</td><td class="r">${usd2(x.value)}</td><td class="r ${cls(x.value - x.cost)}">${sg(x.value - x.cost)}<small>${pc(x.value, x.cost) >= 0 ? "+" : ""}${pc(x.value, x.cost).toFixed(2)}%</small></td><td class="r">${(x.value / T.value * 100).toFixed(1)}%</td></tr>`).join("")}</table></div></div>`;
-  h += `<div class="card" style="margin-top:16px"><h3>Every stock <span class="muted" style="font-weight:400;font-size:13px">· ${(M.positions || []).length} holdings</span></h3><div class="mtw" id="mList"></div></div>`;
+  const ALL = M.positions || [], ORD = ["Real Estate","Fixed Income","Private Equity","Venture Capital","Service & Trade Businesses","Public Equities"];
+  const secOf = x => x.sector || "Other";
+  const secs = [...new Set(ALL.map(secOf))].sort((a, b) => (ORD.indexOf(a) + 1 || 99) - (ORD.indexOf(b) + 1 || 99));
+  h += `<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${secs.map(c => { const r = ALL.filter(x => secOf(x) === c); return `<a class="card" href="#pk-${c.replace(/\W+/g, "")}" style="text-decoration:none"><span class="muted">${esc(c)}</span><b style="display:block;font-size:22px">${r.length}</b><small class="muted">holding${r.length === 1 ? "" : "s"} · ${new Set(r.map(x => x.group)).size} types</small></a>`; }).join("")}</div>`;
+  h += `<div id="mList"></div>`;
   $("#main").innerHTML = h;
-  $("#mAsof").textContent = `Prices from Yahoo, as of ${when}. Updates every hour while the market is open.` + ((M.unpriced || []).length ? ` No price yet for ${M.unpriced.join(", ")}.` : "");
   const list = () => {
     const q = ($("#mq").value || "").trim().toLowerCase();
-    const P = (M.positions || []).filter(x => !q || (x.t + " " + x.name + " " + x.group + " " + x.sector).toLowerCase().includes(q));
-    const secs = {}; P.forEach(x => (secs[x.sector] = secs[x.sector] || []).push(x));
-    let t = `<table class="mt"><tr><th>Stock</th><th class="r">Shares</th><th class="r">Avg cost</th><th class="r">Price</th><th class="r">Value</th><th class="r">Gain</th><th class="r">Today</th></tr>`;
-    Object.keys(secs).forEach(k => {
-      t += `<tr class="sec"><td colspan="7">${esc(k)}</td></tr>`;
-      secs[k].forEach(x => { t += `<tr><td><b>${esc(x.t)}</b><small>${esc(x.name)} · ${esc(x.group)}</small></td><td class="r">${Number(x.shares).toFixed(4)}</td><td class="r">${usd2(x.avg)}</td><td class="r">${x.price ? usd2(x.price) : "—"}</td><td class="r">${usd2(x.value)}</td><td class="r ${cls(x.gain)}">${sg(x.gain)}<small>${pc(x.value, x.cost) >= 0 ? "+" : ""}${pc(x.value, x.cost).toFixed(2)}%</small></td><td class="r ${cls(x.day)}">${sg(x.day)}</td></tr>`; });
-    });
-    $("#mList").innerHTML = P.length ? t + "</table>" : '<p class="muted" style="margin:0">Nothing matches.</p>';
+    const P = ALL.filter(x => !q || (x.t + " " + x.name + " " + x.group + " " + secOf(x)).toLowerCase().includes(q));
+    let t = "";
+    secs.forEach(c => { const r = P.filter(x => secOf(x) === c); if (!r.length) return;
+      const g = {}; r.forEach(x => (g[x.group || "Other"] = g[x.group || "Other"] || []).push(x));
+      t += `<div class="card" id="pk-${c.replace(/\W+/g, "")}" style="margin-top:16px"><h3>${esc(c)} <span class="muted" style="font-weight:400;font-size:13px">· ${r.length} holdings</span></h3><table class="mt"><tr><th style="width:90px">Ticker</th><th>Company</th></tr>`;
+      Object.keys(g).forEach(k => { t += `<tr class="sec"><td colspan="2">${esc(k)}</td></tr>` + g[k].map(x => `<tr><td><b>${esc(x.t)}</b></td><td>${esc(x.name)}</td></tr>`).join(""); });
+      t += `</table></div>`; });
+    $("#mList").innerHTML = t || '<p class="muted" style="margin-top:16px">Nothing matches.</p>';
   };
   list(); $("#mq").oninput = list;
   $("#mRef").onclick = async () => { const b = $("#mRef"); b.disabled = true; b.textContent = "Loading…"; try{ S.mine = JSON.parse(decode((await gh(cfg.room, P("eddie-private/my-portfolio.json"))).content)); }catch(e){ toast("Couldn't load it. " + e.message); } stocksPage(); };

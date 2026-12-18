@@ -1474,9 +1474,7 @@ function stocksBlock(total){
   const cats=[...new Set(all.map(x=>x.cat))].sort((a,b)=>STOCK_ORDER.indexOf(a)-STOCK_ORDER.indexOf(b));
   if(!stockCat||!cats.includes(stockCat))stockCat=cats[0];
   return `<section class="stocks" id="stocks" data-total="${total}">
-    <div class="stocks-head"><div><p class="eyebrow">Performance</p><h3>Whole portfolio</h3></div><div class="stocks-sum" id="perfSum"></div></div>
-    <div class="perf" id="perf"></div>
-    <div class="stocks-head" style="margin-top:18px"><div><p class="eyebrow">Stocks by category</p><h3>Where your money is held</h3></div>
+    <div class="stocks-head" style="margin-top:4px"><div><p class="eyebrow">Stocks by category</p><h3>Where your money is held</h3></div>
       <div class="stocks-tools"><input id="stockQ" type="search" placeholder="Search all tickers or companies" value="${stockQ}"></div></div>
     <div class="ctabs" role="tablist">${cats.map(c=>{const r=all.filter(x=>x.cat===c),v=r.reduce((a,x)=>a+x.value,0),g=r.reduce((a,x)=>a+x.value-x.cost,0),co=r.reduce((a,x)=>a+x.cost,0);
       return`<button class="ctab${c===stockCat?" on":""}" role="tab" data-cat="${c}" aria-selected="${c===stockCat}"><span class="sw" style="background:${CAT_COLORS[c]}"></span><span class="ct-n">${c==="Service & Trade Businesses"?"Service &amp; Trade":c}</span><b>${fmt$(v)}</b><em class="${pn(Math.abs(g)<0.5?0:g)}">${co?pctS(Math.abs(g)<0.5?0:g/co):"—"}</em></button>`}).join("")}${(()=>{const ops=partnerItems().filter(x=>x.cat==="Operating Businesses");if(!ops.length)return"";const v=ops.reduce((t,x)=>t+x.value,0);return`<button class="ctab ctab-op" data-op="1" title="Jump to operating businesses"><span class="sw" style="background:${CAT_COLORS["Operating Businesses"]}"></span><span class="ct-n">Operating Businesses</span><b>${fmt$(v)}</b><em>see below ↓</em></button>`})()}</div>
@@ -1485,6 +1483,8 @@ function stocksBlock(total){
       <th data-k="t">Ticker</th><th data-k="name">Company</th><th class="r" data-k="shares">Shares</th><th class="r" data-k="buy">Buy</th><th class="r" data-k="last">Last close</th><th class="r" data-k="dayp">Day</th><th class="r" data-k="value">Value</th><th class="r" data-k="gain">Gain</th><th class="r" data-k="ret">Return</th><th class="r" data-k="pct">% of category</th>
     </tr></thead><tbody id="stockRows"></tbody></table></div>
     <p class="muted" style="font-size:.78rem"><span id="stockN"></span> Closing prices update every morning. Returns use each trading day's close; ranges longer than the tracking history show results since tracking began. Click a column to sort.</p>
+    <div class="stocks-head" style="margin-top:28px"><div><p class="eyebrow">Performance</p><h3>Whole portfolio</h3></div><div class="stocks-sum" id="perfSum"></div></div>
+    <div class="perf" id="perf"></div>
   </section>`;
 }
 let PERF=null,PERF_SUM=null;

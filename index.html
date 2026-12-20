@@ -1190,6 +1190,8 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
       <label for="code">Code<input id="code" type="password" autocomplete="current-password" placeholder="Your code"></label>
       <p class="err" id="loginErr" role="alert"></p>
       <button class="btn" type="submit">Sign in</button>
+      <button class="btn ghost" type="button" id="fidBtn" hidden>Sign in with Face ID</button>
+      <button type="button" id="fidOff" hidden style="background:none;border:0;color:var(--muted,#a39b88);font-size:.8rem;text-decoration:underline;cursor:pointer;padding:6px">Turn off Face ID on this device</button>
       <p class="muted" style="font-size:.8rem;text-align:center">For partners of ELK Holdings investments only.</p>
     </form>
   </div>
@@ -1284,6 +1286,59 @@ document.addEventListener("click",e=>{
   const a=e.target.closest('a[href^="#"]');
   if(a){const id=a.getAttribute("href").slice(1);if(PAGE_OF[id]){e.preventDefault();go(PAGE_OF[id],id)}}
 });
+/* Face ID / Touch ID sign-in. After one sign-in with the code, a passkey on this device locks a copy of the code (AES-GCM, key from the passkey's PRF). Face ID opens it again. Nothing is sent anywhere. */
+const FID=(()=>{
+const K="elk-fid",IN=new TextEncoder().encode("elk-portal-faceid-v1");
+const toB=b=>btoa(String.fromCharCode(...new Uint8Array(b))),fromB=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const load=()=>{try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return{}}};
+const save=o=>{try{localStorage.setItem(K,JSON.stringify(o));return true}catch(e){return false}};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function keyFrom(prf){const m=await crypto.subtle.importKey("raw",prf,"HKDF",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:new TextEncoder().encode("elk-code")},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function get(ids){const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:ids.map(id=>({type:"public-key",id:fromB(id)})),userVerification:"required",timeout:60000,extensions:{prf:{eval:{first:IN}}}}});
+  const r=(c.getClientExtensionResults()||{}).prf;if(!r||!r.results||!r.results.first)throw new Error("noprf");return{id:toB(c.rawId),prf:r.results.first}}
+return{
+  name:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))?"Face ID":/Macintosh/.test(navigator.userAgent)?"Touch ID":"Face ID",
+  async available(){try{if(!window.PublicKeyCredential||!window.isSecureContext)return false;
+    if(PublicKeyCredential.getClientCapabilities){const c=await PublicKeyCredential.getClientCapabilities();if(c["extension:prf"]===false)return false}
+    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}},
+  saved(){return Object.keys(load())},
+  has(l){return!!load()[l]},
+  declined(l){try{return(sessionStorage.getItem(K+"-no")||"").split(",").includes(l)}catch(e){return false}},
+  decline(l){try{const s=(sessionStorage.getItem(K+"-no")||"").split(",").filter(Boolean);if(!s.includes(l))s.push(l);sessionStorage.setItem(K+"-no",s.join(","))}catch(e){}},
+  async enroll(login,code){
+    const c=await navigator.credentials.create({publicKey:{rp:{name:"ELK Holdings"},user:{id:rnd(16),name:login,displayName:"ELK Holdings ("+login+")"},challenge:rnd(32),
+      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"preferred",userVerification:"required"},timeout:60000,extensions:{prf:{eval:{first:IN}}}}});
+    const id=toB(c.rawId),r=(c.getClientExtensionResults()||{}).prf||{};
+    if(r.enabled===false)throw new Error("noprf");
+    const prf=r.results&&r.results.first?r.results.first:(await get([id])).prf;
+    const k=await keyFrom(prf),iv=rnd(12),ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(code));
+    const all=load();all[login]={id,iv:toB(iv),ct:toB(ct)};if(!save(all))throw new Error("nostore")},
+  async signIn(){const all=load(),ls=Object.keys(all);if(!ls.length)throw new Error("none");
+    const g=await get(ls.map(l=>all[l].id)),login=ls.find(l=>all[l].id===g.id);if(!login)throw new Error("none");
+    const e=all[login],k=await keyFrom(g.prf);
+    return{login,code:new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB(e.iv)},k,fromB(e.ct)))}},
+  forget(l){const all=load();delete all[l];save(all)}
+}})();
+/* The offer after a code sign-in: a small bar at the bottom of the screen. */
+function fidOffer(login,code){FID.available().then(ok=>{if(!ok||FID.has(login)||FID.declined(login))return;
+  const d=document.createElement("div");d.id="fidOffer";
+  d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:9999;width:min(440px,calc(100% - 24px));background:#14120e;border:1px solid #c9a45c;border-radius:14px;padding:16px;color:#f3eee2;font:15px/1.45 Figtree,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)";
+  d.innerHTML='<b style="display:block;margin-bottom:4px">Use '+FID.name+' next time?</b><span style="color:#a39b88;font-size:13px">Sign in on this device with '+FID.name+' instead of typing your code.</span><p id="fidMsg" style="margin:8px 0 0;font-size:13px;color:#e6a08f"></p><div style="display:flex;gap:10px;margin-top:12px"><button type="button" id="fidYes" style="flex:1;min-height:44px;border-radius:10px;border:0;background:#c9a45c;color:#000;font:600 15px Figtree,system-ui,sans-serif;cursor:pointer">Turn on</button><button type="button" id="fidNo" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3a3322;background:none;color:#e6c98a;font:600 15px Figtree,system-ui,sans-serif;cursor:pointer">Not now</button></div>';
+  document.body.appendChild(d);
+  d.querySelector("#fidNo").onclick=()=>{FID.decline(login);d.remove()};
+  d.querySelector("#fidYes").onclick=async()=>{const m=d.querySelector("#fidMsg");m.style.color="#a39b88";m.textContent="Waiting for "+FID.name+"…";
+    try{await FID.enroll(login,code);m.style.color="#7fbf8e";m.textContent=FID.name+" is on for this device.";setTimeout(()=>d.remove(),1800)}
+    catch(x){m.style.color="#e6a08f";m.textContent=x&&x.message==="noprf"?"This device or browser can't do "+FID.name+" sign-in yet. Keep using your code.":"That didn't go through. You can try again next time you sign in."}};
+})}
+/* The button on the sign-in screen. onCode(login,code) runs the normal sign-in. */
+function fidButton(btn,forgetEl,errEl,onCode){FID.available().then(ok=>{if(!ok||!FID.saved().length)return;
+  btn.hidden=false;btn.textContent="Sign in with "+FID.name;if(forgetEl)forgetEl.hidden=false;
+  btn.onclick=async()=>{errEl.textContent="Waiting for "+FID.name+"…";
+    let r;try{r=await FID.signIn()}catch(x){errEl.textContent=FID.name+" didn't go through. Try again or use your code.";return}
+    try{await onCode(r.login,r.code)}catch(x){FID.forget(r.login);errEl.textContent="Your code has changed. Sign in with your new code once, then turn "+FID.name+" back on.";btn.hidden=!FID.saved().length}};
+  if(forgetEl)forgetEl.onclick=()=>{FID.saved().forEach(l=>FID.forget(l));btn.hidden=true;forgetEl.hidden=true;errEl.textContent=FID.name+" is off on this device."}})}
 /* Login: each partner's data is encrypted with their own code (PBKDF2 + AES-GCM). Nothing is readable without it. */
 const codeEl=document.getElementById("code");
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -1303,15 +1358,18 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
   const err=document.getElementById("loginErr"),btn=e.target.querySelector("button[type=submit]");
   if(!em||!pin){err.textContent="Enter your login and your code.";return}
   err.textContent="Signing in…";btn.disabled=true;
-  try{
-    const p=await unlock(em,pin);
-    Object.assign(DEALS,p.deals||{});Object.assign(EXAMPLES,p.examples||{});Object.assign(DESC,p.desc||{});Object.assign(IMG,p.images||{});
-    PK=p.pk||null;OPEN_SEC=null;try{const pr=await pxGet(p,"prices");Object.assign(PRICES,pr)}catch(x){}
-    try{HIST=await pxGet(p,"history")}catch(x){}
-    err.textContent="";session=p.investor;openRoom();
-  }catch(x){err.textContent="That login and code don't match. Check both and try again.";codeEl.value="";codeEl.focus()}
+  try{await signInWith(em,pin);fidOffer(em,pin)}
+  catch(x){err.textContent="That login and code don't match. Check both and try again.";codeEl.value="";codeEl.focus()}
   finally{btn.disabled=false}
 });
+async function signInWith(em,pin){
+  const p=await unlock(em,pin);
+  Object.assign(DEALS,p.deals||{});Object.assign(EXAMPLES,p.examples||{});Object.assign(DESC,p.desc||{});Object.assign(IMG,p.images||{});
+  PK=p.pk||null;OPEN_SEC=null;try{const pr=await pxGet(p,"prices");Object.assign(PRICES,pr)}catch(x){}
+  try{HIST=await pxGet(p,"history")}catch(x){}
+  document.getElementById("loginErr").textContent="";session=p.investor;openRoom();
+}
+fidButton(document.getElementById("fidBtn"),document.getElementById("fidOff"),document.getElementById("loginErr"),signInWith);
 document.getElementById("logout").addEventListener("click",()=>{location.reload()});
 
 /* Investor room */

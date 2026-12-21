@@ -561,6 +561,53 @@ function route(){
 }
 addEventListener("hashchange", route);
 
+/* Face ID / Touch ID sign-in. After one sign-in with the code, a passkey on this device locks a copy of the code (AES-GCM, key from the passkey's PRF). Face ID opens it again. Nothing is sent anywhere. */
+const FID=(()=>{
+const K="elkhq-fid",IN=new TextEncoder().encode("elkhq-eddie-faceid-v1");
+const toB=b=>btoa(String.fromCharCode(...new Uint8Array(b))),fromB=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const load=()=>{try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return{}}};
+const save=o=>{try{localStorage.setItem(K,JSON.stringify(o));return true}catch(e){return false}};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function keyFrom(prf){const m=await crypto.subtle.importKey("raw",prf,"HKDF",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:new TextEncoder().encode("elk-code")},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function get(ids){const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:ids.map(id=>({type:"public-key",id:fromB(id)})),userVerification:"required",timeout:60000,extensions:{prf:{eval:{first:IN}}}}});
+  const r=(c.getClientExtensionResults()||{}).prf;if(!r||!r.results||!r.results.first)throw new Error("noprf");return{id:toB(c.rawId),prf:r.results.first}}
+return{
+  name:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))?"Face ID":/Macintosh/.test(navigator.userAgent)?"Touch ID":"Face ID",
+  async available(){try{if(!window.PublicKeyCredential||!window.isSecureContext)return false;
+    if(PublicKeyCredential.getClientCapabilities){const c=await PublicKeyCredential.getClientCapabilities();if(c["extension:prf"]===false)return false}
+    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}},
+  saved(){return Object.keys(load())},
+  has(l){return!!load()[l]},
+  declined(l){try{return(sessionStorage.getItem(K+"-no")||"").split(",").includes(l)}catch(e){return false}},
+  decline(l){try{const s=(sessionStorage.getItem(K+"-no")||"").split(",").filter(Boolean);if(!s.includes(l))s.push(l);sessionStorage.setItem(K+"-no",s.join(","))}catch(e){}},
+  async enroll(login,code){
+    const c=await navigator.credentials.create({publicKey:{rp:{name:"ELK Holdings"},user:{id:rnd(16),name:login,displayName:"ELK app ("+login+")"},challenge:rnd(32),
+      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"preferred",userVerification:"required"},timeout:60000,extensions:{prf:{eval:{first:IN}}}}});
+    const id=toB(c.rawId),r=(c.getClientExtensionResults()||{}).prf||{};
+    if(r.enabled===false)throw new Error("noprf");
+    const prf=r.results&&r.results.first?r.results.first:(await get([id])).prf;
+    const k=await keyFrom(prf),iv=rnd(12),ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(code));
+    const all=load();all[login]={id,iv:toB(iv),ct:toB(ct)};if(!save(all))throw new Error("nostore")},
+  async signIn(){const all=load(),ls=Object.keys(all);if(!ls.length)throw new Error("none");
+    const g=await get(ls.map(l=>all[l].id)),login=ls.find(l=>all[l].id===g.id);if(!login)throw new Error("none");
+    const e=all[login],k=await keyFrom(g.prf);
+    return{login,code:new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB(e.iv)},k,fromB(e.ct)))}},
+  forget(l){const all=load();delete all[l];save(all)}
+}})();
+/* The offer after a code sign-in: a small bar at the bottom of the screen. */
+function fidOffer(login,code){FID.available().then(ok=>{if(!ok||FID.has(login)||FID.declined(login))return;
+  const d=document.createElement("div");d.id="fidOffer";
+  d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:9999;width:min(440px,calc(100% - 24px));background:#14120e;border:1px solid #c9a45c;border-radius:14px;padding:16px;color:#f3eee2;font:15px/1.45 Figtree,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)";
+  d.innerHTML='<b style="display:block;margin-bottom:4px">Use '+FID.name+' next time?</b><span style="color:#a39b88;font-size:13px">Open Eddie on this device with '+FID.name+' instead of typing your code.</span><p id="fidMsg" style="margin:8px 0 0;font-size:13px;color:#e6a08f"></p><div style="display:flex;gap:10px;margin-top:12px"><button type="button" id="fidYes" style="flex:1;min-height:44px;border-radius:10px;border:0;background:#c9a45c;color:#000;font:600 15px Figtree,system-ui,sans-serif;cursor:pointer">Turn on</button><button type="button" id="fidNo" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3a3322;background:none;color:#e6c98a;font:600 15px Figtree,system-ui,sans-serif;cursor:pointer">Not now</button></div>';
+  document.body.appendChild(d);
+  d.querySelector("#fidNo").onclick=()=>{FID.decline(login);d.remove()};
+  d.querySelector("#fidYes").onclick=async()=>{const m=d.querySelector("#fidMsg");m.style.color="#a39b88";m.textContent="Waiting for "+FID.name+"…";
+    try{await FID.enroll(login,code);m.style.color="#7fbf8e";m.textContent=FID.name+" is on for this device.";setTimeout(()=>d.remove(),1800)}
+    catch(x){m.style.color="#e6a08f";m.textContent=x&&x.message==="noprf"?"This device or browser can't do "+FID.name+" sign-in yet. Keep using your code.":"That didn't go through. You can try again next time you sign in."}};
+})}
+const ME="Eddie tab";
 /* ---------- Eddie lock: the GitHub key is kept encrypted with Eddie's code ---------- */
 const VKEY = "elkhq-vault";
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -592,15 +639,27 @@ function gate(){
   mark(cur);
   const setup = !hasVault();
   const plain = plainToken();
-  $("#main").innerHTML = `<div class="gate"><img src="../crest-head.jpg" alt=""><div class="eyebrow">Eddie only</div><h1>${setup ? "Set your code" : "Enter your code"}</h1>
+  const fidOn = !setup && FID.has(ME);
+  $("#main").innerHTML = `<div class="gate"><img src="../crest-head.jpg" alt=""><div class="eyebrow">Eddie only</div><h1>${setup ? "Set your code" : fidOn ? "Eddie" : "Enter your code"}</h1>
     <p>${setup ? "Only you can open Eddie: Deal Finds, Underwrite, Budget and Claude. Pick a code (at least 4 digits). Your GitHub key is locked with it on this device." : "Deal Finds, Underwrite, Budget and Claude."}</p>
-    <form id="gf"><input class="pin" id="g1" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" aria-label="Code">
+    ${fidOn ? `<div id="gfidw"><button class="btn" id="gfid" type="button" style="width:100%">Open with ${FID.name}</button><div class="err" id="gferr"></div><button class="dim" id="gcode" style="margin-top:18px;font-size:13px">Use code instead</button></div>` : ""}
+    <form id="gf"${fidOn ? " hidden" : ""}><input class="pin" id="g1" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" aria-label="Code">
     ${setup ? `<input class="pin" id="g2" type="password" inputmode="numeric" autocomplete="off" placeholder="again" aria-label="Code again" style="font-size:18px;letter-spacing:.2em">
     <div class="field"><label for="g3">GitHub key ${plain ? "(found on this device)" : ""}</label><input id="g3" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(plain)}"></div>
     <p style="font-size:13px;margin:8px 0 0;text-align:left">Make it at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>: only select repositories → <b>elk-deal-finds</b> and <b>elk-deal-room</b>, Contents → Read and write.</p>` : ""}
     <button class="btn" type="submit">${setup ? "Save and open" : "Open"}</button><div class="err" id="gerr"></div></form>
-    ${setup ? "" : `<button class="dim" id="gforget" style="margin-top:22px;font-size:13px">Forgot the code? Reset it</button>`}</div>`;
-  $("#g1").focus();
+    ${setup ? "" : `<button class="dim" id="gforget" style="margin-top:22px;font-size:13px"${fidOn ? " hidden" : ""}>Forgot the code? Reset it</button>`}</div>`;
+  const showCode = () => { $("#gfidw") && ($("#gfidw").hidden = true); $("#gf").hidden = false; const fg = $("#gforget"); if (fg) fg.hidden = false; $("#g1").focus(); };
+  if (fidOn){
+    $("#gcode").onclick = showCode;
+    $("#gfid").onclick = async () => {
+      const er = $("#gferr"); er.textContent = "Waiting for " + FID.name + "…";
+      let r; try{ r = await FID.signIn(); }catch(x){ return er.textContent = FID.name + " didn't go through. Try again."; }
+      try{ cfg.token = await openKey(r.code); }catch(x){ cfg.token = ""; FID.forget(ME); er.textContent = ""; showCode(); return $("#gerr").textContent = "Your code changed. Open with the code once, then turn " + FID.name + " back on."; }
+      const p = plainToken(); if (p && p !== cfg.token){ cfg.token = p; await sealKey(r.code, p); } scrubPlain();
+      CODE = r.code; route(); refresh();
+    };
+  } else $("#g1").focus();
   $("#gf").onsubmit = async e => {
     e.preventDefault();
     const c = $("#g1").value.trim(), er = $("#gerr");
@@ -615,10 +674,10 @@ function gate(){
         try{ cfg.token = await openKey(c); }catch(x){ cfg.token = ""; return er.textContent = "Wrong code."; }
         const p = plainToken(); if (p && p !== cfg.token){ cfg.token = p; await sealKey(c, p); } scrubPlain();
       }
-      CODE = c; route(); refresh();
+      CODE = c; route(); refresh(); fidOffer(ME, c);
     }catch(x){ er.textContent = "Something went wrong. Try again."; }
   };
-  const fg = $("#gforget"); if (fg) fg.onclick = () => { localStorage.removeItem(VKEY); toast("Code reset. Set a new one."); gate(); };
+  const fg = $("#gforget"); if (fg) fg.onclick = () => { localStorage.removeItem(VKEY); FID.forget(ME); toast("Code reset. Set a new one."); gate(); };
 }
 
 /* ---------- GitHub ---------- */
@@ -1651,7 +1710,7 @@ ${lpCard()}
    <p style="margin:0 0 6px"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</p>
    <p style="margin:0"><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</p></div></div>`;
   $("#s-key").onclick = async () => { const t = $("#s-tok").value.replace(/\s+/g, ""); if (!t) return toast("Paste the key first"); await sealKey(CODE, t); cfg.token = t; toast("Key saved"); refresh(); };
-  $("#s-code").onclick = async () => { const a = $("#s-c1").value.trim(); if (a.length < 4) return toast("Use at least 4 digits"); if (a !== $("#s-c2").value.trim()) return toast("The codes don't match"); await sealKey(a, cfg.token); CODE = a; toast("Code changed"); settings(); };
+  $("#s-code").onclick = async () => { const a = $("#s-c1").value.trim(); if (a.length < 4) return toast("Use at least 4 digits"); if (a !== $("#s-c2").value.trim()) return toast("The codes don't match"); await sealKey(a, cfg.token); CODE = a; const hadF = FID.has(ME); FID.forget(ME); toast("Code changed"); settings(); if (hadF) fidOffer(ME, a); };
   $("#s-repo").onclick = () => { cfg.finds = $("#s-f").value.trim(); cfg.room = $("#s-r").value.trim(); LS.set("cfg", { finds: cfg.finds, room: cfg.room }); toast("Saved"); refresh(); };
   lpWire(); pubWire();
   $("#s-wipe").onclick = () => { localStorage.removeItem(VKEY); scrubPlain(); lock(); };

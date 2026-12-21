@@ -1252,6 +1252,10 @@ function activePage(id){
   </div><div class="stack">
     ${(d.money || []).length ? `<div class="card"><h3>Money so far</h3><table class="kv">${d.money.map(r => `<tr><td>${esc(r[0])}${r[2] ? `<div class="muted" style="font-size:12.5px">${esc(r[2])}</div>` : ""}</td><td style="text-align:right;white-space:nowrap">${esc(r[1])}</td></tr>`).join("")}</table></div>` : ""}
     ${(d.open || []).length ? `<div class="card"><h3>Open items</h3><ul class="clean">${d.open.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${(d.vendors || []).length ? `<div class="card"><h3>Who we pay · W-9s and 1099s</h3>
+      <p class="muted" style="margin:0 0 8px;font-size:13px">W-9 = the form a company sends you with its tax ID. 1099 = the yearly report of what you paid them, sent to the IRS and to them. Needed when one company gets $2,000+ in a year (2026 on).</p>
+      <table class="kv">${d.vendors.map(v => `<tr><td>${esc(v.name)}<div class="muted" style="font-size:12.5px">${esc(v.what || "")}${v.note ? " · " + esc(v.note) : ""}</div></td><td style="text-align:right;white-space:nowrap"><b class="${v.w9 === "Needed" ? "dn" : v.w9 === "On file" ? "up" : ""}">W-9: ${esc(v.w9)}</b><div class="muted" style="font-size:12.5px">${Object.entries(v.paid || {}).map(([y, a]) => esc(y) + " $" + Number(a).toLocaleString("en-US", { maximumFractionDigits: 2 })).join(" · ")}</div></td></tr>`).join("")}</table>
+      ${d.irs ? Object.entries(d.irs).filter(([y, x]) => x.status).map(([y, x]) => `<p style="margin:10px 0 0;font-size:13.5px"><b>${esc(y)} 1099s:</b> ${esc(x.status)}</p>`).join("") : ""}</div>` : ""}
     <div class="card"><h3>Documents</h3>${(d.docs || []).map((x, i) => `<div class="adoc"><span>${esc(x.name)}${x.date ? ` <span class="muted">· ${esc(x.date)}</span>` : ""}</span><button class="btn line sm" data-doc="${i}">Open</button></div>`).join("") || '<p class="muted" style="margin:0">None yet.</p>'}</div>
   </div></div>`;
   $("#main").innerHTML = h;

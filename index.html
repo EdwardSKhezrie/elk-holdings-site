@@ -1347,7 +1347,8 @@ async function unlock(name,code){
   const r=await fetch("portal/vault/"+h+".json",{cache:"no-store"});if(!r.ok)throw new Error("nouser");
   const v=await r.json();
   const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
-  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(v.salt),iterations:v.iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
+  let key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(v.salt),iterations:v.iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
+  if(v.v===2)key=await crypto.subtle.importKey("raw",await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(v.wiv)},key,b64(v.wk)),"AES-GCM",false,["decrypt"]); /* v2: the code opens a data key, the data key opens the data */
   const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(v.iv)},key,b64(v.ct));
   return JSON.parse(new TextDecoder().decode(pt));
 }

@@ -1649,6 +1649,7 @@ async function lockPrices(){
       const v = await r.json();
       const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(c), "PBKDF2", false, ["deriveKey"]);
       const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: ub64(v.salt), iterations: v.iter, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      if (v.v === 2) throw new Error("Prices are already locked for these logins. Nothing to do here.");
       let pt; try{ pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(v.iv) }, key, ub64(v.ct)); }catch(e){ throw new Error(`Wrong code for "${u}". Nothing was changed.`); }
       ready.push({ u, h, v, key, p: JSON.parse(new TextDecoder().decode(pt)) });
     }
@@ -1742,15 +1743,26 @@ async function pubWire(){
         const v = await r.json();
         const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(c), "PBKDF2", false, ["deriveKey"]);
         const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: ub64(v.salt), iterations: v.iter, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-        try{ await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(v.iv) }, key, ub64(v.ct)); }catch(e){ throw new Error(`Wrong code for "${u}". Nothing was changed.`); }
+        let dk;
+        try{
+          if (v.v === 2) dk = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(v.wiv) }, key, ub64(v.wk)));
+          else { await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(v.iv) }, key, ub64(v.ct)); dk = crypto.getRandomValues(new Uint8Array(32)); }
+        }catch(e){ throw new Error(`Wrong code for "${u}". Nothing was changed.`); }
         const next = decode((await gh(cfg.room, P("eddie-private/portal-next/" + u + ".json"))).content);
-        ready.push({ u, h, v, key, next });
+        ready.push({ u, h, v, key, dk, next });
       }
       for (const x of ready){
         st.textContent = "Locking " + x.u + "…";
-        const iv = crypto.getRandomValues(new Uint8Array(12));
-        const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, x.key, new TextEncoder().encode(x.next));
-        const out = JSON.stringify({ v: x.v.v || 1, iter: x.v.iter, salt: x.v.salt, iv: b64s(iv), ct: b64s(ct) });
+        /* v2: the code locks a data key (wk); the data key locks the data. The data key is kept in the private repo so Claude
+           can publish later updates from chat without the code. Codes are still never saved or sent. */
+        const iv = crypto.getRandomValues(new Uint8Array(12)), wiv = crypto.getRandomValues(new Uint8Array(12));
+        const wk = await crypto.subtle.encrypt({ name: "AES-GCM", iv: wiv }, x.key, x.dk);
+        const dkey = await crypto.subtle.importKey("raw", x.dk, "AES-GCM", false, ["encrypt"]);
+        const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dkey, new TextEncoder().encode(x.next));
+        const out = JSON.stringify({ v: 2, iter: x.v.iter, salt: x.v.salt, wiv: b64s(wiv), wk: b64s(wk), iv: b64s(iv), ct: b64s(ct) });
+        const kp = "eddie-private/portal-keys/" + x.u + ".json"; let ksha;
+        try{ ksha = (await gh(cfg.room, P(kp))).sha; }catch(e){}
+        await gh(cfg.room, P(kp), { method: "PUT", body: JSON.stringify({ message: "Investor data key", content: btoa(JSON.stringify({ h: x.h, key: b64s(x.dk) })), sha: ksha }) });
         const path = "site-tools/vault-next/" + x.h + ".json"; let sha;
         try{ sha = (await gh(cfg.room, P(path))).sha; }catch(e){}
         await gh(cfg.room, P(path), { method: "PUT", body: JSON.stringify({ message: "Investor update locked", content: btoa(out), sha }) });
@@ -1759,7 +1771,7 @@ async function pubWire(){
       const body = JSON.stringify({ from: "eddie", app: "elk", text: "PUBLISH INVESTOR UPDATE: the locked files are ready in site-tools/vault-next (" + ready.map(x => x.u).join(", ") + ").", at }, null, 1);
       await gh(cfg.room, P(UPDIR + "/" + name), { method: "PUT", body: JSON.stringify({ message: "App update request: publish investor update", content: b64u(body) }) });
       document.querySelectorAll(".pub-c").forEach(i => i.value = "");
-      st.textContent = "Done. All " + ready.length + " updates are locked. Claude puts them live next (tell Claude in chat, or it happens on the next hourly run).";
+      st.textContent = "Done. All " + ready.length + " updates are locked. Claude puts them live next (tell Claude in chat, or it happens on the next hourly run). From now on Claude can publish updates for these logins from chat; you only come back here for a new investor or a new code.";
     }catch(e){ st.textContent = e.message; }
     finally{ btn.disabled = false; }
   };

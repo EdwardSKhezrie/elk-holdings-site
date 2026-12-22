@@ -658,7 +658,7 @@ function gate(){
   const plain = plainToken();
   const fidOn = !setup && FID.has(ME);
   $("#main").innerHTML = `<div class="gate"><img src="../crest-head.jpg" alt=""><div class="eyebrow">Eddie only</div><h1>${setup ? "Set your code" : fidOn ? "Eddie" : "Enter your code"}</h1>
-    <p>${setup ? "Only you can open Eddie: Deal Finds, Underwrite, Budget and Claude. Pick a code (at least 4 digits). Your GitHub key is locked with it on this device." : "Deal Finds, Underwrite, Budget and Claude."}</p>
+    <p>${setup ? "Only you can open Eddie: Deal Finds, Underwrite, Budget and Claude. Pick a code (at least 8 characters). Your GitHub key is locked with it on this device." : "Deal Finds, Underwrite, Budget and Claude."}</p>
     ${fidOn ? `<div id="gfidw"><button class="btn" id="gfid" type="button" style="width:100%">Open with ${FID.name}</button><div class="err" id="gferr"></div><button class="dim" id="gcode" style="margin-top:18px;font-size:13px">Use code instead</button></div>` : ""}
     <form id="gf"${fidOn ? " hidden" : ""}><input class="pin" id="g1" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" aria-label="Code">
     ${setup ? `<input class="pin" id="g2" type="password" inputmode="numeric" autocomplete="off" placeholder="again" aria-label="Code again" style="font-size:18px;letter-spacing:.2em">
@@ -680,7 +680,7 @@ function gate(){
   $("#gf").onsubmit = async e => {
     e.preventDefault();
     const c = $("#g1").value.trim(), er = $("#gerr");
-    if (c.length < 4) return er.textContent = "Use at least 4 digits.";
+    if (c.length < (setup ? 8 : 4)) return er.textContent = setup ? "Use at least 8 characters." : "Use at least 4 digits.";
     try{
       if (setup){
         if (c !== $("#g2").value.trim()) return er.textContent = "The two codes don't match.";
@@ -1861,7 +1861,7 @@ ${lpCard()}
    <p style="margin:0 0 6px"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</p>
    <p style="margin:0"><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</p></div></div>`;
   $("#s-key").onclick = async () => { const t = $("#s-tok").value.replace(/\s+/g, ""); if (!t) return toast("Paste the key first"); await sealKey(CODE, t); cfg.token = t; toast("Key saved"); refresh(); };
-  $("#s-code").onclick = async () => { const a = $("#s-c1").value.trim(); if (a.length < 4) return toast("Use at least 4 digits"); if (a !== $("#s-c2").value.trim()) return toast("The codes don't match"); await sealKey(a, cfg.token); CODE = a; const hadF = FID.has(ME); FID.forget(ME); toast("Code changed"); settings(); if (hadF) fidOffer(ME, a); };
+  $("#s-code").onclick = async () => { const a = $("#s-c1").value.trim(); if (a.length < 8) return toast("Use at least 8 characters"); if (a !== $("#s-c2").value.trim()) return toast("The codes don't match"); await sealKey(a, cfg.token); CODE = a; const hadF = FID.has(ME); FID.forget(ME); toast("Code changed"); settings(); if (hadF) fidOffer(ME, a); };
   $("#s-repo").onclick = () => { cfg.finds = $("#s-f").value.trim(); cfg.room = $("#s-r").value.trim(); LS.set("cfg", { finds: cfg.finds, room: cfg.room }); toast("Saved"); refresh(); };
   lpWire(); pubWire(); invWire();
   $("#s-wipe").onclick = () => { localStorage.removeItem(VKEY); scrubPlain(); lock(); };

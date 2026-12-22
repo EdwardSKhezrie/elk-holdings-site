@@ -1264,7 +1264,7 @@ function pmBlock(d){
     return b + `<div style="overflow-x:auto"><table class="kv">${cols.some(c => c) ? `<tr>${cols.map(c => `<th style="text-align:left;font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f7a">${esc(c)}</th>`).join("")}</tr>` : ""}${f.rows.map(r => `<tr>${r.map((c, j) => `<td style="vertical-align:top;padding-right:12px;${j ? "" : "min-width:150px"}">${pmCell(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
   };
   const cnt = f => f.k === "check" ? f.items.filter(x => x.s === "done").length + "/" + f.items.length : f.k === "table" && f.id === "approvals" ? f.rows.filter(r => r[2] === "gap").length + " missing" : "";
-  return `<div class="card" style="margin-bottom:18px"><h3>Running the project</h3><p class="muted" style="margin:0 0 10px;font-size:13px">${pm.kind === "office" ? "Building operations" : "Development"} framework${pm.manual ? " · " + esc(pm.manual) : ""}. Tap a folder to open it.</p>${pm.folders.map(f => pmFold(f.id, f.t, cnt(f), body(f))).join("")}</div>`;
+  return `<div class="card" style="margin-bottom:18px"><h3>Running the project</h3><p class="muted" style="margin:0 0 10px;font-size:13px">${pm.kind === "office" ? "Building operations" : "Development"} framework${pm.manual ? " · " + esc(pm.manual) : ""}. Tap a folder to open it.</p>${pm.model ? `<div style="margin:0 0 12px"><button class="btn sm" id="pmModel">Open ELK model (Excel)</button></div>` : ""}${pm.folders.map(f => pmFold(f.id, f.t, cnt(f), body(f))).join("")}</div>`;
 }
 function activePage(id){
   mark("active");
@@ -1287,10 +1287,11 @@ function activePage(id){
   </div></div>`;
   $("#main").innerHTML = h;
   document.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { PM_ST[b.dataset.pm] = !PM_ST[b.dataset.pm]; activePage(id); });
+  { const mb = $("#pmModel"); if (mb) mb.onclick = async () => { const x = d.pm.model; mb.disabled = true; mb.textContent = "Downloading…"; try{ const r = await gh(cfg.room, P(x.path), raw); const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = x.name; a.click(); }catch(e){ toast("Couldn't open it. " + e.message); } mb.disabled = false; mb.textContent = "Open ELK model (Excel)"; }; }
   document.querySelectorAll("[data-doc]").forEach(b => b.onclick = async () => {
     const x = d.docs[+b.dataset.doc]; b.disabled = true; b.textContent = "Opening…";
     const w = window.open("", "_blank");
-    try{ const r = await gh(cfg.room, P(x.path), raw); const bl = await r.blob(); const u = URL.createObjectURL(new Blob([bl], { type: /\.pdf$/i.test(x.path) ? "application/pdf" : bl.type })); if (w) w.location = u; else location.href = u; }
+    try{ const r = await gh(cfg.room, P(x.path), raw); const bl = await r.blob(); if (/\.(xlsx|xls|docx|csv)$/i.test(x.path)){ if (w) w.close(); const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = x.path.split("/").pop(); a.click(); } else { const u = URL.createObjectURL(new Blob([bl], { type: /\.pdf$/i.test(x.path) ? "application/pdf" : bl.type })); if (w) w.location = u; else location.href = u; } }
     catch(e){ if (w) w.close(); toast("Couldn't open it. " + e.message); }
     b.disabled = false; b.textContent = "Open";
   });
@@ -1394,7 +1395,7 @@ async function folder(f, kind){
   let items = [], src = [];
   try{ items = await gh(cfg.room, P(root + f)); }catch(e){}
   try{ src = await gh(cfg.room, P(`${root}${f}/source`)); }catch(e){}
-  const inv = items.find(x => /(Investor|Business) Memorandum\.pdf$/.test(x.name)) || items.find(x => /First Look\.pdf$/.test(x.name)), full = items.find(x => /Full Underwriting\)\.pdf$/.test(x.name));
+  const inv = items.find(x => /(Investor|Business) Memorandum\.pdf$/.test(x.name)) || items.find(x => /First Look\.pdf$/.test(x.name)), full = items.find(x => /Full Underwriting\)\.pdf$/.test(x.name)); const xl = items.find(x => /ELK Model\.xlsx$/.test(x.name));
   const html = items.filter(x => /\.html$/.test(x.name));
   const ext = n => (n.split(".").pop() || "").toUpperCase().slice(0, 4);
   const row = x => `<div class="file"><span class="ext ${/\.pdf$/i.test(x.name) ? "pdf" : ""}">${esc(ext(x.name))}</span><button data-p="${esc(x.path)}" data-n="${esc(x.name)}">${esc(x.name)}</button><span class="sz">${size(x.size)}</span></div>`;
@@ -1402,7 +1403,7 @@ async function folder(f, kind){
   let h = `<button class="back" onclick="go('${B ? "biz" : "room"}')">${B ? "← All health care memos" : "← All underwriting"}</button>
   <div class="hero"><div style="padding:24px 26px 20px"><div class="eyebrow">${esc(B ? (d.industry || "") : (d.area || ""))}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(B ? (d.location || "") : (d.address || ""))}${d.source ? " · from " + esc(d.source) : ""}</div></div>
    <div class="figs">${B ? fig(fmtM(d.price), "Price") + fig(fmtM(d.revenue), "Revenue") + fig(fmtM(d.ebitda), "Our EBITDA") + fig(d.multiple ? d.multiple.toFixed(2) + "x" : "—", "Multiple") : fig(fmtM(d.price), "Price") + fig(pct(d.cap_now), "Cap today") + fig(pct(d.occupancy), "Occupied") + fig(d.walt != null ? d.walt.toFixed(1) + " yrs" : "—", "WALT")}${fig(d.moic ? d.moic.toFixed(1) + "x" : "—", "MOIC", 1)}${fig(pct(d.irr), "IRR", 1)}</div></div>
-  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">${/First Look/.test(inv.name) ? "Open memo (first look)" : "Open investor memo"}</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button>` : ""}</div>
+  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">${/First Look/.test(inv.name) ? "Open memo (first look)" : "Open investor memo"}</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${xl ? `<button class="btn line" data-p="${esc(xl.path)}" data-n="${esc(xl.name)}">ELK model (Excel)</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button>` : ""}</div>
   <div class="cols"><div class="stack"><div class="card"><h3>Documents</h3>${src.filter(x => x.type === "file").map(row).join("") || '<p class="muted" style="margin:0">No source files yet.</p>'}</div>
    ${html.length ? `<div class="card"><h3>Editable memo files</h3>${html.map(row).join("")}</div>` : ""}</div>
    <div class="card"><h3>${B ? "What to confirm with the seller" : "What to confirm with the broker"}</h3><div class="checks muted" id="checks">Nothing yet.</div></div></div>`;

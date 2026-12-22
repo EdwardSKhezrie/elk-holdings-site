@@ -582,6 +582,8 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .rp-list{list-style:none;margin:4px 0 0;padding:0}.rp-list li{display:flex;align-items:baseline;gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.rp-list li:last-child{border-bottom:0}
 .rp-list a{cursor:pointer;font-size:.8rem;color:var(--gold-hi);text-decoration:none;border-bottom:1px solid transparent}.rp-list a:hover{border-bottom-color:var(--gold)}
 .rp-list a.rp-y{font-family:var(--display);font-size:1.25rem;color:var(--ink);min-width:78px;border:0}
+.rp-list li{flex-wrap:wrap;row-gap:2px}.rp-list a{white-space:nowrap}.rp-list a.rp-y{flex:1 0 auto}
+@media(max-width:820px){.rp-list a.rp-y{flex-basis:100%;font-size:1.1rem}.rp-list li{gap:2px 16px}}
 .ar-docs button:hover{border-color:var(--gold)}
 .rp-modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;display:grid;place-items:center;padding:20px}
 .rp-modal[hidden]{display:none}

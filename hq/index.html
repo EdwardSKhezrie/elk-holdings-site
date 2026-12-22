@@ -1322,6 +1322,7 @@ function activePage(id){
   { const mb = $("#pmModel"); if (mb) mb.onclick = async () => { const x = d.pm.model; mb.disabled = true; mb.textContent = "Downloading…"; try{ const r = await gh(cfg.room, P(x.path), raw); const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = x.name; a.click(); }catch(e){ toast("Couldn't open it. " + e.message); } mb.disabled = false; mb.textContent = "Open ELK model (Excel)"; }; }
   document.querySelectorAll("[data-doc]").forEach(b => b.onclick = async () => {
     const x = d.docs[+b.dataset.doc]; b.disabled = true; b.textContent = "Opening…";
+    if (x.url){ window.open(x.url, "_blank"); b.disabled = false; b.textContent = "Open"; return; }
     const w = window.open("", "_blank");
     try{ const r = await gh(cfg.room, P(x.path), raw); const bl = await r.blob(); if (/\.(xlsx|xls|docx|csv)$/i.test(x.path)){ if (w) w.close(); const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = x.path.split("/").pop(); a.click(); } else { const u = URL.createObjectURL(new Blob([bl], { type: /\.pdf$/i.test(x.path) ? "application/pdf" : bl.type })); if (w) w.location = u; else location.href = u; } }
     catch(e){ if (w) w.close(); toast("Couldn't open it. " + e.message); }

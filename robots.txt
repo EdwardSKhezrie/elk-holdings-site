@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /hq/
+Disallow: /app/
+Disallow: /room/
+Disallow: /day/
+Disallow: /partners/
+Disallow: /portal/
+Sitemap: https://elkacquisitions.com/sitemap.xml

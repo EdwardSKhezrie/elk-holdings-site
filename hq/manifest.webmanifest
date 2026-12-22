@@ -4,7 +4,7 @@
  "description": "ELK Acquisitions",
  "start_url": "./",
  "scope": "./",
- "id": "/elk-holdings-site/hq/",
+ "id": "/hq/",
  "display": "standalone",
  "background_color": "#000000",
  "theme_color": "#000000",

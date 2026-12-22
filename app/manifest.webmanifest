@@ -25,7 +25,7 @@
    "purpose": "maskable"
   }
  ],
- "id": "/elk-holdings-site/app/",
+ "id": "/app/",
  "display_override": [
   "window-controls-overlay",
   "standalone"

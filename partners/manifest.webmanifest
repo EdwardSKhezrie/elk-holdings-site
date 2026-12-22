@@ -2,7 +2,7 @@
  "name": "ELK Partners",
  "short_name": "ELK Partners",
  "description": "ELK Acquisitions partner login",
- "id": "/elk-holdings-site/partners/",
+ "id": "/partners/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

@@ -1239,13 +1239,37 @@ function activeList(){
   h += A.length ? `<div class="adl">${A.map(d => { const now = (d.steps || []).find(x => x.s === "now"); return `<button class="adc" onclick="go('active/${esc(d.id)}')"><div class="nm">${esc(d.name)}</div><div class="ar">${esc(d.area || "")}${d.updated ? " · updated " + esc(fmtDate(d.updated)) : ""}</div>${d.what ? `<div class="st">${esc(d.what)}</div>` : ""}${now ? `<div class="st">Now: <b>${esc(now.t)}</b></div>` : ""}</button>`; }).join("")}</div>` : '<p class="muted">No active deals yet.</p>';
   $("#main").innerHTML = h;
 }
+const PM_ST = {};
+
+const PMS = { done: ["✓", "up"], now: ["●", ""], next: ["○", "muted"], gap: ["!", "dn"] };
+const PMW = { done: "Done", now: "In progress", next: "Later", gap: "Missing" };
+function pmCell(v){ return PMS[v] ? `<b style="white-space:nowrap" class="${PMS[v][1]}">${PMS[v][0]} ${PMW[v]}</b>` : esc(v); }
+function pmFold(key, label, n, body){ const open = PM_ST[key]; return `<button class="folder" data-pm="${esc(key)}" aria-expanded="${!!open}"><span class="fi">${open ? "▾" : "▸"}</span> ${esc(label)}${n !== "" ? ` <span class="dim">${n}</span>` : ""}</button>` + (open ? `<div style="margin:4px 0 16px">${body}</div>` : ""); }
+function docList(d){
+  const docs = d.docs || []; if (!docs.length) return '<p class="muted" style="margin:0">None yet.</p>';
+  const row = i => { const x = docs[i]; return `<div class="adoc"><span>${esc(x.name)}${x.date ? ` <span class="muted">· ${esc(x.date)}</span>` : ""}</span><button class="btn line sm" data-doc="${i}">Open</button></div>`; };
+  const F = d.pm && d.pm.doc_folders;
+  if (!F) return docs.map((x, i) => row(i)).join("");
+  return (Array.isArray(F) ? F : Object.entries(F)).map(([k, t]) => { const ix = docs.map((x, i) => x.f === k ? i : -1).filter(i => i >= 0); return pmFold("doc-" + k, k + " · " + t, ix.length, ix.length ? ix.map(row).join("") : '<p class="muted" style="margin:0">Nothing here yet.</p>'); }).join("");
+}
+function pmBlock(d){
+  const pm = d.pm; if (!pm || !(pm.folders || []).length) return "";
+  const body = f => {
+    let b = f.note ? `<p class="muted" style="margin:0 0 8px;font-size:13px">${esc(f.note)}</p>` : "";
+    if (f.k === "check") return b + `<ol class="asteps">${f.items.map(x => `<li class="${x.s === "done" ? "done" : x.s === "now" ? "now" : "next"}"><i>${PMS[x.s] ? PMS[x.s][0] : ""}</i><div>${esc(x.t)}${x.n ? `<small>${esc(x.n)}</small>` : ""}</div></li>`).join("")}</ol>`;
+    const cols = f.cols || [];
+    return b + `<div style="overflow-x:auto"><table class="kv">${cols.some(c => c) ? `<tr>${cols.map(c => `<th style="text-align:left;font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f7a">${esc(c)}</th>`).join("")}</tr>` : ""}${f.rows.map(r => `<tr>${r.map((c, j) => `<td style="vertical-align:top;padding-right:12px;${j ? "" : "min-width:150px"}">${pmCell(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  };
+  const cnt = f => f.k === "check" ? f.items.filter(x => x.s === "done").length + "/" + f.items.length : f.k === "table" && f.id === "approvals" ? f.rows.filter(r => r[2] === "gap").length + " missing" : "";
+  return `<div class="card" style="margin-bottom:18px"><h3>Running the project</h3><p class="muted" style="margin:0 0 10px;font-size:13px">${pm.kind === "office" ? "Building operations" : "Development"} framework${pm.manual ? " · " + esc(pm.manual) : ""}. Tap a folder to open it.</p>${pm.folders.map(f => pmFold(f.id, f.t, cnt(f), body(f))).join("")}</div>`;
+}
 function activePage(id){
   mark("active");
   const d = (S.active || []).find(x => x.id === id);
   if (!d){ $("#main").innerHTML = '<p class="muted">Loading…</p>'; if (!S.active) setTimeout(() => route(), 800); else $("#main").innerHTML = '<div class="notice">That deal isn\'t in Active Deals.</div>'; return; }
   const st = d.steps || [];
   let h = `<div class="head"><div><div class="eyebrow">Active deal</div><h1>${esc(d.name)}</h1><div class="sub">${esc(d.area || "")}${d.updated ? " · updated " + esc(fmtDate(d.updated)) : ""}</div></div></div>
-  <div class="cols"><div class="stack">
+  ${pmBlock(d)}<div class="cols"><div class="stack">
     ${d.what ? `<div class="card"><h3>The deal</h3><p class="lede">${esc(d.what)}</p>${(d.facts || []).length ? `<ul class="clean" style="margin-top:12px">${d.facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>` : ""}
     ${d.latest ? `<div class="card"><h3>Latest</h3><p style="margin:0;white-space:pre-wrap">${esc(d.latest)}</p></div>` : ""}
     <div class="card"><h3>Steps</h3><ol class="asteps">${st.map((x, i) => `<li class="${esc(x.s || "next")}"><i>${ASTAT[x.s] || i + 1}</i><div>${esc(x.t)}${x.n ? `<small>${esc(x.n)}</small>` : ""}</div></li>`).join("") || '<li class="muted">No steps yet.</li>'}</ol></div>
@@ -1256,9 +1280,10 @@ function activePage(id){
       <p class="muted" style="margin:0 0 8px;font-size:13px">W-9 = the form a company sends you with its tax ID. 1099 = the yearly report of what you paid them, sent to the IRS and to them. Needed when one company gets $2,000+ in a year (2026 on).</p>
       <table class="kv">${d.vendors.map(v => `<tr><td>${esc(v.name)}<div class="muted" style="font-size:12.5px">${esc(v.what || "")}${v.note ? " · " + esc(v.note) : ""}</div></td><td style="text-align:right;white-space:nowrap"><b class="${v.w9 === "Needed" ? "dn" : v.w9 === "On file" ? "up" : ""}">W-9: ${esc(v.w9)}</b><div class="muted" style="font-size:12.5px">${Object.entries(v.paid || {}).map(([y, a]) => esc(y) + " $" + Number(a).toLocaleString("en-US", { maximumFractionDigits: 2 })).join(" · ")}</div></td></tr>`).join("")}</table>
       ${d.irs ? Object.entries(d.irs).filter(([y, x]) => x.status).map(([y, x]) => `<p style="margin:10px 0 0;font-size:13.5px"><b>${esc(y)} 1099s:</b> ${esc(x.status)}</p>`).join("") : ""}</div>` : ""}
-    <div class="card"><h3>Documents</h3>${(d.docs || []).map((x, i) => `<div class="adoc"><span>${esc(x.name)}${x.date ? ` <span class="muted">· ${esc(x.date)}</span>` : ""}</span><button class="btn line sm" data-doc="${i}">Open</button></div>`).join("") || '<p class="muted" style="margin:0">None yet.</p>'}</div>
+    <div class="card"><h3>Documents</h3>${docList(d)}</div>
   </div></div>`;
   $("#main").innerHTML = h;
+  document.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { PM_ST[b.dataset.pm] = !PM_ST[b.dataset.pm]; activePage(id); });
   document.querySelectorAll("[data-doc]").forEach(b => b.onclick = async () => {
     const x = d.docs[+b.dataset.doc]; b.disabled = true; b.textContent = "Opening…";
     const w = window.open("", "_blank");

@@ -24,7 +24,7 @@
 @font-face{font-family:"Figtree";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/figtree-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Figtree";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/figtree-latin-700-normal.woff2) format("woff2")}</style>
 <style>
-/* ELK app: the ELK Holdings website first, plus an Eddie-only area (code lock) for Deal Finds, Underwriting and Updates. */
+/* ELK app: the ELK Acquisitions website first, plus an Eddie-only area (code lock) for Deal Finds, Underwriting and Updates. */
 :root{
   --bg:#000;--card:#0D0C0B;--card2:#16140F;--line:rgba(201,164,92,.16);--line2:rgba(201,164,92,.30);--hair:rgba(255,255,255,.07);
   --ink:#F3EDE1;--muted:#A69E90;--dim:#6F685D;--gold:#C9A45C;--gold-hi:#E8CB8A;--pos:#7CC99A;--warn:#E3B26F;--neg:#E3826F;
@@ -392,14 +392,14 @@ ol.asteps li.done i{background:rgba(201,164,92,.18);border-color:var(--gold);col
 </head>
 <body>
 <header class="ah"><div class="ah-in">
-  <button class="brand" data-go="firm" aria-label="ELK Holdings home"><img src="../crest-icon.jpg" alt=""><span><b>ELK</b><small>HOLDINGS</small></span></button>
+  <button class="brand" data-go="firm" aria-label="ELK Acquisitions home"><img src="../crest-icon.jpg" alt=""><span><b>ELK</b><small>ACQUISITIONS</small></span></button>
   <nav class="ahnav" aria-label="Main">
     <button data-go="firm">Firm</button><button data-go="investments">Investments</button><button data-go="about">About</button><button data-go="contact">Contact</button>
     <button class="ahlogin" data-go="investors">Investor Login</button>
     <span id="ahlocked" class="ahlocked"></span>
   </nav>
 </div></header>
-<div id="sitewrap"><iframe id="sitef" title="ELK Holdings"></iframe></div>
+<div id="sitewrap"><iframe id="sitef" title="ELK Acquisitions"></iframe></div>
 <div id="eddiewrap" hidden>
   <div class="ewrap"><nav class="enav" id="enav" aria-label="Eddie only"></nav><main class="main" id="main"></main></div>
 </div>
@@ -582,7 +582,7 @@ return{
   declined(l){try{return(sessionStorage.getItem(K+"-no")||"").split(",").includes(l)}catch(e){return false}},
   decline(l){try{const s=(sessionStorage.getItem(K+"-no")||"").split(",").filter(Boolean);if(!s.includes(l))s.push(l);sessionStorage.setItem(K+"-no",s.join(","))}catch(e){}},
   async enroll(login,code){
-    const c=await navigator.credentials.create({publicKey:{rp:{name:"ELK Holdings"},user:{id:rnd(16),name:login,displayName:"ELK app ("+login+")"},challenge:rnd(32),
+    const c=await navigator.credentials.create({publicKey:{rp:{name:"ELK Acquisitions"},user:{id:rnd(16),name:login,displayName:"ELK app ("+login+")"},challenge:rnd(32),
       pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
       authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"preferred",userVerification:"required"},timeout:60000,extensions:{prf:{eval:{first:IN}}}}});
     const id=toB(c.rawId),r=(c.getClientExtensionResults()||{}).prf||{};
@@ -1526,10 +1526,10 @@ const SITE_VIEWS = [["../", "Website"], ["../app/", "iPhone app"], ["../#login",
 let siteView = LS.get("site", "../");
 function site(){
   mark("site");
-  $("#main").innerHTML = `<div class="site"><div class="head" style="margin-bottom:0"><div><div class="eyebrow">elk holdings · live</div><h1>Website</h1></div><div class="grow"></div>
+  $("#main").innerHTML = `<div class="site"><div class="head" style="margin-bottom:0"><div><div class="eyebrow">elk acquisitions · live</div><h1>Website</h1></div><div class="grow"></div>
     <div class="seg" role="group" aria-label="Which view">${SITE_VIEWS.map(([u, l]) => `<button data-u="${u}" aria-pressed="${u === siteView}">${l}</button>`).join("")}</div>
     <a class="btn line sm" id="sitenew" href="${siteView}" target="_blank" rel="noopener">New tab ↗</a></div>
-    <div class="frame-wrap"><iframe id="sitef" src="${siteView}" title="ELK Holdings website"></iframe></div></div>`;
+    <div class="frame-wrap"><iframe id="sitef" src="${siteView}" title="ELK Acquisitions website"></iframe></div></div>`;
   document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { siteView = b.dataset.u; LS.set("site", siteView); site(); });
 }
 

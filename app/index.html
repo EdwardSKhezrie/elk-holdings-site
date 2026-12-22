@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>ELK Holdings</title>
+<title>ELK Acquisitions</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#000000">
@@ -210,7 +210,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(!
   push(d.go,JSON.parse(d.p||"{}"));});
 
 function bar(title,showBack,right){
-  $("#barL").innerHTML=showBack?'<button class="back" data-go="back"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" stroke="currentColor" fill="none" stroke-width="2.2"/></svg>Back</button>':'<div class="brand"><b>ELK</b><span>HOLDINGS</span></div>';
+  $("#barL").innerHTML=showBack?'<button class="back" data-go="back"><svg viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" stroke="currentColor" fill="none" stroke-width="2.2"/></svg>Back</button>':'<div class="brand"><b>ELK</b><span>ACQUISITIONS</span></div>';
   $("#barT").textContent=title||"";$("#barR").innerHTML=right||"";
 }
 function render(reset){
@@ -226,7 +226,7 @@ function render(reset){
 const VIEWS={};
 VIEWS.home=()=>({title:"",html:`
   <section class="cover">
-    <img src="../crest.jpg" alt="ELK Holdings crest">
+    <img src="../crest.jpg" alt="ELK Acquisitions crest">
     <span class="kicker">Family Office</span>
     <h1>Conviction where others <em>hesitate.</em></h1>
     <p class="lede">We invest our own capital alongside our partners, across seven areas, and we look for one thing in each: a price that has fallen behind the value.</p>
@@ -234,7 +234,7 @@ VIEWS.home=()=>({title:"",html:`
   <div class="rule"></div>
   <h3 class="sec">About us</h3>
   <p class="statement">A partnership, not a fund.</p>
-  <p class="para">ELK Holdings is a <strong>family office</strong>. Every category we invest in is a core business, not a side bet. Our partners know the deal, see the progress, and hear from us regularly. We put our own money in next to theirs, and we only make money when they do.</p>
+  <p class="para">ELK Acquisitions is a <strong>family office</strong>. Every category we invest in is a core business, not a side bet. Our partners know the deal, see the progress, and hear from us regularly. We put our own money in next to theirs, and we only make money when they do.</p>
   <div class="facts">
     <div><span>Type</span><b>Family office</b></div>
     <div><span>Capital</span><b>Our own, beside partners</b></div>
@@ -250,13 +250,13 @@ VIEWS.home=()=>({title:"",html:`
     <p>At 22, Eddie is a driven investor who wants to make deals, build real relationships, and outwork everyone in the room. Deal-making is in his blood, and he learned early how deals get made and how partners should be treated.</p>
     <p>He built his experience across lending, underwriting and management at Safra National Bank, Kushner and 601W Companies, and today oversees real estate investments at Global Group Acquisitions.</p>
     <p style="color:var(--ink)">His approach is simple: be honest, keep partners updated, create real value, and make sure everyone at the table does well.</p></div>
-  <div class="foot"><b>ELK HOLDINGS</b><span class="note">New Jersey · Investing nationwide</span></div>`});
+  <div class="foot"><b>ELK ACQUISITIONS</b><span class="note">New Jersey · Investing nationwide</span></div>`});
 
 VIEWS.invest=()=>({title:"Investments",html:`
   <div><span class="kicker">What we invest in</span><h2 class="large">Investments</h2></div>
   <p class="lede">Seven areas, no single one first. Tap any of them to see every type of investment it covers and what we look for.</p>
   <div class="group">${CATS.map((c,i)=>`<button class="row" data-go="cat" data-p='${JSON.stringify({id:c.id})}'><span class="ic">${ROMAN[i]}</span><span class="tx"><b>${esc(c.name)}</b><small>${c.groups.reduce((a,g)=>a+g.items.length,0)} types · ${esc(c.sub)}</small></span>${chev}</button>`).join("")}</div>
-  <p class="note">Tickers are examples of public companies in each area that can be bought on Robinhood. They are not recommendations or ELK holdings.</p>`});
+  <p class="note">Tickers are examples of public companies in each area that can be bought on Robinhood. They are not recommendations or ELK acquisitions.</p>`});
 
 VIEWS.cat=p=>{const c=CATS.find(x=>x.id===p.id);if(!c)return VIEWS.invest();
   return{title:c.name,html:`
@@ -272,8 +272,8 @@ VIEWS.firm=()=>({title:"The Firm",html:`
   <h3 class="sec">Our process</h3>
   <div class="prin">${[["Source","Brokers, bankers, lenders and owners nationwide."],["Underwrite","Tested against the downside before any offer."],["Acquire","We strike fast and don't back out."],["Execute","A written plan, managed hands-on."],["Realize","Sale, refinance or hold, timed for partners."]].map(([a,b],i)=>`<div><i>${ROMAN[i]}</i><b>${a}</b><small>${b}</small></div>`).join("")}</div>
   <h3 class="sec">Contact</h3>
-  <div class="group"><a class="row" href="mailto:eddie@elk.com?subject=Deal%20for%20ELK%20Holdings" style="color:inherit;text-decoration:none"><span class="tx"><b>Bring us a deal</b><small>Send the OM, rent roll or financials</small></span><span class="rt"><b style="color:var(--gold-hi)">→</b></span></a><a class="row" href="mailto:eddie@elk.com?subject=Investing%20with%20ELK%20Holdings" style="color:inherit;text-decoration:none"><span class="tx"><b>Want to invest with us</b><small>We will set up a time to talk</small></span><span class="rt"><b style="color:var(--gold-hi)">→</b></span></a></div><div class="group"><a class="row" href="mailto:eddie@elk.com" style="color:inherit;text-decoration:none"><span class="tx"><b>Eddie Khezrie</b><small>Founder &amp; CEO</small></span><span class="rt"><b style="color:var(--gold-hi)">eddie@elk.com</b></span></a><div class="row"><span class="tx"><b>Based in New Jersey</b><small>Investing nationwide</small></span></div></div>
-  <p class="note">© 2026 ELK Holdings. Projections are estimates, not a promise of returns. Nothing here is an offer to sell securities.</p>`});
+  <div class="group"><a class="row" href="mailto:eddie@elk.com?subject=Deal%20for%20ELK%20Acquisitions" style="color:inherit;text-decoration:none"><span class="tx"><b>Bring us a deal</b><small>Send the OM, rent roll or financials</small></span><span class="rt"><b style="color:var(--gold-hi)">→</b></span></a><a class="row" href="mailto:eddie@elk.com?subject=Investing%20with%20ELK%20Acquisitions" style="color:inherit;text-decoration:none"><span class="tx"><b>Want to invest with us</b><small>We will set up a time to talk</small></span><span class="rt"><b style="color:var(--gold-hi)">→</b></span></a></div><div class="group"><a class="row" href="mailto:eddie@elk.com" style="color:inherit;text-decoration:none"><span class="tx"><b>Eddie Khezrie</b><small>Founder &amp; CEO</small></span><span class="rt"><b style="color:var(--gold-hi)">eddie@elk.com</b></span></a><div class="row"><span class="tx"><b>Based in New Jersey</b><small>Investing nationwide</small></span></div></div>
+  <p class="note">© 2026 ELK Acquisitions. Projections are estimates, not a promise of returns. Nothing here is an offer to sell securities.</p>`});
 
 /* ---------- portfolio data ---------- */
 /* Face ID / Touch ID sign-in. After one sign-in with the code, a passkey on this device locks a copy of the code (AES-GCM, key from the passkey's PRF). Face ID opens it again. Nothing is sent anywhere. */
@@ -297,7 +297,7 @@ return{
   declined(l){try{return(sessionStorage.getItem(K+"-no")||"").split(",").includes(l)}catch(e){return false}},
   decline(l){try{const s=(sessionStorage.getItem(K+"-no")||"").split(",").filter(Boolean);if(!s.includes(l))s.push(l);sessionStorage.setItem(K+"-no",s.join(","))}catch(e){}},
   async enroll(login,code){
-    const c=await navigator.credentials.create({publicKey:{rp:{name:"ELK Holdings"},user:{id:rnd(16),name:login,displayName:"ELK Holdings ("+login+")"},challenge:rnd(32),
+    const c=await navigator.credentials.create({publicKey:{rp:{name:"ELK Acquisitions"},user:{id:rnd(16),name:login,displayName:"ELK Acquisitions ("+login+")"},challenge:rnd(32),
       pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
       authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"preferred",userVerification:"required"},timeout:60000,extensions:{prf:{eval:{first:IN}}}}});
     const id=toB(c.rawId),r=(c.getClientExtensionResults()||{}).prf||{};
@@ -422,7 +422,7 @@ VIEWS.portfolio=()=>{
       <button class="btn" type="submit" id="lb">Sign in</button>
       <button class="btn ghost" type="button" id="fidBtn" hidden>Sign in with Face ID</button>
       <button type="button" id="fidOff" hidden style="background:none;border:0;color:var(--muted);font-size:.85rem;text-decoration:underline;padding:6px">Turn off Face ID on this device</button>
-      <p class="note" style="text-align:center">For partners of ELK Holdings investments only. Your data is encrypted and only opens with your code.</p>
+      <p class="note" style="text-align:center">For partners of ELK Acquisitions investments only. Your data is encrypted and only opens with your code.</p>
     </form>`,after(){$("#lf").addEventListener("submit",login);fidButton($("#fidBtn"),$("#fidOff"),$("#le"),appSignIn)}};
   const B=buildBook(),T=B.T,g=T.value-T.cost;
   const stockV=B.stocks.reduce((a,s)=>a+s.value,0);

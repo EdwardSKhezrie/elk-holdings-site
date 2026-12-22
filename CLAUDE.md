@@ -1,4 +1,4 @@
-# ELK Holdings website (public files only)
+# ELK Acquisitions website (public files only)
 
 This repo only holds the built website that GitHub Pages serves: https://edwardskhezrie.github.io/elk-holdings-site/
 Notes, rules and the build tool are in Eddie's PRIVATE repo EdwardSKhezrie/elk-deal-room, folder `site-tools/` (read `site-tools/ELK_WEBSITE_NOTES.md` before changing anything here).

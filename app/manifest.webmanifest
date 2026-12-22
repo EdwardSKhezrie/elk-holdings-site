@@ -1,7 +1,7 @@
 {
- "name": "ELK Holdings",
+ "name": "ELK Acquisitions",
  "short_name": "ELK",
- "description": "ELK Holdings family office and partner portal",
+ "description": "ELK Acquisitions family office and partner portal",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

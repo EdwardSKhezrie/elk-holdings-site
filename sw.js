@@ -1,5 +1,5 @@
-// ELK Holdings app: opens instantly from this device, then checks for updates. Partner data and prices always come from the network.
-const CACHE="elk-v31";
+// ELK Acquisitions app: opens instantly from this device, then checks for updates. Partner data and prices always come from the network.
+const CACHE="elk-v32";
 const SHELL=["./","index.html","crest.jpg","crest-icon.jpg","crest-head.jpg","founder.jpg","icon-192.png","icon-512.png","portal/","portal/index.html","app/","app/index.html","partners/","partners/index.html",
 "fonts/cinzel-latin-400-normal.woff2","fonts/cinzel-latin-500-normal.woff2","fonts/cinzel-latin-600-normal.woff2","fonts/cormorant-garamond-latin-400-normal.woff2","fonts/cormorant-garamond-latin-400-italic.woff2","fonts/cormorant-garamond-latin-500-normal.woff2","fonts/cormorant-garamond-latin-600-normal.woff2","fonts/figtree-latin-400-normal.woff2","fonts/figtree-latin-500-normal.woff2","fonts/figtree-latin-600-normal.woff2","fonts/figtree-latin-700-normal.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

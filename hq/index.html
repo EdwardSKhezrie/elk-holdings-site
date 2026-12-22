@@ -978,34 +978,31 @@ function obHome(){
 const BF_ST = Object.assign({ q: "", g: "all" }, LS.get("bfst", {}));
 function bizFindsList(){
   mark("bfinds");
-  let h = `<div class="head"><div><div class="eyebrow">Health care and other businesses for sale</div><h1>Health Care Finds</h1><div class="sub">Ranked by cash yield on price, distress and low occupancy. Seller numbers until we check them.</div></div><div class="grow"></div><input class="search" id="bq" placeholder="Search name, kind, place, broker" value="${esc(BF_ST.q)}" aria-label="Search business finds"></div>`;
+  let h = `<div class="head"><div><div class="eyebrow">Health care businesses for sale</div><h1>Health Care Finds</h1><div class="sub">New York first. Ranked by cash yield on price, distress and low occupancy. Seller numbers until we check them.</div></div><div class="grow"></div><input class="search" id="bq" placeholder="Search name, kind, place, broker" value="${esc(BF_ST.q)}" aria-label="Search business finds"></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const all = S.bfinds || [];
-  h += `<div class="chips">${BGRP.map(([k, l]) => `<button class="chip" data-g="${k}" aria-pressed="${BF_ST.g === k}">${l} <span class="dim">${k === "all" ? all.length : all.filter(d => bGroup(d) === k).length}</span></button>`).join("")}</div>`;
+  if (!BF_ST.m) BF_ST.m = "all";
+  const BMKT = [["all","All places"],["NYC","New York"],["NJ","New Jersey"],["PA","Pennsylvania"],["Miami","Florida"],["National","Other"]];
+  h += `<div class="chips">${BMKT.map(([k, l]) => `<button class="chip" data-bm="${k}" aria-pressed="${BF_ST.m === k}">${l} <span class="dim">${k === "all" ? all.length : all.filter(d => d.mkt === k).length}</span></button>`).join("")}</div>`;
+  h += `<div class="chips" style="margin-top:-6px">${BGRP.map(([k, l]) => `<button class="chip" data-g="${k}" aria-pressed="${BF_ST.g === k}">${k === "all" ? "All types" : l} <span class="dim">${k === "all" ? all.length : all.filter(d => bGroup(d) === k).length}</span></button>`).join("")}</div>`;
   const q = BF_ST.q.toLowerCase();
-  const list = all.filter(d => (BF_ST.g === "all" || bGroup(d) === BF_ST.g) && (!q || [d.name, d.kind, d.loc, d.headline, (d.contacts || []).map(c => c.org + " " + c.person).join(" ")].join(" ").toLowerCase().includes(q))).sort((a, b) => b.bscore - a.bscore);
+  const list = all.filter(d => (BF_ST.g === "all" || bGroup(d) === BF_ST.g) && (BF_ST.m === "all" || d.mkt === BF_ST.m) && (!q || [d.name, d.kind, d.loc, d.headline, (d.contacts || []).map(c => c.org + " " + c.person).join(" ")].join(" ").toLowerCase().includes(q))).sort((a, b) => b.bscore - a.bscore);
   if (!all.length && S.loading) h += '<p class="muted">Loading…</p>';
-  else if (!list.length) h += `<div class="empty"><h2>Nothing here yet</h2><p>New business finds are added on every scheduled run.</p></div>`;
+  else if (!list.length) h += `<div class="empty"><h2>Nothing here yet</h2><p>New health care finds come in at 9 AM, 1 PM and 6 PM, New York first.</p></div>`;
   else {
-    const TH = S.thr || {}, bt = d => TH["biz-" + d.id] && TH["biz-" + d.id].wait;
-    const turn = list.filter(bt).sort((a, b) => Date.parse(TH["biz-" + b.id].at) - Date.parse(TH["biz-" + a.id].at));
-    if (turn.length) h += `<div class="eyebrow yt" style="margin:18px 0 10px">Your turn — they wrote back · ${turn.length}</div><div class="finds">${turn.map(d => bcard(d).replace(/(<div class="bd">)/, "$1" + turnBlock(TH["biz-" + d.id]))).join("")}</div>`;
-    const TODAY = NYDAY(Date.now()), today = list.filter(d => !bt(d) && addedDay(d) === TODAY);
-    if (BF_ST.dtoday === undefined) BF_ST.dtoday = true;
-    const bfold = (key, label, arr) => { const open = BF_ST[key]; return `<button class="folder" data-bk="${key}" aria-expanded="${!!open}"><span class="fi">${open ? "▾" : "▸"}</span> ${label} <span class="dim">${arr.length}</span></button>` + (open ? (arr.length ? `<div class="finds">${arr.map(bcard).join("")}</div>` : `<p class="muted" style="margin:6px 0 14px">No new health care finds yet today. Searches run at 9 AM, 1 PM and 6 PM.</p>`) : ""); };
-    h += `<div style="margin-top:18px">` + bfold("dtoday", `Found today · ${esc(new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric" }))}`, today) + `</div>`;
-    const byDay = {}; list.forEach(d => { const k = addedDay(d); if (k && k !== TODAY && Date.parse(k + "T12:00:00") >= Date.now() - 14 * 864e5) (byDay[k] = byDay[k] || []).push(d); });
-    const days = Object.keys(byDay).sort().reverse();
-    if (days.length) h += `<div class="eyebrow" style="margin:22px 0 8px">Found by day · last 2 weeks</div>` + days.map(k => bfold("d" + k, dayLabel(k), byDay[k])).join("");
-    h += `<div class="eyebrow" style="margin:22px 0 10px">All finds</div>`;
-    h += `<div class="finds">${list.filter(d => !bt(d)).map(bcard).join("")}</div>`;
+    const SENT = S.sent || {}, TH = S.thr || {}, k = d => "biz-" + d.id;
+    const secs = sortIntoFolders(list, { turn: d => !!(TH[k(d)] && TH[k(d)].wait), turnAt: d => Date.parse((TH[k(d)] || {}).at || 0), auc: null, st: d => SENT[k(d)] });
+    const c = d => { let x = bcard(d); if (TH[k(d)] && TH[k(d)].wait) x = x.replace(/(<div class="bd">)/, "$1" + turnBlock(TH[k(d)])); if (isTodayFind(d)) x = x.replace('<div class="tags">', '<div class="tags"><span class="tag" style="border-color:#7FB07A;color:#A9D8A4">New today</span>'); return x; };
+    h += foldersHtml(secs, BF_ST, "data-bk", c, q);
   }
-  h += `<p class="dim" style="font-size:13px;margin-top:22px">Searched on every scheduled run: CHHAs, LHCSAs, drug rehabs, nursing homes, assisted living and other health care businesses. Open one and tap Underwrite to send it to the business memo.</p>`;
+  h += `<p class="dim" style="font-size:13px;margin-top:22px">Searched at 9 AM, 1 PM and 6 PM, New York first: CHHAs, LHCSAs and home care, drug rehabs and behavioral health, nursing homes and assisted living. Open one and tap Underwrite to send it to the business memo.</p>`;
   $("#main").innerHTML = h;
   document.querySelectorAll(".chip[data-g]").forEach(b => b.onclick = () => { BF_ST.g = b.dataset.g; LS.set("bfst", BF_ST); bizFindsList(); });
-  document.querySelectorAll(".folder[data-bk]").forEach(fb => fb.onclick = () => { const k = fb.dataset.bk; BF_ST[k] = !BF_ST[k]; LS.set("bfst", BF_ST); bizFindsList(); });
+  document.querySelectorAll(".chip[data-bm]").forEach(b => b.onclick = () => { BF_ST.m = b.dataset.bm; LS.set("bfst", BF_ST); bizFindsList(); });
+  document.querySelectorAll(".folder[data-bk]").forEach(fb => fb.onclick = () => { const kk = fb.dataset.bk; BF_ST[kk] = fb.getAttribute("aria-expanded") !== "true"; LS.set("bfst", BF_ST); bizFindsList(); });
   const bq = $("#bq"); bq.oninput = () => { BF_ST.q = bq.value; LS.set("bfst", BF_ST); clearTimeout(window._bq); window._bq = setTimeout(() => { bizFindsList(); const i = $("#bq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 220); };
 }
+
 function bizFindPage(id){
   mark("bfinds");
   const d = (S.bfinds || []).find(x => x.id === id);
@@ -1083,52 +1080,58 @@ function bizFindPage(id){
 }
 
 /* ---------- deal finds ---------- */
+
+/* Finds layout (Eddie, Dec 21, 2026): every deal sits in exactly one folder. */
+function sortIntoFolders(list, o){
+  const used = new Set(), take = f => list.filter(d => !used.has(d.id) && f(d)).map(d => (used.add(d.id), d));
+  const wk = Date.now() - 7 * 864e5;
+  const out = [];
+  out.push(["turn", "Your turn — they wrote back", take(o.turn).sort((a, b) => o.turnAt(b) - o.turnAt(a)), true, "red"]);
+  if (o.auc) out.push(["auc", "Auctions and bid deadlines", take(o.auc).sort((a, b) => aucDays(a) - aucDays(b)), true]);
+  out.push(["new", "New — last 7 days", take(d => !o.st(d) && d.added && Date.parse(addedDay(d) + "T23:59:59") >= wk), true]);
+  out.push(["wait", "Emailed — waiting for a reply", take(d => o.st(d) && o.st(d) !== "replied"), false]);
+  out.push(["rep", "Replied", take(d => o.st(d) === "replied"), false]);
+  out.push(["old", "Older — not emailed yet", take(() => true), false]);
+  return out;
+}
+function foldersHtml(secs, ST, attr, cardFn, q){
+  const sum = secs.filter(x => x[2].length).map(x => `<b>${x[2].length}</b> ${x[1].split(" — ")[0].toLowerCase()}`).join(" · ");
+  let h = sum ? `<p class="muted" style="margin:14px 0 6px;font-size:13px">${sum}</p>` : "";
+  secs.forEach(([k, label, arr, def, cls]) => {
+    if (!arr.length) return;
+    const key = "f_" + k, open = q ? true : (ST[key] === undefined ? def : ST[key]);
+    h += `<button class="folder" ${attr}="${key}" aria-expanded="${open}"><span class="fi">${open ? "▾" : "▸"}</span> <span class="${cls === "red" ? "yt" : ""}">${esc(label)}</span> <span class="dim">${arr.length}</span></button>` + (open ? `<div class="finds" style="margin-bottom:16px">${arr.map(cardFn).join("")}</div>` : "");
+  });
+  return h;
+}
+const isTodayFind = d => addedDay(d) === NYDAY(Date.now());
 const F_ST = Object.assign({ q: "", mkt: "all" }, LS.get("fst", {}));
 function findsList(){
   mark("finds");
   let h = `<div class="head"><div><div class="eyebrow">Off-market and distressed office</div><h1>Deal Finds</h1><div class="sub">Ranked by fit to the ELK box: ~60% occupied, long leases, a way in, strong market.</div></div><div class="grow"></div><input class="search" id="fq" placeholder="Search name, owner, broker, servicer" value="${esc(F_ST.q)}" aria-label="Search finds"></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
-  h += `<div class="chips">${[["all","All"],["NJ","New Jersey"],["NYC","New York"],["Miami","Miami"],["National","Nationwide"]].map(([k, l]) => `<button class="chip" data-m="${k}" aria-pressed="${F_ST.mkt === k}">${l} <span class="dim">${k === "all" ? S.finds.length : S.finds.filter(d => d.mkt === k).length}</span></button>`).join("")}</div>`;
+  h += `<div class="chips">${[["all","All"],["NYC","New York"],["NJ","New Jersey"],["Miami","Florida"],["National","Other markets"]].map(([k, l]) => `<button class="chip" data-m="${k}" aria-pressed="${F_ST.mkt === k}">${l} <span class="dim">${k === "all" ? S.finds.length : S.finds.filter(d => d.mkt === k).length}</span></button>`).join("")}</div>`;
   if (S.findsErr) h += `<div class="notice">${esc(S.findsErr)}</div>`;
   const q = F_ST.q.toLowerCase();
   const list = S.finds.filter(d => (F_ST.mkt === "all" || d.mkt === F_ST.mkt) && (!q || [d.name, d.addr, d.sub, d.owner, d.summary, d.tenants, d.contacts.map(c => c.org + " " + c.person).join(" "), d.debt.map(r => r.join(" ")).join(" ")].join(" ").toLowerCase().includes(q))).sort((a, b) => b.score - a.score);
   if (!S.finds.length && S.loading) h += '<p class="muted">Loading finds…</p>';
-  else if (!list.length) h += `<div class="empty"><h2>Nothing matches</h2><p>Try another market or search.</p></div>`;
-  // New finds from the last 7 days stay open on top. Finds already emailed go in the "Emailed" folder; older ones not yet emailed go in "Older deals".
-  const wk = Date.now() - 7 * 864e5, SENT = S.sent || {};
-  const isNew = d => d.added && Date.parse(d.added) >= wk, wasSent = d => !!SENT[d.id];
-  const TH = S.thr || {}, myTurn = d => !!(TH[d.id] && TH[d.id].wait);
-  const turn = list.filter(myTurn).sort((a, b) => Date.parse(TH[b.id].at) - Date.parse(TH[a.id].at));
-  const TODAY = NYDAY(Date.now()), isToday = d => addedDay(d) === TODAY;
-  const today = list.filter(d => isToday(d) && !myTurn(d));
-  const cur = list.filter(d => !wasSent(d) && isNew(d) && !myTurn(d) && !isToday(d)), sent = list.filter(d => wasSent(d) && !myTurn(d)), old = list.filter(d => !wasSent(d) && !isNew(d) && !myTurn(d));
-  const SL = { outlook: "Opened in Outlook", scheduled: "Scheduled", sent: "Sent", replied: "Replied" };
-  const auc = list.filter(d => aucInfo(d)).sort((a, b) => aucDays(a) - aucDays(b));
-  if (turn.length) h += `<div class="eyebrow yt" style="margin:18px 0 10px">Your turn — they wrote back · ${turn.length}</div><div class="finds">${turn.map(d => card(d).replace('<div class="hl">', turnBlock(TH[d.id]) + '<div class="hl">').replace('<div class="tags">', '<div class="tags"><span class="tag red">Needs your answer</span>')).join("")}</div>`;
-  if (auc.length) h += `<div class="eyebrow" style="margin:18px 0 10px">Auctions coming due · ${auc.length}</div><div class="finds">${auc.map(card).join("")}</div>`;
-  if (F_ST.dtoday === undefined) F_ST.dtoday = true;
-  const dfold = (key, label, arr) => { const open = F_ST[key] || !!q; return `<button class="folder" data-k="${key}" aria-expanded="${open}"><span class="fi">${open ? "▾" : "▸"}</span> ${label} <span class="dim">${arr.length}</span></button>` + (open ? (arr.length ? `<div class="finds">${arr.map(d => SENT[d.id] ? card(d).replace('<div class="tags">', `<div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc({ outlook: "Opened in Outlook", scheduled: "Scheduled", sent: "Sent", replied: "Replied" }[SENT[d.id]] || "Emailed")}</span>`) : card(d)).join("")}</div>` : `<p class="muted" style="margin:6px 0 14px">No new finds yet today. Searches run at 7 AM, 11 AM, 3 PM and 7 PM.</p>`) : ""); };
-  h += `<div style="margin-top:18px">` + dfold("dtoday", `Found today · ${esc(new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric" }))}`, today) + `</div>`;
-  h += `<div class="eyebrow" style="margin:18px 0 10px">New this week · last 7 days · ${cur.length}</div>`;
-  h += cur.length ? `<div class="finds">${cur.map(card).join("")}</div>` : `<p class="muted">No other new finds in the last 7 days that haven't been emailed.</p>`;
-  const byDay = {}; list.forEach(d => { const k = addedDay(d); if (k && k !== TODAY && Date.parse(k + "T12:00:00") >= Date.now() - 14 * 864e5) (byDay[k] = byDay[k] || []).push(d); });
-  const days = Object.keys(byDay).sort().reverse();
-  if (days.length) h += `<div class="eyebrow" style="margin:22px 0 8px">Found by day · last 2 weeks</div>` + days.map(k => dfold("d" + k, dayLabel(k), byDay[k])).join("");
-  const fold = (key, label, arr, sub) => {
-    if (!arr.length) return "";
-    const open = F_ST[key] || !!q;
-    return `<button class="folder" data-k="${key}" aria-expanded="${open}"><span class="fi">${open ? "▾" : "▸"}</span> ${label} <span class="dim">${arr.length}</span></button>` +
-      (open ? `<div class="finds">${arr.map(d => sub ? card(d).replace('<div class="tags">', `<div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc(SL[SENT[d.id]] || "Emailed")}</span>`) : card(d)).join("")}</div>` : "");
-  };
-  const rep = sent.filter(d => SENT[d.id] === "replied"), waiting = sent.filter(d => SENT[d.id] !== "replied");
-  if (F_ST.rp === undefined) F_ST.rp = true;
-  h += fold("rp", "Replied — you answered", rep, true);
-  h += fold("em", "Emailed — waiting for a reply", waiting, true);
-  h += fold("old", "Older deals", old, false);
-  h += `<p class="dim" style="font-size:13px;margin-top:22px">New finds are added at 7 AM, 11 AM, 3 PM and 7 PM, nationwide. Open a find and tap Send from Outlook; replies are tracked on the find.</p>`;
+  else if (!list.length) h += `<div class="empty"><h2>Nothing here yet</h2><p>Try another market or search. New finds come in at 7 AM, 11 AM, 3 PM and 7 PM.</p></div>`;
+  else {
+    const SENT = S.sent || {}, TH = S.thr || {}, SL = { outlook: "Opened in Outlook", scheduled: "Scheduled", sent: "Emailed", replied: "Replied" };
+    const secs = sortIntoFolders(list, { turn: d => !!(TH[d.id] && TH[d.id].wait), turnAt: d => Date.parse((TH[d.id] || {}).at || 0), auc: d => !!aucInfo(d), st: d => SENT[d.id] });
+    const c = d => {
+      let x = card(d);
+      if (TH[d.id] && TH[d.id].wait) x = x.replace('<div class="hl">', turnBlock(TH[d.id]) + '<div class="hl">').replace('<div class="tags">', '<div class="tags"><span class="tag red">Needs your answer</span>');
+      else if (SENT[d.id]) x = x.replace('<div class="tags">', `<div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc(SL[SENT[d.id]] || "Emailed")}</span>`);
+      if (isTodayFind(d)) x = x.replace('<div class="tags">', '<div class="tags"><span class="tag" style="border-color:#7FB07A;color:#A9D8A4">New today</span>');
+      return x;
+    };
+    h += foldersHtml(secs, F_ST, "data-k", c, q);
+  }
+  h += `<p class="dim" style="font-size:13px;margin-top:22px">New finds come in at 7 AM, 11 AM, 3 PM and 7 PM — New York first. Each deal sits in one folder; it moves to Emailed when you send from Outlook and to Your turn when they write back.</p>`;
   $("#main").innerHTML = h;
   document.querySelectorAll(".chip").forEach(b => b.onclick = () => { F_ST.mkt = b.dataset.m; LS.set("fst", F_ST); findsList(); });
-  document.querySelectorAll(".folder[data-k]").forEach(fb => fb.onclick = () => { const k = fb.dataset.k; F_ST[k] = !F_ST[k]; LS.set("fst", F_ST); findsList(); });
+  document.querySelectorAll(".folder[data-k]").forEach(fb => fb.onclick = () => { const k = fb.dataset.k; F_ST[k] = fb.getAttribute("aria-expanded") !== "true"; LS.set("fst", F_ST); findsList(); });
   const fq = $("#fq"); fq.oninput = () => { F_ST.q = fq.value; LS.set("fst", F_ST); clearTimeout(window._fq); window._fq = setTimeout(() => { findsList(); const i = $("#fq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 220); };
 }
 function photo(d, cls){

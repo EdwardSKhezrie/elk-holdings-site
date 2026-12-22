@@ -1623,7 +1623,7 @@ async function updates(){
 
 
 /* ---------- Company books (Eddie only; data lives in the private repo: eddie-private/company/) ---------- */
-const BK = { sha: null, y: String(new Date().getFullYear()), f: "all" };
+const BK = { sha: null, y: String(Math.max(2027, new Date().getFullYear())), f: "all" };
 const BKP = "eddie-private/company/books.json";
 const BK_CATS = { income: ["Acquisition fees","Asset management fees","Deal profits / distributions","Interest","Consulting","Other income"],
   expense: ["Legal","Accounting and tax","Formation and state fees","Insurance","Software and website","Marketing","Travel","Meals","Office and supplies","Phone and internet","Contractors","Dead deal costs","Bank fees","Other"] };
@@ -1645,7 +1645,7 @@ async function booksPage(){
 }
 function bkDraw(){
   const C = S.co, L = (C.lines || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  const years = [...new Set(L.map(l => (l.date || "").slice(0, 4)).filter(Boolean).concat([BK.y]))].sort().reverse();
+  const years = [...new Set(L.map(l => (l.date || "").slice(0, 4)).filter(Boolean).concat([BK.y, "2027", String(new Date().getFullYear())]))].sort().reverse();
   const Y = L.filter(l => (l.date || "").startsWith(BK.y)), inc = Y.filter(l => l.type === "income").reduce((s, l) => s + +l.amount, 0), exp = Y.filter(l => l.type === "expense").reduce((s, l) => s + +l.amount, 0);
   const today = new Date().toISOString().slice(0, 10);
   let h = `<div class="head"><div><div class="eyebrow">Eddie</div><h1>ELK P&amp;L</h1><div class="muted" style="margin-top:-4px">${esc(C.name || "")}</div><div class="sub">Every dollar in and out of the company. Add a line, attach the receipt, or upload a bank or card statement and Claude types in the lines. Download the year for your accountant at tax time.</div></div></div>`;
@@ -1667,7 +1667,7 @@ function bkDraw(){
   const cats = {}; Y.forEach(l => { const k = l.type + "|" + l.cat; cats[k] = (cats[k] || 0) + +l.amount; });
   const ck = Object.keys(cats).sort((a, b) => a.localeCompare(b));
   if (ck.length) h += `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">By category · ${BK.y}</h3><table class="kv">${ck.map(k => { const [t, c] = k.split("|"); return `<tr><td>${esc(c)} <span class="dim">${t === "income" ? "in" : "out"}</span></td><td style="text-align:right">${usd(cats[k])}</td></tr>`; }).join("")}</table></div>`;
-  h += `<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Every line · ${BK.y}</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="chips" style="margin:0">${[["all","All"],["income","In"],["expense","Out"]].map(([k, l]) => `<button class="chip" data-bf="${k}" aria-pressed="${BK.f === k}">${l}</button>`).join("")}</div><button class="btn line sm" id="bkCsv">Download for accountant</button></div></div>`;
+  h += `<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Every line · ${BK.y}</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="chips" style="margin:0">${[["all","All"],["income","In"],["expense","Out"]].map(([k, l]) => `<button class="chip" data-bf="${k}" aria-pressed="${BK.f === k}">${l}</button>`).join("")}</div><button class="btn line sm" id="bkXl">Excel</button><button class="btn line sm" id="bkCsv">Download for accountant</button></div></div>`;
   const R = Y.filter(l => BK.f === "all" || l.type === BK.f);
   h += R.length ? `<div style="overflow-x:auto;margin-top:10px"><table class="kv">${R.map(l => `<tr><td style="white-space:nowrap">${esc(fmtDay(l.date))}</td><td>${esc(l.desc || "")}<div class="dim" style="font-size:12.5px">${esc(l.cat || "")}${l.src ? " · " + esc(l.src) : ""}${l.file ? ` · <a href="#" data-rc="${esc(l.file)}">receipt</a>` : ""}</div></td><td style="text-align:right;white-space:nowrap;${l.type === "income" ? "" : "opacity:.85"}">${l.type === "income" ? "+" : "−"}${usd(l.amount)}</td><td><button class="bX" data-bd="${esc(l.id)}" aria-label="Delete line" style="background:transparent;border:1px solid var(--line,#2a2620);color:inherit;border-radius:50%;width:26px;height:26px;cursor:pointer;padding:0">✕</button></td></tr>`).join("")}</table></div>` : `<p class="muted">No lines for ${BK.y} yet.</p>`;
   h += `</div>`;
@@ -1694,6 +1694,10 @@ function bkDraw(){
     try{ await bkSave("Books: delete line"); bkDraw(); }catch(err){ toast("Didn't save. " + err.message, 5000); } });
   document.querySelectorAll("[data-rc]").forEach(a => a.onclick = async ev => { ev.preventDefault(); const w = window.open("", "_blank");
     try{ const r = await gh(cfg.room, P(a.dataset.rc), raw); const bl = await r.blob(); const pdf = /\.pdf$/i.test(a.dataset.rc); const u = URL.createObjectURL(pdf ? new Blob([bl], { type: "application/pdf" }) : bl); if (w) w.location = u; else location.href = u; }catch(err){ if (w) w.close(); toast("Couldn't open it. " + err.message); } });
+  $("#bkXl").onclick = async e => { const bt = e.currentTarget, nm = "ELK P&L " + BK.y + ".xlsx"; bt.disabled = true; bt.textContent = "Downloading…";
+    try{ const r = await gh(cfg.room, P("eddie-private/company/" + nm), raw); const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = nm; a.click(); }
+    catch(err){ toast(err.status === 404 ? "No Excel for " + BK.y + " yet. Claude makes it on the next run." : "Couldn't download it. " + err.message, 4500); }
+    bt.disabled = false; bt.textContent = "Excel"; };
   $("#bkCsv").onclick = () => { const q = s => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
     const rows = [["Date","In/Out","Category","Description","Amount","Source","Receipt"]].concat(Y.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => [l.date, l.type === "income" ? "In" : "Out", l.cat, l.desc, (l.type === "income" ? 1 : -1) * l.amount, l.src || "", l.file ? l.file.split("/").pop() : ""]));
     rows.push([], ["", "", "", "Money in", inc], ["", "", "", "Money out", -exp], ["", "", "", "Net", inc - exp]);

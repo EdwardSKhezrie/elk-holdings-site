@@ -161,6 +161,7 @@ table.kv td:first-child{color:var(--muted);width:38%;padding-right:12px}
 .out .best{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .field{margin-top:12px}
 .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;font-weight:500}
+.bkf label{display:block;font-size:13px;color:var(--muted)}.bkf input,.bkf select{display:block;width:100%;box-sizing:border-box;margin-top:5px;background:#000;border:1px solid var(--line);border-radius:9px;padding:10px 12px;outline:none;color:inherit}.bkf input[type=file]{padding:8px}
 .field input,.field textarea,.field select{width:100%;background:#000;border:1px solid var(--line);border-radius:9px;padding:10px 12px;outline:none}
 .field input:focus,.field textarea:focus{border-color:var(--gold)}
 .field textarea{min-height:170px;resize:vertical;line-height:1.5}
@@ -481,11 +482,11 @@ const IC = {
   eddie: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'
 };
 const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["investors","Investors"],["eddie","Eddie"]];
-const LOCKED = ["re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
+const LOCKED = ["books","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
 const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Health Care"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
 const SITE_TAB = v => v === "home" ? "firm" : ["investments","realestate","fixedincome","privateequity","venture","operating","services","equities"].includes(v) ? "investments" : v === "portfolio" ? "portfolio" : v === "leadership" ? "about" : v === "contact" ? "contact" : (v === "login" || v === "room") ? "investors" : "firm";
-const EDDIE_VIEWS = ["eddie","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
+const EDDIE_VIEWS = ["eddie","books","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
 function buildNav(){
   $("#tabbar").innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${IC[k]}${l}</button>`).join("");
   $("#ahlocked").innerHTML = `<button class="ahlock" data-go="eddie">${IC.eddie}Eddie</button>`;
@@ -496,7 +497,7 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { books: "Company books", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback");
   if (back){ const up = ["finds","room","active","brokers"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
@@ -553,6 +554,7 @@ function route(){
   if (v === "active") return activeList();
   if (v === "brokers") return brokersPage();
   if (v === "stocks") return stocksPage();
+  if (v === "books") return booksPage();
   if (v === "budget") return budget();
   if (v === "charity") return budget("charity");
   if (v === "settings") return settings();
@@ -759,6 +761,7 @@ async function loadRoom(){
   try{ S.bizInbox = (await gh(cfg.room, P("biz-inbox"))).filter(x => x.type === "dir"); }catch(e){ S.bizInbox = []; }
   try{ S.active = JSON.parse(decode((await gh(cfg.room, P("eddie-private/active-deals.json"))).content)).deals || []; }catch(e){ S.active = []; }
   try{ S.mine = JSON.parse(decode((await gh(cfg.room, P("eddie-private/my-portfolio.json"))).content)); }catch(e){ S.mine = null; }
+  try{ S.co = JSON.parse(decode((await gh(cfg.room, P("eddie-private/company/books.json"))).content)); }catch(e){ S.co = S.co || null; }
   // Which finds already had an email go out (outreach/<deal id>.json)
   S.sent = {}; S.thr = {};
   try{
@@ -847,6 +850,7 @@ function home(){
   const BF = S.bfinds || [], BD = (S.biz || {}).deals || [], D = S.index.deals || [];
   const F2 = [["re","Real Estate", `${(() => { const n = turnIds().filter(k => S.finds.some(d => d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Health Care", `${(() => { const n = turnIds("biz-").filter(k => (S.bfinds || []).some(d => "biz-" + d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${BF.length} health care finds · ${BD.length} memo${BD.length === 1 ? "" : "s"} · nursing homes, home care, rehabs`]];
   h += `<div class="hub two">${F2.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  h += `<div class="eyebrow" style="margin:6px 0 10px">Company</div><div class="hub two"><button class="hubc" onclick="go('books')"><span class="hi">${IC.budget}</span><b>${esc((S.co && S.co.name) || "Company books")}</b><small>${S.co ? (S.co.lines || []).length + " lines · income, expenses, receipts" : "Income, expenses and receipts"}</small><i>→</i></button></div>`;
   const PER = [["stocks","My Stock Picks", S.mine ? (S.mine.positions || []).length + " picks · " + new Set((S.mine.positions || []).map(x => x.sector)).size + " categories" : "What the ELK Fund holds"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
   h += `<div class="eyebrow" style="margin:6px 0 10px">Personal</div><div class="hub four">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
   $("#main").innerHTML = h;
@@ -1617,6 +1621,84 @@ async function updates(){
   };
 }
 
+
+/* ---------- Company books (Eddie only; data lives in the private repo: eddie-private/company/) ---------- */
+const BK = { sha: null, y: String(new Date().getFullYear()), f: "all" };
+const BKP = "eddie-private/company/books.json";
+const BK_CATS = { income: ["Acquisition fees","Asset management fees","Deal profits / distributions","Interest","Consulting","Other income"],
+  expense: ["Legal","Accounting and tax","Formation and state fees","Insurance","Software and website","Marketing","Travel","Meals","Office and supplies","Phone and internet","Contractors","Dead deal costs","Bank fees","Other"] };
+const usd = n => (n < 0 ? "-" : "") + "$" + Math.abs(+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function bkSave(msg){
+  const body = JSON.stringify(S.co, null, 1);
+  const put = sha => gh(cfg.room, P(BKP), { method: "PUT", body: JSON.stringify({ message: msg || "Books update", content: b64u(body), sha: sha || undefined }) });
+  try{ const r = await put(BK.sha); BK.sha = r.content.sha; }
+  catch(e){ const cur = await gh(cfg.room, P(BKP)); const theirs = JSON.parse(decode(cur.content)); const ids = new Set((S.co.lines || []).map(l => l.id));
+    (theirs.lines || []).forEach(l => { if (!ids.has(l.id) && !(S.co.removed || []).includes(l.id)) S.co.lines.push(l); }); const r = await put(cur.sha); BK.sha = r.content.sha; }
+}
+async function booksPage(){
+  mark("books");
+  $("#main").innerHTML = '<p class="muted">Opening the books…</p>';
+  try{ const f = await gh(cfg.room, P(BKP)); BK.sha = f.sha; S.co = JSON.parse(decode(f.content)); }
+  catch(e){ if (e.status !== 404){ $("#main").innerHTML = `<div class="notice">Couldn't open the books. ${esc(e.message)}</div>`; return; } S.co = S.co || { name: "My company", lines: [], files: [] }; }
+  if (location.hash.slice(1) !== "books") return;
+  bkDraw();
+}
+function bkDraw(){
+  const C = S.co, L = (C.lines || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const years = [...new Set(L.map(l => (l.date || "").slice(0, 4)).filter(Boolean).concat([BK.y]))].sort().reverse();
+  const Y = L.filter(l => (l.date || "").startsWith(BK.y)), inc = Y.filter(l => l.type === "income").reduce((s, l) => s + +l.amount, 0), exp = Y.filter(l => l.type === "expense").reduce((s, l) => s + +l.amount, 0);
+  const today = new Date().toISOString().slice(0, 10);
+  let h = `<div class="head"><div><div class="eyebrow">Eddie</div><h1>${esc(C.name || "My company")}</h1><div class="sub">Every dollar in and out of the company. Add a line, attach the receipt, or upload a bank or card statement and Claude types in the lines. Download the year for your accountant at tax time.</div></div></div>`;
+  h += `<div class="chips">${years.map(y => `<button class="chip" data-by="${y}" aria-pressed="${y === BK.y}">${y}</button>`).join("")}</div>`;
+  h += `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0">${[["Money in", inc],["Money out", exp],["Net", inc - exp]].map(([l, v]) => `<div class="card" style="padding:16px"><div class="muted" style="font-size:13px">${l} · ${BK.y}</div><div style="font-size:clamp(17px,4.6vw,26px);margin-top:4px;white-space:nowrap">${usd(v)}</div></div>`).join("")}</div>`;
+  h += `<div class="card bkf"><h3 style="margin-top:0">Add a line</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+      <label>Date<input type="date" id="bkD" value="${today}"></label>
+      <label>In or out<select id="bkT"><option value="expense">Money out</option><option value="income">Money in</option></select></label>
+      <label>Category<select id="bkC"></select></label>
+      <label>Amount ($)<input id="bkA" inputmode="decimal" placeholder="0.00"></label>
+    </div>
+    <label style="display:block;margin-top:10px">What it was for<input id="bkW" placeholder="e.g. Lawyer — operating agreement"></label>
+    <label style="display:block;margin-top:10px">Receipt or invoice (optional)<input type="file" id="bkF" accept="image/*,application/pdf"></label>
+    <div style="margin-top:12px"><button class="btn" id="bkAdd">Add line</button></div></div>`;
+  h += `<div class="card bkf" style="margin-top:16px"><h3 style="margin-top:0">Upload statements or receipts</h3><p class="muted" style="margin:0 0 10px">Bank statements, card statements, invoices or a spreadsheet. Claude reads them and adds every line here, marked "from statement" so you can check them.</p>
+    <input type="file" id="bkU" multiple accept="image/*,application/pdf,.csv,.xlsx,.xls"><div style="margin-top:10px"><button class="btn line" id="bkUp">Upload</button></div>
+    ${(C.files || []).length ? `<div style="margin-top:12px;font-size:14px">${C.files.slice(-8).reverse().map(x => `<div class="muted">${esc(x.name)} · ${esc(x.at.slice(0, 10))} · ${x.done ? "lines added" : "waiting for Claude"}</div>`).join("")}</div>` : ""}</div>`;
+  const cats = {}; Y.forEach(l => { const k = l.type + "|" + l.cat; cats[k] = (cats[k] || 0) + +l.amount; });
+  const ck = Object.keys(cats).sort((a, b) => a.localeCompare(b));
+  if (ck.length) h += `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">By category · ${BK.y}</h3><table class="kv">${ck.map(k => { const [t, c] = k.split("|"); return `<tr><td>${esc(c)} <span class="dim">${t === "income" ? "in" : "out"}</span></td><td style="text-align:right">${usd(cats[k])}</td></tr>`; }).join("")}</table></div>`;
+  h += `<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Every line · ${BK.y}</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="chips" style="margin:0">${[["all","All"],["income","In"],["expense","Out"]].map(([k, l]) => `<button class="chip" data-bf="${k}" aria-pressed="${BK.f === k}">${l}</button>`).join("")}</div><button class="btn line sm" id="bkCsv">Download for accountant</button></div></div>`;
+  const R = Y.filter(l => BK.f === "all" || l.type === BK.f);
+  h += R.length ? `<div style="overflow-x:auto;margin-top:10px"><table class="kv">${R.map(l => `<tr><td style="white-space:nowrap">${esc(fmtDay(l.date))}</td><td>${esc(l.desc || "")}<div class="dim" style="font-size:12.5px">${esc(l.cat || "")}${l.src ? " · " + esc(l.src) : ""}${l.file ? ` · <a href="#" data-rc="${esc(l.file)}">receipt</a>` : ""}</div></td><td style="text-align:right;white-space:nowrap;${l.type === "income" ? "" : "opacity:.85"}">${l.type === "income" ? "+" : "−"}${usd(l.amount)}</td><td><button class="bX" data-bd="${esc(l.id)}" aria-label="Delete line" style="background:transparent;border:1px solid var(--line,#2a2620);color:inherit;border-radius:50%;width:26px;height:26px;cursor:pointer;padding:0">✕</button></td></tr>`).join("")}</table></div>` : `<p class="muted">No lines for ${BK.y} yet.</p>`;
+  h += `</div>`;
+  $("#main").innerHTML = h;
+  const fillC = () => { $("#bkC").innerHTML = BK_CATS[$("#bkT").value].map(c => `<option>${esc(c)}</option>`).join(""); }; fillC(); $("#bkT").onchange = fillC;
+  document.querySelectorAll("[data-by]").forEach(b => b.onclick = () => { BK.y = b.dataset.by; bkDraw(); });
+  document.querySelectorAll("[data-bf]").forEach(b => b.onclick = () => { BK.f = b.dataset.bf; bkDraw(); });
+  const up = async (f, dir) => { const name = new Date().toISOString().slice(0, 10) + "-" + f.name.replace(/[^\w.\- ]+/g, "").replace(/\s+/g, "-"); const path = "eddie-private/company/" + dir + "/" + name;
+    await gh(cfg.room, P(path), { method: "PUT", body: JSON.stringify({ message: "Books upload", content: await b64(f) }) }); return path; };
+  $("#bkAdd").onclick = async e => { const bt = e.currentTarget, amt = parseFloat(($("#bkA").value || "").replace(/[$,\s]/g, ""));
+    if (!(amt > 0)) return toast("Put in an amount.");
+    if (!$("#bkW").value.trim()) return toast("Say what it was for.");
+    bt.disabled = true; bt.textContent = "Saving…";
+    try{ const f = $("#bkF").files[0]; const line = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: $("#bkD").value || today, type: $("#bkT").value, cat: $("#bkC").value, desc: $("#bkW").value.trim(), amount: Math.round(amt * 100) / 100, src: "added in app", added: new Date().toISOString() };
+      if (f) line.file = await up(f, "receipts");
+      (S.co.lines = S.co.lines || []).push(line); BK.y = line.date.slice(0, 4); await bkSave("Books: add line"); toast("Added."); bkDraw(); }
+    catch(err){ toast("Didn't save. " + err.message, 5000); bt.disabled = false; bt.textContent = "Add line"; } };
+  $("#bkUp").onclick = async e => { const fs = [...$("#bkU").files]; if (!fs.length) return toast("Pick a file first."); const bt = e.currentTarget; bt.disabled = true; bt.textContent = "Uploading…";
+    try{ for (const f of fs){ const p = await up(f, "statements"); (S.co.files = S.co.files || []).push({ name: f.name, path: p, at: new Date().toISOString(), done: false }); }
+      await bkSave("Books: statements uploaded"); toast("Uploaded. Claude will add the lines."); bkDraw(); }
+    catch(err){ toast("Upload didn't finish. " + err.message, 5000); bt.disabled = false; bt.textContent = "Upload"; } };
+  document.querySelectorAll("[data-bd]").forEach(b => b.onclick = async () => { const l = S.co.lines.find(x => x.id === b.dataset.bd); if (!l || !confirm("Delete this line?\n" + (l.desc || "") + " · " + usd(l.amount))) return;
+    S.co.lines = S.co.lines.filter(x => x.id !== l.id); (S.co.removed = S.co.removed || []).push(l.id);
+    try{ await bkSave("Books: delete line"); bkDraw(); }catch(err){ toast("Didn't save. " + err.message, 5000); } });
+  document.querySelectorAll("[data-rc]").forEach(a => a.onclick = async ev => { ev.preventDefault(); const w = window.open("", "_blank");
+    try{ const r = await gh(cfg.room, P(a.dataset.rc), raw); const bl = await r.blob(); const pdf = /\.pdf$/i.test(a.dataset.rc); const u = URL.createObjectURL(pdf ? new Blob([bl], { type: "application/pdf" }) : bl); if (w) w.location = u; else location.href = u; }catch(err){ if (w) w.close(); toast("Couldn't open it. " + err.message); } });
+  $("#bkCsv").onclick = () => { const q = s => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
+    const rows = [["Date","In/Out","Category","Description","Amount","Source","Receipt"]].concat(Y.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => [l.date, l.type === "income" ? "In" : "Out", l.cat, l.desc, (l.type === "income" ? 1 : -1) * l.amount, l.src || "", l.file ? l.file.split("/").pop() : ""]));
+    rows.push([], ["", "", "", "Money in", inc], ["", "", "", "Money out", -exp], ["", "", "", "Net", inc - exp]);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = (C.short || "Company") + " books " + BK.y + ".csv"; a.click(); };
+}
 
 /* ---------- budget (Eddie only; page and data live in the private repo) ---------- */
 const BUD = { sha: null, timer: null, chain: Promise.resolve() };

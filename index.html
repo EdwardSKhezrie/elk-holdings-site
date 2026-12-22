@@ -573,6 +573,9 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 .ar-docs div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.88rem}
 .ar-docs button{background:none;border:1px solid var(--line-2);color:var(--gold-hi);padding:4px 12px;cursor:pointer;font:inherit;font-size:.76rem;white-space:nowrap}
 .ar-foot{font-size:.72rem;color:var(--dim);margin:0;border-top:1px solid var(--line);padding-top:12px}
+.advisors{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:34px}.advisors>div{background:var(--surface);padding:22px}.advisors b{display:block;font-family:var(--display);font-weight:500;font-size:1.15rem;color:var(--ink);margin-bottom:6px}.advisors p{margin:0;font-size:.88rem;color:var(--muted)}@media(max-width:760px){.advisors{grid-template-columns:1fr}}
+.acct{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:10px 0 0}.acct>div{background:var(--surface);padding:18px 20px;min-width:0}.acct span{display:block;font-family:var(--mark);font-size:.6rem;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;margin-bottom:6px}.acct b{font-family:var(--display);font-weight:500;font-size:1.45rem;color:var(--gold-hi)}.acct em{display:block;font-style:normal;font-size:.78rem;color:var(--muted);margin-top:4px}.acct-list{list-style:none;margin:8px 0 0;padding:0}.acct-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.88rem}.acct-list li:last-child{border-bottom:0}.acct-list .muted{font-size:.82rem}
+@media(max-width:760px){.acct{grid-template-columns:1fr}}
 .ms-list{list-style:none;margin:0;padding:0;columns:2;column-gap:32px}.ms-list li{break-inside:avoid}
 .ms-list li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.92rem}
 .ms-list i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.66rem}
@@ -1130,7 +1133,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
     </div>
     <div class="vault">
       <div class="vault-list" aria-hidden="true">
-        <div class="vrow"><span>Undisclosed investment</span><span>Real Estate</span><span>Active</span><span class="lock-i"></span></div>
+        <div class="vrow"><span>Residential development · New York City</span><span>Real Estate</span><span>Approvals underway</span><span class="lock-i"></span></div>
         <div class="vrow"><span>Undisclosed investment</span><span>Confidential</span><span>Partners only</span><span class="lock-i"></span></div>
         <div class="vrow"><span>Undisclosed investment</span><span>Confidential</span><span>Partners only</span><span class="lock-i"></span></div>
         <div class="vrow"><span>Undisclosed investment</span><span>Confidential</span><span>Partners only</span><span class="lock-i"></span></div>
@@ -1161,6 +1164,15 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
         <p>Having invested in other companies and deals ourselves, we know what we wanted as investors and often did not get: real transparency. So that is what ELK gives its partners. We are fully open about every deal, and our partner portal shows each investor exactly where their money is, what is happening on the property, and what it is worth today.</p>
       </div>
     </div>
+      <div class="sec-head" style="margin-top:56px"><div><span class="eyebrow">Advisors</span><h2>The team behind every deal</h2></div><p>Each investment is run with outside professionals chosen for that deal.</p></div>
+      <div class="advisors">
+        <div><b>Legal</b><p>Real estate, land use and zoning, and securities counsel.</p></div>
+        <div><b>Due diligence</b><p>Environmental, wetland, soil and building-condition consultants, surveyors and title.</p></div>
+        <div><b>Design and construction</b><p>Architects, engineers and builders, priced and checked before we commit.</p></div>
+        <div><b>Accounting and tax</b><p>Bookkeeping, partnership tax returns and K-1s for every partner.</p></div>
+        <div><b>Banking</b><p>Operating accounts for each investment, kept separate deal by deal.</p></div>
+        <div><b>Brokers and lenders</b><p>Relationships across New York, New Jersey and Florida that bring us deals first.</p></div>
+      </div>
   </div>
 </section><section class="sec next-cta"><div class="wrap next-in"><p class="statement">Have a deal or a business to discuss?</p><a class="btn ghost" href="#contact">Contact us</a></div></section>
 </div>
@@ -1841,6 +1853,33 @@ function wireDocs(d,root){
     catch(e){if(w)w.close();alert("Couldn't open that document. Please try again.")}
     b.disabled=false;b.textContent=t;});
 }
+function acctPanel(d,h){
+  const sum=a=>(a||[]).reduce((t,x)=>t+(+x.amount||0),0);
+  const calls=h.calls||[],dist=h.distributions||[],k1=h.k1||[],sign=h.sign||[];
+  const put=h.capital+sum(calls.filter(x=>x.status==="paid"&&!x.included)),back=sum(dist);
+  const li=(a,f,empty)=>a.length?`<ul class="acct-list">${a.map(f).join("")}</ul>`:`<p class="muted" style="margin:8px 0 0;font-size:.85rem">${empty}</p>`;
+  const docBtn=n=>{const k=(d.docs||[]).findIndex(x=>x.name===n);return k>=0?` <a data-doc="${k}" style="cursor:pointer;color:var(--gold-hi)">Open</a>`:""};
+  return `<div class="panel" style="margin-bottom:24px">
+    <p class="eyebrow">Your capital account</p>
+    <div class="acct">
+      <div><span>Money you put in</span><b>${fmt$(put)}</b><em>${d.bought?"since "+fmtDate(d.bought):"per the partnership's books"}</em></div>
+      <div><span>Cash returned to you</span><b>${fmt$(back)}</b><em>${dist.length?dist.length+" distribution"+(dist.length>1?"s":""):"No distributions yet"}</em></div>
+      <div><span>Multiple · IRR</span><b>${back?(back/put).toFixed(2)+"x":"—"}</b><em>${h.irr!=null?"IRR "+(h.irr*100).toFixed(1)+"%":back?"IRR shown once the deal is sold or refinanced":"Shown once the deal pays out"}</em></div>
+    </div>
+    <div class="two" style="margin-top:18px">
+      <div>
+        <p class="eyebrow">Capital calls and distributions</p>
+        ${li([...calls.map(x=>Object.assign({t:"Capital call"},x)),...dist.map(x=>Object.assign({t:"Distribution"},x))].sort((a,b)=>(b.date||"").localeCompare(a.date||"")),x=>`<li><span>${x.t} · ${x.date?fmtDate(x.date):""}${x.due?` <span class="muted">due ${fmtDate(x.due)}</span>`:""}${x.notice?docBtn(x.notice):""}</span><span class="num">${fmt$(+x.amount||0)}${x.status?` <span class="muted">· ${x.status}</span>`:""}</span></li>`,"None so far. Any capital call or distribution shows here with its notice.")}
+      </div>
+      <div>
+        <p class="eyebrow">Tax documents (K-1s)</p>
+        ${li(k1,x=>`<li><span>${x.year} Schedule K-1</span><span>${docBtn(x.doc)||'<span class="muted">coming</span>'}</span></li>`,`Your K-1 for each tax year is posted here once the partnership's accountant files the return.`)}
+        <p class="eyebrow" style="margin-top:18px">Documents to sign</p>
+        ${li(sign,x=>`<li><span>${x.name}</span><span>${x.status==="signed"?'<span class="muted">Signed'+(x.date?" "+fmtDate(x.date):"")+'</span>':x.url?`<a href="${x.url}" target="_blank" rel="noopener" style="color:var(--gold-hi)">Review and sign</a>`:'<span class="muted">coming</span>'}</span></li>`,"Nothing to sign right now.")}
+      </div>
+    </div>
+  </div>`;
+}
 function showDeal(id){
   const d=DEALS[id],h=session.holdings[id];
   document.querySelectorAll("#dealTabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.deal===id));
@@ -1857,6 +1896,7 @@ function showDeal(id){
       <p class="eyebrow">Project milestones</p>
       <ul class="ms-list">${(d.steps||[]).map((x,i)=>`<li${x.s==="now"?' style="color:var(--gold-hi)"':""}><i style="border:1px solid ${x.s==="next"?"var(--line-2)":"var(--gold)"};${x.s==="now"?"background:var(--gold);color:#000":x.s==="done"?"color:var(--gold-hi)":"color:var(--dim)"}">${x.s==="done"?"✓":i+1}</i><div>${x.t}${x.n?`<small>${x.n}</small>`:""}</div></li>`).join("")}</ul>
     </div>
+    ${acctPanel(d,h)}
     <div class="two">
       <div class="panel">
         <p class="eyebrow">Property</p>
@@ -1870,6 +1910,7 @@ function showDeal(id){
       </div>
     </div>`;
   const openDoc=k=>{const t=document.createElement("button");t.dataset.doc=k;t.hidden=true;document.body.appendChild(t);wireDocs(d,"body > ");t.click();setTimeout(()=>t.remove(),60000)};
+  try{wireDocs(d,"#dealView .acct-list");}catch(e){}
   document.querySelectorAll("#dealView [data-rpdf]").forEach(b=>b.onclick=()=>{const r=d.reports[+b.dataset.rpdf];const k=(d.docs||[]).findIndex(x=>x.name===r.pdf);if(k>=0)openDoc(k);});
   const M=document.getElementById("rpModal");
   document.querySelectorAll("#dealView [data-rdocs]").forEach(b=>b.onclick=()=>{const r=d.reports[+b.dataset.rdocs];

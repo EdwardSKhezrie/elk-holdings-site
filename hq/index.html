@@ -497,7 +497,7 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { books: "Company books", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { books: "ELK P&L", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback");
   if (back){ const up = ["finds","room","active","brokers"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
@@ -850,7 +850,7 @@ function home(){
   const BF = S.bfinds || [], BD = (S.biz || {}).deals || [], D = S.index.deals || [];
   const F2 = [["re","Real Estate", `${(() => { const n = turnIds().filter(k => S.finds.some(d => d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Health Care", `${(() => { const n = turnIds("biz-").filter(k => (S.bfinds || []).some(d => "biz-" + d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${BF.length} health care finds · ${BD.length} memo${BD.length === 1 ? "" : "s"} · nursing homes, home care, rehabs`]];
   h += `<div class="hub two">${F2.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
-  h += `<div class="eyebrow" style="margin:6px 0 10px">Company</div><div class="hub two"><button class="hubc" onclick="go('books')"><span class="hi">${IC.budget}</span><b>${esc((S.co && S.co.name) || "Company books")}</b><small>${S.co ? (S.co.lines || []).length + " lines · income, expenses, receipts" : "Income, expenses and receipts"}</small><i>→</i></button></div>`;
+  h += `<div class="eyebrow" style="margin:6px 0 10px">Company</div><div class="hub two"><button class="hubc" onclick="go('books')"><span class="hi">${IC.budget}</span><b>ELK P&amp;L</b><small>Profits and losses · ${S.co ? (S.co.lines || []).length + " lines" : "income, expenses, receipts"}</small><i>→</i></button></div>`;
   const PER = [["stocks","My Stock Picks", S.mine ? (S.mine.positions || []).length + " picks · " + new Set((S.mine.positions || []).map(x => x.sector)).size + " categories" : "What the ELK Fund holds"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
   h += `<div class="eyebrow" style="margin:6px 0 10px">Personal</div><div class="hub four">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div><div class="hubfoot"><button class="btn line sm" onclick="go('settings')">Settings</button></div>`;
   $("#main").innerHTML = h;
@@ -1648,7 +1648,7 @@ function bkDraw(){
   const years = [...new Set(L.map(l => (l.date || "").slice(0, 4)).filter(Boolean).concat([BK.y]))].sort().reverse();
   const Y = L.filter(l => (l.date || "").startsWith(BK.y)), inc = Y.filter(l => l.type === "income").reduce((s, l) => s + +l.amount, 0), exp = Y.filter(l => l.type === "expense").reduce((s, l) => s + +l.amount, 0);
   const today = new Date().toISOString().slice(0, 10);
-  let h = `<div class="head"><div><div class="eyebrow">Eddie</div><h1>${esc(C.name || "My company")}</h1><div class="sub">Every dollar in and out of the company. Add a line, attach the receipt, or upload a bank or card statement and Claude types in the lines. Download the year for your accountant at tax time.</div></div></div>`;
+  let h = `<div class="head"><div><div class="eyebrow">Eddie</div><h1>ELK P&amp;L</h1><div class="muted" style="margin-top:-4px">${esc(C.name || "")}</div><div class="sub">Every dollar in and out of the company. Add a line, attach the receipt, or upload a bank or card statement and Claude types in the lines. Download the year for your accountant at tax time.</div></div></div>`;
   h += `<div class="chips">${years.map(y => `<button class="chip" data-by="${y}" aria-pressed="${y === BK.y}">${y}</button>`).join("")}</div>`;
   h += `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0">${[["Money in", inc],["Money out", exp],["Net", inc - exp]].map(([l, v]) => `<div class="card" style="padding:16px"><div class="muted" style="font-size:13px">${l} · ${BK.y}</div><div style="font-size:clamp(17px,4.6vw,26px);margin-top:4px;white-space:nowrap">${usd(v)}</div></div>`).join("")}</div>`;
   h += `<div class="card bkf"><h3 style="margin-top:0">Add a line</h3>
@@ -1697,7 +1697,7 @@ function bkDraw(){
   $("#bkCsv").onclick = () => { const q = s => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
     const rows = [["Date","In/Out","Category","Description","Amount","Source","Receipt"]].concat(Y.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => [l.date, l.type === "income" ? "In" : "Out", l.cat, l.desc, (l.type === "income" ? 1 : -1) * l.amount, l.src || "", l.file ? l.file.split("/").pop() : ""]));
     rows.push([], ["", "", "", "Money in", inc], ["", "", "", "Money out", -exp], ["", "", "", "Net", inc - exp]);
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = (C.short || "Company") + " books " + BK.y + ".csv"; a.click(); };
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = "ELK P&L " + BK.y + ".csv"; a.click(); };
 }
 
 /* ---------- budget (Eddie only; page and data live in the private repo) ---------- */

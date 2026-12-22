@@ -1645,15 +1645,15 @@ async function booksPage(){
 }
 function bkDraw(){
   const C = S.co, L = (C.lines || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  const years = [...new Set(L.map(l => (l.date || "").slice(0, 4)).filter(Boolean).concat([BK.y, "2027", String(new Date().getFullYear())]))].sort().reverse();
+  const years = [...new Set(L.map(l => (l.date || "").slice(0, 4)).filter(y => y >= "2027").concat([BK.y, "2027", String(new Date().getFullYear())]).filter(y => y >= "2027"))].sort().reverse();
   const Y = L.filter(l => (l.date || "").startsWith(BK.y)), inc = Y.filter(l => l.type === "income").reduce((s, l) => s + +l.amount, 0), exp = Y.filter(l => l.type === "expense").reduce((s, l) => s + +l.amount, 0);
-  const today = new Date().toISOString().slice(0, 10);
-  let h = `<div class="head"><div><div class="eyebrow">Eddie</div><h1>ELK P&amp;L</h1><div class="muted" style="margin-top:-4px">${esc(C.name || "")}</div><div class="sub">Every dollar in and out of the company. Add a line, attach the receipt, or upload a bank or card statement and Claude types in the lines. Download the year for your accountant at tax time.</div></div></div>`;
+  const today = new Date().toISOString().slice(0, 10) < "2027-01-01" ? "2027-01-01" : new Date().toISOString().slice(0, 10);
+  let h = `<div class="head"><div><div class="eyebrow">Eddie</div><h1>ELK P&amp;L</h1><div class="muted" style="margin-top:-4px">${esc(C.name || "")}</div><div class="sub">Every dollar in and out of the company, starting Jan 1, 2027. Add a line, attach the receipt, or upload a bank or card statement and Claude types in the lines. Download the year for your accountant at tax time.</div></div></div>`;
   h += `<div class="chips">${years.map(y => `<button class="chip" data-by="${y}" aria-pressed="${y === BK.y}">${y}</button>`).join("")}</div>`;
   h += `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0">${[["Money in", inc],["Money out", exp],["Net", inc - exp]].map(([l, v]) => `<div class="card" style="padding:16px"><div class="muted" style="font-size:13px">${l} · ${BK.y}</div><div style="font-size:clamp(17px,4.6vw,26px);margin-top:4px;white-space:nowrap">${usd(v)}</div></div>`).join("")}</div>`;
   h += `<div class="card bkf"><h3 style="margin-top:0">Add a line</h3>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
-      <label>Date<input type="date" id="bkD" value="${today}"></label>
+      <label>Date<input type="date" id="bkD" min="2027-01-01" value="${today}"></label>
       <label>In or out<select id="bkT"><option value="expense">Money out</option><option value="income">Money in</option></select></label>
       <label>Category<select id="bkC"></select></label>
       <label>Amount ($)<input id="bkA" inputmode="decimal" placeholder="0.00"></label>
@@ -1680,6 +1680,7 @@ function bkDraw(){
   $("#bkAdd").onclick = async e => { const bt = e.currentTarget, amt = parseFloat(($("#bkA").value || "").replace(/[$,\s]/g, ""));
     if (!(amt > 0)) return toast("Put in an amount.");
     if (!$("#bkW").value.trim()) return toast("Say what it was for.");
+    if (($("#bkD").value || today) < "2027-01-01") return toast("The books start Jan 1, 2027.");
     bt.disabled = true; bt.textContent = "Saving…";
     try{ const f = $("#bkF").files[0]; const line = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: $("#bkD").value || today, type: $("#bkT").value, cat: $("#bkC").value, desc: $("#bkW").value.trim(), amount: Math.round(amt * 100) / 100, src: "added in app", added: new Date().toISOString() };
       if (f) line.file = await up(f, "receipts");

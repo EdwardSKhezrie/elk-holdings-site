@@ -1377,8 +1377,9 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
   catch(x){err.textContent="That login and code don't match. Check both and try again.";codeEl.value="";codeEl.focus()}
   finally{btn.disabled=false}
 });
-async function signInWith(em,pin){
-  const p=await unlock(em,pin);
+async function signInWith(em,pin){await openWithData(await unlock(em,pin))}
+/* Also used by Eddie's app to view a partner's portal as they see it (from his private repo, no code needed). */
+async function openWithData(p){
   Object.assign(DEALS,p.deals||{});Object.assign(EXAMPLES,p.examples||{});Object.assign(DESC,p.desc||{});Object.assign(IMG,p.images||{});
   PK=p.pk||null;OPEN_SEC=null;try{const pr=await pxGet(p,"prices");Object.assign(PRICES,pr)}catch(x){}
   try{HIST=await pxGet(p,"history")}catch(x){}

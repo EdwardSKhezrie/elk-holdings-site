@@ -1817,6 +1817,7 @@ function settings(){
   $("#main").innerHTML = `<div class="setup" style="max-width:620px"><div class="head"><div><div class="eyebrow">Eddie only</div><h1>Settings</h1></div></div>
   <p class="muted">Deal Finds and Underwriting load straight from your private GitHub repos. No deal data is saved in this app. Your GitHub key is kept on this device, locked with your code.</p>
   <div id="pubCard"></div>
+  <div id="invCard"></div>
   <div class="card" style="margin-top:16px"><h3>New GitHub key</h3><p class="muted" style="margin:0 0 6px">Only if the old one expired. Make it at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>: only select repositories → elk-deal-finds and elk-deal-room, Contents → Read and write.</p>
    <div class="field"><label for="s-tok">GitHub key</label><input id="s-tok" type="password" placeholder="github_pat_…" autocomplete="off"></div>
    <div class="btns"><button class="btn sm" id="s-key">Save key</button></div></div>
@@ -1833,7 +1834,7 @@ ${lpCard()}
   $("#s-key").onclick = async () => { const t = $("#s-tok").value.replace(/\s+/g, ""); if (!t) return toast("Paste the key first"); await sealKey(CODE, t); cfg.token = t; toast("Key saved"); refresh(); };
   $("#s-code").onclick = async () => { const a = $("#s-c1").value.trim(); if (a.length < 4) return toast("Use at least 4 digits"); if (a !== $("#s-c2").value.trim()) return toast("The codes don't match"); await sealKey(a, cfg.token); CODE = a; const hadF = FID.has(ME); FID.forget(ME); toast("Code changed"); settings(); if (hadF) fidOffer(ME, a); };
   $("#s-repo").onclick = () => { cfg.finds = $("#s-f").value.trim(); cfg.room = $("#s-r").value.trim(); LS.set("cfg", { finds: cfg.finds, room: cfg.room }); toast("Saved"); refresh(); };
-  lpWire(); pubWire();
+  lpWire(); pubWire(); invWire();
   $("#s-wipe").onclick = () => { localStorage.removeItem(VKEY); scrubPlain(); lock(); };
 }
 
@@ -1897,6 +1898,66 @@ async function pubWire(){
   };
 }
 
+
+/* ---------- investor logins: view as investor, set passcode ----------
+   Logins live in the private repo (eddie-private/portal-next/logins.json). "View" opens that person's portal inside the app
+   from the private repo, so Eddie never needs their code. "Set passcode" makes or takes a new code on this device, locks that
+   person's data with it, saves the locked file and their data key to the private repo, and asks Claude to put it live.
+   The code itself is never saved or sent. */
+const INV_AL = "abcdefghjkmnpqrstuvwxyz23456789";
+function invMake(){ const r = crypto.getRandomValues(new Uint8Array(12)); let s = ""; r.forEach((x, i) => { s += INV_AL[x % INV_AL.length]; if (i % 4 === 3 && i < 11) s += "-"; }); return "elk-" + s; }
+async function invWire(){
+  const box = $("#invCard"); if (!box) return;
+  let L; try{ L = JSON.parse(decode((await gh(cfg.room, P("eddie-private/portal-next/logins.json"))).content)).logins || []; }catch(e){ return; }
+  box.innerHTML = `<div class="card" style="margin-top:16px"><h3>Investor logins</h3>
+   <p class="muted" style="margin:0 0 8px"><b>View</b> opens a person's portal the way they see it. <b>Set passcode</b> gives them a new code. Codes are only shown here once and are never saved, so write it down or give it to them right away, by phone or in person.</p>
+   ${L.map(x => `<div class="inv-row" data-u="${esc(x.login)}" style="border-top:1px solid var(--line);padding:10px 0">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>${esc(x.name)}</b><div class="muted" style="font-size:13px">Login: ${esc(x.login)}</div></div>
+     <div class="btns" style="margin:0"><button class="btn line sm inv-view">View</button><button class="btn line sm inv-set">Set passcode</button></div></div>
+     <div class="inv-form" hidden style="margin-top:8px"><div class="field"><label>New passcode</label><input class="inv-c" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+     <div class="btns"><button class="btn line sm inv-make">Make a strong one</button><button class="btn sm inv-save">Save passcode</button></div><p class="muted inv-st" style="margin:6px 0 0"></p></div></div>`).join("")}</div>`;
+  box.querySelectorAll(".inv-row").forEach(row => {
+    const u = row.dataset.u, st = row.querySelector(".inv-st"), inp = row.querySelector(".inv-c");
+    row.querySelector(".inv-view").onclick = () => invView(u);
+    row.querySelector(".inv-set").onclick = () => { const f = row.querySelector(".inv-form"); f.hidden = !f.hidden; if (!f.hidden && !inp.value) inp.value = invMake(); };
+    row.querySelector(".inv-make").onclick = () => { inp.value = invMake(); };
+    row.querySelector(".inv-save").onclick = async () => {
+      const c = inp.value.trim().toLowerCase(), btn = row.querySelector(".inv-save");
+      if (c.length < 10) return st.textContent = "Use at least 10 characters.";
+      btn.disabled = true;
+      try{
+        st.textContent = "Locking…";
+        const h = await sha256hex("elk:" + u), kp = "eddie-private/portal-keys/" + u + ".json";
+        let dk, ksha;
+        try{ const kf = await gh(cfg.room, P(kp)); ksha = kf.sha; dk = ub64(JSON.parse(decode(kf.content)).key); }catch(e){ dk = crypto.getRandomValues(new Uint8Array(32)); }
+        const data = decode((await gh(cfg.room, P("eddie-private/portal-next/" + u + ".json"))).content); JSON.parse(data);
+        const salt = crypto.getRandomValues(new Uint8Array(16)), wiv = crypto.getRandomValues(new Uint8Array(12)), iv = crypto.getRandomValues(new Uint8Array(12));
+        const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(c), "PBKDF2", false, ["deriveKey"]);
+        const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+        const wk = await crypto.subtle.encrypt({ name: "AES-GCM", iv: wiv }, key, dk);
+        const dkey = await crypto.subtle.importKey("raw", dk, "AES-GCM", false, ["encrypt"]);
+        const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dkey, new TextEncoder().encode(data));
+        const out = JSON.stringify({ v: 2, iter: 250000, salt: b64s(salt), wiv: b64s(wiv), wk: b64s(wk), iv: b64s(iv), ct: b64s(ct) });
+        await gh(cfg.room, P(kp), { method: "PUT", body: JSON.stringify({ message: "Investor data key", content: btoa(JSON.stringify({ h, key: b64s(dk) })), sha: ksha }) });
+        const path = "site-tools/vault-next/" + h + ".json"; let sha;
+        try{ sha = (await gh(cfg.room, P(path))).sha; }catch(e){}
+        await gh(cfg.room, P(path), { method: "PUT", body: JSON.stringify({ message: "Investor login locked", content: btoa(out), sha }) });
+        const at = new Date().toISOString(), name = at.replace(/[:.]/g, "-") + "-eddie.json";
+        const body = JSON.stringify({ from: "eddie", app: "elk", text: "NEW INVESTOR PASSCODE: put site-tools/vault-next live (publish_portal.py install) for " + u + ".", at }, null, 1);
+        await gh(cfg.room, P(UPDIR + "/" + name), { method: "PUT", body: JSON.stringify({ message: "App update request: new investor passcode", content: b64u(body) }) });
+        st.textContent = "Saved. The new passcode works once Claude puts it live (tell Claude in chat). Until then the old one still works. Give it to " + u + " now; it won't be shown again.";
+      }catch(e){ st.textContent = "That didn't save: " + (e.message || e); }
+      finally{ btn.disabled = false; }
+    };
+  });
+}
+async function invView(u){
+  let p; try{ p = JSON.parse(decode((await gh(cfg.room, P("eddie-private/portal-next/" + u + ".json"))).content)); }catch(e){ return toast("Couldn't load " + u); }
+  go("investors");
+  const f = $("#sitef"); siteReady = false; sitePending = null; f.src = "../?v=" + Date.now() + "#login";
+  for (let i = 0; i < 60; i++){ await new Promise(r => setTimeout(r, 250)); try{ if (siteReady && typeof f.contentWindow.openWithData === "function"){ await f.contentWindow.openWithData(p); toast("Viewing as " + p.investor.name); return; } }catch(e){} }
+  toast("The portal didn't open. Try again.");
+}
 /* ---------- start ---------- */
 buildNav(); counts(); route();
 setInterval(() => { if (document.visibilityState === "visible" && unlocked()) refresh(); }, 10 * 60 * 1000);

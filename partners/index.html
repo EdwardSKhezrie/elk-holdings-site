@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ELK Partners</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="../crest-icon.jpg">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../crest-icon.jpg?v=3957bbaf1a">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=cf7cf07d54">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -41,7 +41,7 @@ if(!standalone&&!shown){
   document.getElementById("tip").style.display="block";
 }
 document.getElementById("tipx").onclick=()=>{document.getElementById("tip").style.display="none";try{localStorage.setItem("elk-partner-tip","1")}catch(e){}};
-if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).catch(()=>{});
 </script>
-<script src="/auto-update.js" defer></script>
+<script src="/auto-update.js?v=ee49cc58a3" defer></script>
 </body></html>

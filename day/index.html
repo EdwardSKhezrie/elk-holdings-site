@@ -4,8 +4,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>My Day</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=eea43bc220">
+<link rel="icon" href="icon-192.png?v=3607f73963">
 <meta name="theme-color" content="#10161C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -201,7 +201,7 @@ function gate(msg){
 let idle = null;
 document.addEventListener("visibilitychange", () => { clearTimeout(idle); if (document.hidden && TOKEN) idle = setTimeout(async () => { await save(); TOKEN = ""; STORE = { docs: {} }; $("#appf").srcdoc = ""; gate(); }, 15 * 60 * 1000); });
 gate();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(() => {});
 </script>
-<script src="/auto-update.js" defer></script>
+<script src="/auto-update.js?v=ee49cc58a3" defer></script>
 </body></html>

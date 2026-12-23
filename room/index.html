@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>ELK Deal Room</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=a52e66153d">
+<link rel="icon" href="favicon.png?v=980ad25fd8">
 <meta name="apple-mobile-web-app-title" content="Deal Room">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -144,7 +144,7 @@ ol.steps{padding-left:20px;line-height:1.75;margin:0}
 </head>
 <body>
 <header class="top">
-  <img src="crest.jpg" alt="">
+  <img src="crest.jpg?v=b0f6c22674" alt="">
   <div class="t"><small>ELK ACQUISITIONS</small><b>Deal Room</b></div>
   <div class="grow"></div>
   <button class="sync" id="sync">Refresh</button>
@@ -410,9 +410,9 @@ function more(){
   if (b) b.onclick = async () => { deferredInstall.prompt(); const r = await deferredInstall.userChoice; deferredInstall = null; toast(r.outcome === "accepted" ? "Installed" : "Not installed"); more(); };
 }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{scope: "./",updateViaCache:"none"}).catch(() => {});
 route();
 </script>
-<script src="/auto-update.js" defer></script>
+<script src="/auto-update.js?v=ee49cc58a3" defer></script>
 </body>
 </html>

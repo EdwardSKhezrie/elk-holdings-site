@@ -310,8 +310,8 @@ body{overflow-x:hidden}
 .ent-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ent-f{margin-top:8px;font-size:12.5px;color:var(--muted)}.ent-f summary{cursor:pointer;color:var(--dim)}
 .ent-f div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ent-f span{border:1px solid var(--line);border-radius:8px;padding:3px 8px}
-.hub.five{grid-template-columns:repeat(5,minmax(0,1fr))}.hub.five .hubc{min-height:104px}.hub.five .hubc b{font-size:18px}
-@media (max-width:900px){.ents{grid-template-columns:1fr}.hub.five{grid-template-columns:1fr 1fr}}
+.hub.five{grid-template-columns:repeat(5,minmax(0,1fr))}.hub.six{grid-template-columns:repeat(3,minmax(0,1fr))}.hub.six .hubc{min-height:104px}.hub.six .hubc b{font-size:18px}.hub.five .hubc{min-height:104px}.hub.five .hubc b{font-size:18px}
+@media (max-width:900px){.ents{grid-template-columns:1fr}.hub.five,.hub.six{grid-template-columns:1fr 1fr}}
 .hubfoot{display:flex;gap:10px;justify-content:center;margin:6px 0 22px}
 .hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 18px}
 .mt{width:100%;border-collapse:collapse;font-size:14px}.mt th{font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}.mt td{padding:9px 6px;border-top:1px solid var(--hair);vertical-align:top}.mt .r{text-align:right;white-space:nowrap}.mt tr.sec td{color:var(--gold-hi);font-family:var(--mark);letter-spacing:.08em;font-size:13px;padding-top:18px;border-top:0}.mt small{display:block;color:var(--dim);font-size:12px}.up{color:var(--pos)}.dn{color:var(--neg)}.mtw{overflow-x:auto}
@@ -477,6 +477,7 @@ const fmtDate = s => { if (!s) return ""; const [y, m] = String(s).split("-"); r
 
 /* ---------- icons + nav ---------- */
 const IC = {
+  taxes: '<svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20zM14 3.5V8h4M9.5 12h6M9.5 15h6M9.5 18h4"/></svg>',
   firm: '<svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V20a.5.5 0 0 1-.5.5h-5v-6h-6v6H4a.5.5 0 0 1-.5-.5z"/></svg>',
   investments: '<svg viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16v-5M11 16V7.5M15.5 16v-3.5M20 16V5"/></svg>',
   portfolio: '<svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12.5" rx="1.5"/><path d="M9 7V5.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7M3.5 12.5h17"/></svg>',
@@ -497,11 +498,11 @@ const IC = {
   eddie: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'
 };
 const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["investors","Investors"],["eddie","Eddie"]];
-const LOCKED = ["books","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
+const LOCKED = ["books","taxes","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
 const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Health Care"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
 const SITE_TAB = v => v === "home" ? "firm" : ["investments","realestate","fixedincome","privateequity","venture","operating","services","equities"].includes(v) ? "investments" : v === "portfolio" ? "portfolio" : v === "leadership" ? "about" : v === "contact" ? "contact" : (v === "login" || v === "room") ? "investors" : "firm";
-const EDDIE_VIEWS = ["eddie","books","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
+const EDDIE_VIEWS = ["eddie","books","taxes","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
 function buildNav(){
   $("#tabbar").innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${IC[k]}${l}</button>`).join("");
   $("#ahlocked").innerHTML = `<button class="ahlock" data-go="eddie">${IC.eddie}Eddie</button>`;
@@ -570,6 +571,7 @@ function route(){
   if (v === "brokers") return brokersPage();
   if (v === "stocks") return stocksPage();
   if (v === "books") return booksPage();
+  if (v === "taxes") return taxesPage();
   if (v === "budget") return budget();
   if (v === "charity") return budget("charity");
   if (v === "settings") return settings();
@@ -876,8 +878,8 @@ function home(){
   } else {
     h += `<div class="eyebrow" style="margin:6px 0 10px">Company</div><div class="hub two"><button class="hubc" onclick="go('books')"><span class="hi">${IC.budget}</span><b>ELK P&amp;L</b><small>Profits and losses · ${S.co ? (S.co.lines || []).length + " lines" : "income, expenses, receipts"}</small><i>→</i></button></div>`;
   }
-  const PER = [["books","ELK P&L", S.co ? (S.co.lines || []).length + " lines · income, expenses" : "income, expenses, receipts"],["stocks","My Stock Picks", S.mine ? (S.mine.positions || []).length + " picks · " + new Set((S.mine.positions || []).map(x => x.sector)).size + " categories" : "What the ELK Fund holds"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
-  h += `<div class="eyebrow" style="margin:6px 0 10px">Money &amp; tools</div><div class="hub five">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k] || IC.budget}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  const PER = [["books","ELK P&L", S.co ? (S.co.lines || []).length + " lines · income, expenses" : "income, expenses, receipts"],["taxes","Taxes","K-1s · W-9s · 1099s · QuickBooks"],["stocks","My Stock Picks", S.mine ? (S.mine.positions || []).length + " picks · " + new Set((S.mine.positions || []).map(x => x.sector)).size + " categories" : "What the ELK Fund holds"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
+  h += `<div class="eyebrow" style="margin:6px 0 10px">Money &amp; tools</div><div class="hub six">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k] || IC.budget}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   $("#main").innerHTML = h;
 }
 
@@ -1732,6 +1734,35 @@ function bkDraw(){
     const rows = [["Date","In/Out","Category","Description","Amount","Source","Receipt"]].concat(Y.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => [l.date, l.type === "income" ? "In" : "Out", l.cat, l.desc, (l.type === "income" ? 1 : -1) * l.amount, l.src || "", l.file ? l.file.split("/").pop() : ""]));
     rows.push([], ["", "", "", "Money in", inc], ["", "", "", "Money out", -exp], ["", "", "", "Net", inc - exp]);
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = "ELK P&L " + BK.y + ".csv"; a.click(); };
+}
+
+/* ---------- Taxes (Eddie only; data: eddie-private/company/taxes.json. Real tax files live in OneDrive and QuickBooks, never here) ---------- */
+async function taxesPage(){
+  mark("taxes");
+  $("#main").innerHTML = '<p class="muted">Opening taxes…</p>';
+  let T; try{ T = JSON.parse(decode((await gh(cfg.room, P("eddie-private/company/taxes.json"))).content)); }
+  catch(e){ $("#main").innerHTML = `<div class="notice">Couldn't open taxes. ${esc(e.message)}</div>`; return; }
+  if (location.hash.slice(1) !== "taxes") return;
+  const A = T.accountant || {}, today = new Date().toISOString().slice(0, 10);
+  const day = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const left = d => { const n = Math.round((new Date(d + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5); return n < 0 ? "passed" : n === 0 ? "today" : n === 1 ? "1 day" : n + " days"; };
+  const ents = (S.ents && S.ents.entities) || [], od = (code, folder) => { const e = ents.find(x => x.code === code); return e && e.onedrive ? e.onedrive + (folder ? "%2F" + encodeURIComponent(folder) : "") : ""; };
+  let h = `<div class="head"><div><div class="eyebrow">Eddie</div><h1>Taxes</h1><div class="sub">K-1s for your investors, W-9s and 1099s for contractors, and QuickBooks, in one place. The tax files themselves stay in OneDrive and QuickBooks. Accountant: <b>${esc(A.name || "")}</b>${A.email ? ` · <a href="mailto:${esc(A.email)}">${esc(A.email)}</a>` : ""}</div></div></div>`;
+  const D = (T.deadlines || []).filter(x => x.date >= today).slice(0, 4);
+  h += `<div class="card"><h3 style="margin-top:0">Coming up</h3>${D.length ? `<table class="kv">${D.map(x => `<tr><td style="white-space:nowrap">${esc(day(x.date))}<div class="dim" style="font-size:12.5px">${esc(left(x.date))}</div></td><td>${esc(x.what)}<div class="dim" style="font-size:12.5px">${esc(x.who || "")}${x.note ? " · " + esc(x.note) : ""}</div></td></tr>`).join("")}</table>` : `<p class="muted">Nothing due soon.</p>`}</div>`;
+  const K = T.k1s || [], yrs = [...new Set(K.map(x => x.year))].sort().reverse();
+  h += `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">Investor K-1s</h3><p class="muted" style="margin:0 0 10px">${esc(A.name || "Your accountant")} sends the K-1s to eddie@elkacquisitions.com. Claude files each one in OneDrive and posts it in that investor's own login under Tax documents. No one sees anyone else's.</p>`;
+  h += yrs.length ? yrs.map(y => `<div class="eyebrow" style="margin:10px 0 4px">Tax year ${y}</div><table class="kv">${K.filter(x => x.year === y).map(x => `<tr><td>${esc(x.investor)}<div class="dim" style="font-size:12.5px">${esc(x.dealName || x.deal)}</div></td><td style="text-align:right"><span class="tag${x.status === "posted" ? "" : " red"}">${x.status === "posted" ? "In their login" + (x.posted ? " · " + esc(day(x.posted)) : "") : esc(x.status)}</span></td></tr>`).join("")}</table>`).join("") : `<p class="muted">No K-1s yet.</p>`;
+  const k1f = T.k1Folder ? od(T.k1Folder.code, T.k1Folder.folder) : "";
+  h += `<div class="btns" style="margin-top:12px">${k1f ? `<a class="btn line sm" href="${esc(k1f)}" target="_blank" rel="noopener">K-1 folder in OneDrive ↗</a>` : ""}<a class="btn line sm" href="https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(A.email || "")}&subject=${encodeURIComponent("K-1s")}" target="_blank" rel="noopener">Email ${esc((A.name || "accountant").split(" ")[0])}</a></div></div>`;
+  const C = T.contractors || [];
+  h += `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">Contractors · W-9s and 1099s</h3><p class="muted" style="margin:0 0 10px">Hire a contractor? Add them in QuickBooks and press <b>Request W-9</b>. They fill in their own tax ID, so no one handles their SSN. In January, QuickBooks prepares the 1099s from what you paid them; you approve and e-file there.</p>`;
+  h += C.length ? `<table class="kv">${C.map(x => `<tr><td>${esc(x.name)}<div class="dim" style="font-size:12.5px">${esc(x.code || "")} · ${esc(x.what || "")}</div></td><td style="text-align:right"><span class="tag${x.w9 === "received" ? "" : " red"}">W-9 ${esc(x.w9 || "not requested")}</span></td></tr>`).join("")}</table>` : `<p class="muted">${esc(T.contractorsNote || "No contractors yet.")}</p>`;
+  const w9 = T.w9Folder ? od(T.w9Folder.code, T.w9Folder.folder) : "";
+  h += `<div class="btns" style="margin-top:12px"><a class="btn sm" href="https://qbo.intuit.com/app/contractors" target="_blank" rel="noopener">Contractors in QuickBooks ↗</a>${w9 ? `<a class="btn line sm" href="${esc(w9)}" target="_blank" rel="noopener">W-9s &amp; 1099s folder ↗</a>` : ""}</div></div>`;
+  h += `<div class="eyebrow" style="margin:22px 0 10px">QuickBooks</div><div class="ents">${(T.quickbooks || []).map(q => `<div class="ent"><div class="ent-top"><span class="ent-code">${esc(q.code)}</span><span class="ent-books">${esc(q.plan || "")}</span></div><b>${esc(q.company)}</b>${q.accountant ? `<small>${esc(q.accountant)}</small>` : ""}${q.bank ? `<small>Bank: ${esc(q.bank)}</small>` : ""}${q.note ? `<small>${esc(q.note)}</small>` : ""}${(q.todo || []).length ? `<details class="ent-f"><summary>${q.todo.length} to do</summary><div>${q.todo.map(t => `<span>${esc(t)}</span>`).join("")}</div></details>` : ""}${q.url ? `<div class="ent-act"><a class="btn sm" href="${esc(q.url)}" target="_blank" rel="noopener">Open QuickBooks ↗</a></div>` : ""}</div>`).join("")}</div>`;
+  if ((T.how || []).length) h += `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">How it works</h3>${T.how.map(x => `<p style="margin:0 0 8px">${esc(x)}</p>`).join("")}</div>`;
+  $("#main").innerHTML = h;
 }
 
 /* ---------- budget (Eddie only; page and data live in the private repo) ---------- */

@@ -573,4 +573,5 @@ VIEWS.opt=p=>{const B=buildBook(),x=B.opts[p.k];if(!x)return VIEWS.portfolio();
 (function(){const h=(location.hash||"").slice(1);if(["home","invest","portfolio","firm"].includes(h))S.tab=h;render(true)})();
 if("serviceWorker" in navigator){let r0=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(r0){r0=false;location.reload()}});navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});}
 </script>
+<script src="/auto-update.js" defer></script>
 </body></html>

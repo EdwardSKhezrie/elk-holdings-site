@@ -1992,4 +1992,5 @@ buildNav(); counts(); route();
 setInterval(() => { if (document.visibilityState === "visible" && unlocked()) refresh(); }, 10 * 60 * 1000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js").catch(() => {});
 </script>
+<script src="/auto-update.js" defer></script>
 </body></html>

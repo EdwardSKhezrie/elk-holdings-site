@@ -43,4 +43,5 @@ if(!standalone&&!shown){
 document.getElementById("tipx").onclick=()=>{document.getElementById("tip").style.display="none";try{localStorage.setItem("elk-partner-tip","1")}catch(e){}};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});
 </script>
+<script src="/auto-update.js" defer></script>
 </body></html>

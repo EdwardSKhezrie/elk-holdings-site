@@ -211,6 +211,7 @@ table.kv td:first-child{color:var(--muted);width:38%;padding-right:12px}
 
 /* website */
 .site{display:flex;flex-direction:column;height:calc(100vh - 68px)}
+.qb .qb-sum td{border-top:1px solid var(--line2)}.qb .qb-head td{padding-top:12px}.qb td{font-size:14px}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;padding:3px}
 .seg button{padding:7px 15px;border-radius:999px;font-size:13.5px;color:var(--muted);font-weight:500}
 .seg button[aria-pressed="true"]{background:var(--gold);color:#120E05}
@@ -514,7 +515,7 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { capital: "Investors", books: "ELK P&L", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { capital: "Investors", books: "Books", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback");
   if (back){ const up = ["finds","room","active","brokers","capital"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
@@ -572,7 +573,7 @@ function route(){
   if (v === "brokers") return brokersPage();
   if (v === "capital") return capitalPage();
   if (v === "stocks") return stocksPage();
-  if (v === "books") return booksPage();
+  if (v === "books") return booksPage(arg);
   if (v === "taxes") return taxesPage();
   if (v === "budget") return budget();
   if (v === "charity") return budget("charity");
@@ -880,7 +881,7 @@ function home(){
   } else {
     h += `<div class="eyebrow" style="margin:6px 0 10px">Company</div><div class="hub two"><button class="hubc" onclick="go('books')"><span class="hi">${IC.budget}</span><b>ELK P&amp;L</b><small>Profits and losses · ${S.co ? (S.co.lines || []).length + " lines" : "income, expenses, receipts"}</small><i>→</i></button></div>`;
   }
-  const PER = [["books","ELK P&L", S.co ? (S.co.lines || []).length + " lines · income, expenses" : "income, expenses, receipts"],["taxes","Taxes","K-1s · W-9s · 1099s · QuickBooks"],["stocks","My Stock Picks", S.mine ? (S.mine.positions || []).length + " picks · " + new Set((S.mine.positions || []).map(x => x.sector)).size + " categories" : "What the ELK Fund holds"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
+  const PER = [["books","Books", "QuickBooks · P&L · balance sheet · cash"],["taxes","Taxes","K-1s · W-9s · 1099s · QuickBooks"],["stocks","My Stock Picks", S.mine ? (S.mine.positions || []).length + " picks · " + new Set((S.mine.positions || []).map(x => x.sector)).size + " categories" : "What the ELK Fund holds"],["budget","Budget","2027 money plan"],["charity","Charity","10% of my income & gains"],["updates","Claude","Send changes for this app"]];
   h += `<div class="eyebrow" style="margin:6px 0 10px">Money &amp; tools</div><div class="hub six">${PER.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k] || IC.budget}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   $("#main").innerHTML = h;
 }
@@ -1668,15 +1669,76 @@ async function bkSave(msg){
   catch(e){ const cur = await gh(cfg.room, P(BKP)); const theirs = JSON.parse(decode(cur.content)); const ids = new Set((S.co.lines || []).map(l => l.id));
     (theirs.lines || []).forEach(l => { if (!ids.has(l.id) && !(S.co.removed || []).includes(l.id)) S.co.lines.push(l); }); const r = await put(cur.sha); BK.sha = r.content.sha; }
 }
-async function booksPage(){
+async function booksPage(arg){
+  if (!S.ents && cfg.token){ try{ S.ents = JSON.parse(decode((await gh(cfg.room, P("eddie-private/company/entities.json"))).content)); }catch(e){} }
+  const cos = qbCos(); arg = arg || (cos[0] && cos[0][0]) || "elk";
+  const hand = (cos.find(x => x[0] === arg) || [])[3] || !cos.length;
+  if (!hand) return qbBooks(arg);
   mark("books");
   $("#main").innerHTML = '<p class="muted">Opening the books…</p>';
   try{ const f = await gh(cfg.room, P(BKP)); BK.sha = f.sha; S.co = JSON.parse(decode(f.content)); }
   catch(e){ if (e.status !== 404){ $("#main").innerHTML = `<div class="notice">Couldn't open the books. ${esc(e.message)}</div>`; return; } S.co = S.co || { name: "My company", lines: [], files: [] }; }
-  if (location.hash.slice(1) !== "books") return;
+  if (!/^books/.test(location.hash.slice(1))) return;
   bkDraw();
 }
-function bkDraw(){
+
+/* ---------- Books from QuickBooks (Eddie only). QuickBooks is the record; the app only shows results.
+   Numbers are encrypted: Claude locks each update with the Books public key; only this app, with Eddie's code, can open it.
+   Files (private repo): eddie-private/books/lock.json (public key + private key locked by the code), eddie-private/books/<co>.enc.json ---------- */
+const QB_LOCK = "eddie-private/books/lock.json", qbCos = () => { const E = (S.ents && S.ents.entities) || [], B = (S.ents && S.ents.books) || []; return B.map(b => { const e = E.find(x => x.code === b.code) || {}; return [b.id, b.code, e.name || b.code, b.hand]; }); };
+const qbB = { u8: b => Uint8Array.from(atob(b), c => c.charCodeAt(0)), b64: a => { let s = ""; new Uint8Array(a).forEach(x => s += String.fromCharCode(x)); return btoa(s); } };
+function qbTabs(cur){ return `<div class="qb-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px">${qbCos().map(([k, c, n, hand]) => `<button class="btn ${k === cur ? "" : "line"} sm" onclick="go('books/${esc(k)}')">${esc(c)} · ${esc(n)}${hand ? " (hand entries for now)" : ""}</button>`).join("")}</div>`; }
+async function qbWrapKey(code, salt){ const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); }
+async function qbSealPriv(pkcs8, code){ const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await qbWrapKey(code, salt), pkcs8); return { salt: qbB.b64(salt), iv: qbB.b64(iv), ct: qbB.b64(ct), iter: 310000 }; }
+async function qbOpenPriv(L, code){ const w = L.priv; const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: qbB.u8(w.iv) }, await qbWrapKey(code, qbB.u8(w.salt)), qbB.u8(w.ct));
+  return crypto.subtle.importKey("pkcs8", raw, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]); }
+async function qbGetLock(){ try{ const f = await gh(cfg.room, P(QB_LOCK)); return { L: JSON.parse(decode(f.content)), sha: f.sha }; }catch(e){ if (e.status === 404) return null; throw e; } }
+async function qbMakeLock(){
+  const kp = await crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["encrypt", "decrypt"]);
+  const L = { v: 1, alg: "RSA-OAEP-256 + AES-256-GCM", made: new Date().toISOString(), pub: qbB.b64(await crypto.subtle.exportKey("spki", kp.publicKey)), priv: await qbSealPriv(await crypto.subtle.exportKey("pkcs8", kp.privateKey), CODE) };
+  await gh(cfg.room, P(QB_LOCK), { method: "PUT", body: JSON.stringify({ message: "Books lock", content: b64u(JSON.stringify(L, null, 1)) }) }); return L; }
+async function qbRewrap(oldC, newC){ const g = await qbGetLock(); if (!g) return; const w = g.L.priv;
+  const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: qbB.u8(w.iv) }, await qbWrapKey(oldC, qbB.u8(w.salt)), qbB.u8(w.ct));
+  g.L.priv = await qbSealPriv(raw, newC); g.L.rewrapped = new Date().toISOString();
+  await gh(cfg.room, P(QB_LOCK), { method: "PUT", body: JSON.stringify({ message: "Books lock", content: b64u(JSON.stringify(g.L, null, 1)), sha: g.sha }) }); }
+async function qbOpen(L, E){ const pk = await qbOpenPriv(L, CODE); const k = await crypto.subtle.decrypt({ name: "RSA-OAEP" }, pk, qbB.u8(E.ek));
+  const ak = await crypto.subtle.importKey("raw", k, "AES-GCM", false, ["decrypt"]); const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: qbB.u8(E.iv) }, ak, qbB.u8(E.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+function qbRows(rows, opts = {}){
+  return `<table class="kv qb">${(rows || []).map(r => { const lv = Math.max(0, r.level || 0), sum = r.kind === "Summary" || /^total|^net /i.test(r.label || ""), head = r.kind === "Header";
+    const v = r.value == null || r.value === "" ? "" : usd(+r.value);
+    return `<tr class="${sum ? "qb-sum" : ""}${head ? " qb-head" : ""}"><td style="padding-left:${10 + lv * 16}px">${sum || head ? "<b>" : ""}${esc(r.label || "")}${sum || head ? "</b>" : ""}</td><td style="text-align:right;white-space:nowrap">${sum ? "<b>" : ""}${v}${sum ? "</b>" : ""}</td></tr>`; }).join("")}</table>`; }
+async function qbBooks(co){
+  mark("books"); const C = qbCos().find(x => x[0] === co) || [co, co.toUpperCase(), co.toUpperCase()];
+  const here = () => ["books", "books/" + co].includes(location.hash.slice(1));
+  let h = `<div class="head"><div><div class="eyebrow">Money</div><h1>Books</h1><div class="sub">QuickBooks is the record. This page shows the results, locked with your code.</div></div></div>` + qbTabs(co);
+  if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
+  if (!CODE){ $("#main").innerHTML = h + `<div class="notice">Sign in with your code to open the books. (Face ID alone can't unlock them on this device yet.)</div>`; return; }
+  $("#main").innerHTML = h + '<p class="muted">Opening the books…</p>';
+  let g; try{ g = await qbGetLock(); }catch(e){ $("#main").innerHTML = h + `<div class="notice">Couldn't open the books. ${esc(e.message)}</div>`; return; }
+  if (!g){ try{ g = { L: await qbMakeLock() }; toast("Books lock set up on this device"); }catch(e){ $("#main").innerHTML = h + `<div class="notice">Couldn't set up the books lock. ${esc(e.message)}</div>`; return; } }
+  if (!here()) return;
+  let E = null; try{ E = JSON.parse(decode((await gh(cfg.room, P("eddie-private/books/" + co + ".enc.json"))).content)); }catch(e){ if (e.status !== 404){ $("#main").innerHTML = h + `<div class="notice">Couldn't open the books. ${esc(e.message)}</div>`; return; } }
+  if (!E){ $("#main").innerHTML = h + `<div class="card"><h3>${esc(C[2])}</h3><p class="muted">The lock is set up. The first numbers show here after Claude's next update from QuickBooks.</p></div>`; return; }
+  let D; try{ D = await qbOpen(g.L, E); }
+  catch(e){ $("#main").innerHTML = h + `<div class="card"><h3>Your code changed since the books were locked</h3><p class="muted">Type your old code once to move the lock to your new code.</p><input id="qbOld" type="password" autocomplete="off" placeholder="Old code" style="max-width:260px"> <button class="btn" id="qbFix">Move lock</button></div>`;
+    $("#qbFix").onclick = async () => { try{ await qbRewrap($("#qbOld").value.trim(), CODE); toast("Done"); qbBooks(co); }catch(x){ toast("That isn't the old code"); } }; return; }
+  if (!here()) return;
+  const P_ = D.pending || {}, ytd = D.pl || {}, bs = D.bs || {};
+  h += `<div class="card" style="margin-bottom:16px"><div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline"><b style="font-family:var(--disp);font-size:20px">${esc(D.company || C[2])}</b><span class="dim">Updated from QuickBooks ${esc(D.updated_label || D.updated || "")}</span>${D.reconciled_through ? `<span class="tag">Matched to bank through ${esc(D.reconciled_through)}</span>` : `<span class="tag red">Not matched to a bank statement yet</span>`}</div><div class="dim" style="font-size:12.5px;margin-top:6px">${esc(D.source || "")}</div></div>`;
+  h += `<div class="grid g4"><div class="card stat"><b class="num">${usd(D.cash_total || 0)}</b><span>Cash${D.cash_asof ? " · " + esc(D.cash_asof) : ""}</span></div><div class="card stat"><b class="num">${usd(D.dev_costs || 0)}</b><span>Land + development costs</span></div><div class="card stat"><b class="num">${usd(D.partner_capital || 0)}</b><span>Partner capital</span></div><div class="card stat ${(P_.count || 0) ? "gold" : ""}"><b class="num">${P_.count || 0}</b><span>Waiting for your OK${P_.total ? " · " + usd(P_.total) : ""}</span></div></div>`;
+  if ((D.alerts || []).length) h += `<div class="notice" style="margin-top:16px">${D.alerts.map(a => "• " + esc(a)).join("<br>")}</div>`;
+  if ((P_.groups || []).length) h += `<div class="card" style="margin-top:16px"><h3>Waiting for your OK</h3><p class="muted" style="margin-top:-4px">Approve in this chat with Claude. Nothing posts without your yes.</p><table class="kv">${P_.groups.map(x => `<tr><td>${esc(x.label)}<div class="dim" style="font-size:12.5px">${x.n} item${x.n === 1 ? "" : "s"}</div></td><td style="text-align:right">${usd(x.total)}</td></tr>`).join("")}</table></div>`;
+  h += `<div class="cols" style="margin-top:16px"><div class="card"><h3>Profit &amp; loss</h3><div class="dim" style="font-size:12.5px;margin:-4px 0 8px">${esc(ytd.period || "")} · ${esc(D.basis || "")} · every line from QuickBooks</div>${(ytd.rows || []).length ? qbRows(ytd.rows) : '<p class="muted">No activity yet.</p>'}</div>`;
+  h += `<div class="card"><h3>Balance sheet</h3><div class="dim" style="font-size:12.5px;margin:-4px 0 8px">As of ${esc(bs.as_of || "")}</div>${(bs.rows || []).length ? qbRows(bs.rows) : '<p class="muted">No balances yet.</p>'}</div></div>`;
+  if ((D.todo || []).length) h += `<div class="card" style="margin-top:16px"><h3>To do</h3>${D.todo.map(t => `<div style="padding:6px 0;border-top:1px solid var(--line)">${esc(t)}</div>`).join("")}</div>`;
+  h += `<p class="dim" style="font-size:12.5px;margin-top:14px">QuickBooks is the main record. No bank account numbers, tax IDs or single transactions are kept here.${D.qb_url ? ` <a href="${esc(D.qb_url)}" target="_blank" rel="noopener">Open QuickBooks ↗</a>` : ""}</p>`;
+  $("#main").innerHTML = h;
+}
+
+function bkDraw(){ bkDraw0(); const m = $("#main"); if (m && /^books/.test(location.hash.slice(1))) m.insertAdjacentHTML("afterbegin", qbTabs("elk")); }
+function bkDraw0(){
   const C = S.co, L = (C.lines || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const years = [...new Set(L.map(l => (l.date || "").slice(0, 4)).filter(y => y >= "2027").concat([BK.y, "2027", String(new Date().getFullYear())]).filter(y => y >= "2027"))].sort().reverse();
   const Y = L.filter(l => (l.date || "").startsWith(BK.y)), inc = Y.filter(l => l.type === "income").reduce((s, l) => s + +l.amount, 0), exp = Y.filter(l => l.type === "expense").reduce((s, l) => s + +l.amount, 0);
@@ -1909,7 +1971,7 @@ ${lpCard()}
    <p style="margin:0 0 6px"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</p>
    <p style="margin:0"><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</p></div></div>`;
   $("#s-key").onclick = async () => { const t = $("#s-tok").value.replace(/\s+/g, ""); if (!t) return toast("Paste the key first"); await sealKey(CODE, t); cfg.token = t; toast("Key saved"); refresh(); };
-  $("#s-code").onclick = async () => { const a = $("#s-c1").value.trim(); if (a.length < 8) return toast("Use at least 8 characters"); if (a !== $("#s-c2").value.trim()) return toast("The codes don't match"); await sealKey(a, cfg.token); CODE = a; const hadF = FID.has(ME); FID.forget(ME); toast("Code changed"); settings(); if (hadF) fidOffer(ME, a); };
+  $("#s-code").onclick = async () => { const a = $("#s-c1").value.trim(); if (a.length < 8) return toast("Use at least 8 characters"); if (a !== $("#s-c2").value.trim()) return toast("The codes don't match"); await sealKey(a, cfg.token); try{ await qbRewrap(CODE, a); }catch(x){} CODE = a; const hadF = FID.has(ME); FID.forget(ME); toast("Code changed"); settings(); if (hadF) fidOffer(ME, a); };
   $("#s-repo").onclick = () => { cfg.finds = $("#s-f").value.trim(); cfg.room = $("#s-r").value.trim(); LS.set("cfg", { finds: cfg.finds, room: cfg.room }); toast("Saved"); refresh(); };
   lpWire(); pubWire(); invWire();
   $("#s-wipe").onclick = () => { localStorage.removeItem(VKEY); scrubPlain(); lock(); };

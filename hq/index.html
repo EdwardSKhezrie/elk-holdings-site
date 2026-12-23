@@ -487,6 +487,7 @@ const IC = {
   room: '<svg viewBox="0 0 24 24"><path d="M6 3.5h8.5L18.5 7.5V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5"/></svg>',
   budget: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="1.5"/><circle cx="12" cy="12.25" r="2.6"/><path d="M6.5 9.5v5.5M17.5 9.5v5.5"/></svg>',
   updates: '<svg viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H9.5L5.5 19.5V16H4z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg>',
+  capital: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 7V5.5A1.5 1.5 0 019.5 4h5A1.5 1.5 0 0116 5.5V7M3 12h18"/></svg>',
   brokers: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.5a3 3 0 010 5.8M17.5 14.8c1.7.7 2.8 2.3 3 4.7"/></svg>',
   active: '<svg viewBox="0 0 24 24"><path d="M4 20.5h16M6 20.5V10l6-5 6 5v10.5"/><path d="M10 20.5v-5h4v5M9.5 11.5h5"/></svg>',
   stocks: '<svg viewBox="0 0 24 24"><path d="M3.5 19.5h17"/><path d="M4.5 15.5l4.5-4.5 3.5 3 6.5-7"/><path d="M15 7h4v4"/></svg>',
@@ -498,11 +499,11 @@ const IC = {
   eddie: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'
 };
 const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["investors","Investors"],["eddie","Eddie"]];
-const LOCKED = ["books","taxes","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
+const LOCKED = ["books","taxes","capital","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
 const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Health Care"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
 const SITE_TAB = v => v === "home" ? "firm" : ["investments","realestate","fixedincome","privateequity","venture","operating","services","equities"].includes(v) ? "investments" : v === "portfolio" ? "portfolio" : v === "leadership" ? "about" : v === "contact" ? "contact" : (v === "login" || v === "room") ? "investors" : "firm";
-const EDDIE_VIEWS = ["eddie","books","taxes","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
+const EDDIE_VIEWS = ["eddie","books","taxes","capital","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
 function buildNav(){
   $("#tabbar").innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${IC[k]}${l}</button>`).join("");
   $("#ahlocked").innerHTML = `<button class="ahlock" data-go="eddie">${IC.eddie}Eddie</button>`;
@@ -513,10 +514,10 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { books: "ELK P&L", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { capital: "Investors", books: "ELK P&L", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback");
-  if (back){ const up = ["finds","room","active","brokers"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
+  if (back){ const up = ["finds","room","active","brokers","capital"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
     back.dataset.go = up[0]; back.querySelector("span").textContent = up[1]; back.style.visibility = k === "eddie" ? "hidden" : "visible"; }
 }
 function go(view){ if (location.hash !== "#" + view) location.hash = view; else route(); }
@@ -569,6 +570,7 @@ function route(){
   if (v === "active" && arg) return activePage(arg);
   if (v === "active") return activeList();
   if (v === "brokers") return brokersPage();
+  if (v === "capital") return capitalPage();
   if (v === "stocks") return stocksPage();
   if (v === "books") return booksPage();
   if (v === "taxes") return taxesPage();
@@ -949,8 +951,8 @@ function reHome(){
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const F = S.finds.slice().sort((a, b) => b.score - a.score);
   const TN = turnIds().filter(k => S.finds.some(d => d.id === k));
-  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["brokers","Brokers", "Emails to brokers · deals they send you"]];
-  h += `<div class="hub four">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}${k === "finds" && TN.length ? `<span class="badge">${TN.length}</span>` : ""}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["brokers","Brokers", "Emails to brokers · deals they send you"],["capital","Investors", "Who can put in up to $5M · companies and families"]];
+  h += `<div class="hub ${HUB.length > 4 ? "six" : "four"}">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}${k === "finds" && TN.length ? `<span class="badge">${TN.length}</span>` : ""}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   if (TN.length) h += `<div class="card" style="margin-top:18px;border-color:#E06A4E"><h3 class="yt">Your turn — ${TN.length} broker${TN.length > 1 ? "s" : ""} wrote back</h3>${TN.map(k => { const d = S.finds.find(x => x.id === k), t = S.thr[k]; return `<div class="who" style="cursor:pointer" onclick="go('finds/${esc(k)}')"><b style="font-family:var(--disp);font-size:18px">${esc(d.name)}</b>${turnBlock(t)}</div>`; }).join("")}</div>`;
   const strong = F.filter(d => d.score >= 72).length;
   const D = S.index.deals || [];
@@ -1734,6 +1736,21 @@ function bkDraw(){
     const rows = [["Date","In/Out","Category","Description","Amount","Source","Receipt"]].concat(Y.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => [l.date, l.type === "income" ? "In" : "Out", l.cat, l.desc, (l.type === "income" ? 1 : -1) * l.amount, l.src || "", l.file ? l.file.split("/").pop() : ""]));
     rows.push([], ["", "", "", "Money in", inc], ["", "", "", "Money out", -exp], ["", "", "", "Net", inc - exp]);
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = "ELK P&L " + BK.y + ".csv"; a.click(); };
+}
+
+/* ---------- Investors (Eddie only; data: eddie-private/company/re-investors.json) ---------- */
+async function capitalPage(){
+  mark("capital");
+  $("#main").innerHTML = '<p class="muted">Opening investors…</p>';
+  let D; try{ D = JSON.parse(decode((await gh(cfg.room, P("eddie-private/company/re-investors.json"))).content)); }
+  catch(e){ $("#main").innerHTML = `<div class="notice">Couldn't open the investor list. ${esc(e.message)}</div>`; return; }
+  if (location.hash.slice(1) !== "capital") return;
+  const link = u => u ? ` <a href="${esc(u)}" target="_blank" rel="noopener" style="font-size:13px">Source ↗</a>` : "";
+  let h = `<div class="head"><div><div class="eyebrow">Real Estate</div><h1>Investors</h1><div class="sub">Who can put money into our deals, up to about $5M a deal.</div></div></div>`;
+  if (D.note) h += `<div class="notice" style="margin-bottom:18px">${esc(D.note)}</div>`;
+  h += `<div class="eyebrow" style="margin:6px 0 10px">Companies (${(D.companies || []).length})</div><div class="card"><table class="kv">${(D.companies || []).map((c, i) => `<tr><td style="width:34%"><b>${i + 1}. ${esc(c.name)}</b><div class="dim" style="font-size:12.5px">${esc(c.where || "")}</div></td><td><span class="tag">${esc(c.check || "")}</span><div style="margin-top:6px;font-size:14px">${esc(c.what || "")}</div><div class="dim" style="font-size:12.5px;margin-top:4px">${esc(c.source || "")}${link(c.url)}</div></td></tr>`).join("")}</table></div>`;
+  h += `<div class="eyebrow" style="margin:22px 0 10px">Families (${(D.families || []).length})</div><div class="card"><table class="kv">${(D.families || []).map((c, i) => `<tr><td style="width:34%"><b>${i + 1}. ${esc(c.name)}</b><div class="dim" style="font-size:12.5px">${esc(c.vehicle || "")}</div></td><td><div style="font-size:14px">${esc(c.what || "")}</div><div class="dim" style="font-size:12.5px;margin-top:4px">${esc(c.source || "")}${link(c.url)}</div></td></tr>`).join("")}</table></div>`;
+  $("#main").innerHTML = h;
 }
 
 /* ---------- Taxes (Eddie only; data: eddie-private/company/taxes.json. Real tax files live in OneDrive and QuickBooks, never here) ---------- */

@@ -1383,7 +1383,7 @@ async function openWithData(p){
   Object.assign(DEALS,p.deals||{});Object.assign(EXAMPLES,p.examples||{});Object.assign(DESC,p.desc||{});Object.assign(IMG,p.images||{});
   PK=p.pk||null;OPEN_SEC=null;try{const pr=await pxGet(p,"prices");Object.assign(PRICES,pr)}catch(x){}
   try{HIST=await pxGet(p,"history")}catch(x){}
-  document.getElementById("loginErr").textContent="";session=p.investor;openRoom();
+  document.getElementById("loginErr").textContent="";session=p.investor;window.__elkOwner=!!(p.investor&&p.investor.owner);try{if(parent!==window&&typeof parent.elkPortal==="function")parent.elkPortal(window.__elkOwner)}catch(x){}openRoom();
 }
 fidButton(document.getElementById("fidBtn"),document.getElementById("fidOff"),document.getElementById("loginErr"),signInWith);
 document.getElementById("logout").addEventListener("click",()=>{location.reload()});

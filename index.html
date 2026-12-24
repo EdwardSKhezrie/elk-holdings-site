@@ -91,6 +91,7 @@ nav .login:hover{background:var(--gold);color:var(--bg)}
 
 /* Sections */
 section.sec{padding-block:110px;border-bottom:1px solid var(--line)}
+section.sec{scroll-margin-top:var(--hdr,76px)}
 .sec-head{display:grid;grid-template-columns:1fr 1.2fr;gap:48px;align-items:end;margin-bottom:64px}
 .sec-head p{color:var(--muted);font-size:1.08rem;max-width:56ch}
 .sec-head .eyebrow{margin-bottom:18px;display:block}
@@ -1300,6 +1301,7 @@ function model(d,price,build){
 
 /* Navigation: each page is its own view; links point at a section id and open the page that holds it */
 let session=null;
+{const H=document.querySelector("header.top"),f=()=>document.documentElement.style.setProperty("--hdr",Math.ceil(H.getBoundingClientRect().height)+"px");f();addEventListener("resize",f)}
 const PAGE_OF={top:"home",firm:"home",approach:"home",process:"home",platform:"investments",realestate:"realestate",fixedincome:"fixedincome",privateequity:"privateequity",venture:"venture",operating:"operating",services:"services",equities:"equities",portfolio:"portfolio",leadership:"leadership",contact:"contact"};
 const FIRST={home:"top",investments:"platform"};
 function go(v,to){

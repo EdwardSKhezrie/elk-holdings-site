@@ -1407,7 +1407,7 @@ function partnerItems(){
 }
 function openRoom(){
   const items=partnerItems();
-  document.getElementById("roomWho").textContent="Signed in as "+session.name+" · "+session.role;
+  document.getElementById("roomWho").textContent="Signed in as "+session.name+" · "+session.role;{let eb=document.getElementById("eddieGo");if(window.__elkOwner&&parent!==window&&typeof parent.go==="function"){if(!eb){eb=document.createElement("button");eb.id="eddieGo";eb.className="btn";eb.style.cssText="margin:0 0 14px;display:inline-flex;gap:6px;align-items:center";eb.textContent="Open Eddie tab \u2192";eb.onclick=()=>{try{parent.elkPortal(true);parent.go("eddie")}catch(x){}};const w=document.getElementById("roomWho");w.parentNode.insertBefore(eb,w)}}else if(eb)eb.remove()}
   document.getElementById("roomTitle").textContent=session.promote?"My Share of ELK":"My Investments";
   const cost=items.reduce((a,x)=>a+x.cost,0),value=items.reduce((a,x)=>a+x.value,0),gain=Math.abs(value-cost)<1?0:value-cost;
   const cats=[...new Set(items.map(x=>x.cat))];const hasMkt=items.some(x=>x.cat==="Public Markets"||(x.key[0]==="o"&&!/Operating/.test(x.name)));const first=[...items.map(x=>x.bought).filter(Boolean),hasMkt?PRICES.buyDate:""].filter(Boolean).sort()[0]||"";const dayT=items.reduce((a,x)=>a+(x.day||0),0);

@@ -501,8 +501,9 @@ const IC = {
 };
 const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["investors","Investors"],["eddie","Eddie"]];
 /* The Eddie tab only shows after the owner signs in to the investor portal (flag lives in his encrypted portal data). */
-const ownerOn = () => { try{ return sessionStorage.getItem("elk-owner") === "1"; }catch(e){ return false; } };
-window.elkPortal = on => { try{ on ? sessionStorage.setItem("elk-owner", "1") : sessionStorage.removeItem("elk-owner"); }catch(e){} buildNav(); mark(cur); };
+let OWNER = false;
+const ownerOn = () => { if (OWNER) return true; try{ return sessionStorage.getItem("elk-owner") === "1"; }catch(e){ return false; } };
+window.elkPortal = on => { OWNER = !!on; try{ on ? sessionStorage.setItem("elk-owner", "1") : sessionStorage.removeItem("elk-owner"); }catch(e){} buildNav(); mark(cur); };
 const LOCKED = ["books","taxes","capital","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
 const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Health Care"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
@@ -546,12 +547,13 @@ $("#sitef").addEventListener("load", () => {
       const wrapped = function(v, to){ const r = orig.apply(this, arguments); const t = SITE_TAB(v === "login" && w.session ? "room" : v); if (!EDDIE_VIEWS.includes(cur) && t !== cur){ cur = t; try{ history.replaceState(null, "", "#" + t); }catch(e){} mark(t); } return r; };
       wrapped._elk = true; w.go = wrapped;
     }
-    if (!w.__elkOwner && ownerOn()){ try{ sessionStorage.removeItem("elk-owner"); }catch(x){} buildNav(); mark(cur); }
+    if (!w.__elkOwner && ownerOn()){ OWNER = false; try{ sessionStorage.removeItem("elk-owner"); }catch(x){} buildNav(); mark(cur); }
     siteReady = true;
     if (sitePending){ const a = sitePending; sitePending = null; try{ w.go(a[0], a[1]); }catch(e){} }
   }catch(e){ siteReady = false; }
 });
 let cur = "firm";
+setInterval(() => { try{ const w = $("#sitef").contentWindow; if (w && w.__elkOwner && !ownerOn()) window.elkPortal(true); }catch(e){} }, 1500);
 function route(){
   const h = decodeURIComponent(location.hash.slice(1)) || "firm";
   const [v, ...rest] = h.split("/"); const arg = rest.join("/");

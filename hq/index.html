@@ -2367,5 +2367,6 @@ buildNav(); counts(); route();
 setInterval(() => { if (document.visibilityState === "visible" && unlocked()) refresh(); }, 10 * 60 * 1000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(() => {});
 </script>
+<script src="/native.js?v=cc21557c46" defer></script>
 <script src="/auto-update.js?v=ee49cc58a3" defer></script>
 </body></html>

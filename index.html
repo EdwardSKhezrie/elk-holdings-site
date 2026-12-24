@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="ELK Acquisitions is a family office. Real estate is our main business, run hands-on, alongside fixed income, private equity, venture capital, operating businesses, service and trade companies and public equities.">
+<meta name="description" content="ELK Acquisitions is a family office. Real estate is our main business, run hands-on, alongside fixed income, private equity, venture capital, service and trade companies and public equities.">
 <link rel="icon" href="crest-icon.jpg?v=3957bbaf1a">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#000000">
@@ -336,7 +336,6 @@ footer.site-foot{border-top:1px solid var(--line);padding-block:64px 32px;color:
 
 
 /* Areas + category sections */
-.inv-note{color:var(--muted);font-size:.86rem;margin:22px 0 0}.inv-note a{color:var(--gold-hi)}
 .areas{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
 .area{background:var(--bg);padding:34px 28px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink);min-width:0;transition:background .3s}
 .area:hover{background:var(--surface)}
@@ -360,17 +359,26 @@ footer.site-foot{border-top:1px solid var(--line);padding-block:64px 32px;color:
 .type dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .type dt{font-family:var(--mark);font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
 .type dd{margin:0;color:var(--muted);font-size:.92rem}
-.area-re{grid-column:span 2;grid-row:span 3;padding:0 40px 38px;gap:12px;background:linear-gradient(160deg,rgba(201,164,92,.13),transparent 58%),var(--surface)}
-.area-re:hover{background:linear-gradient(160deg,rgba(201,164,92,.19),transparent 62%),var(--surface)}
-.area-re h3{font-size:clamp(2.5rem,4.4vw,3.5rem);line-height:1.05;color:var(--gold-hi)}.area-re>p{flex:none;font-size:1.05rem;max-width:42ch;margin:0}
-.re-art{display:block;width:calc(100% + 80px);margin:26px -40px 20px;height:auto;fill:none;stroke:var(--gold);stroke-width:1.1;opacity:.75}.re-art .f{stroke-width:.6;opacity:.45}
-.re-list{display:block;margin:12px 0 4px;border-top:1px solid var(--line-2)}.re-list>span{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line-2)}
-.re-list b{font-family:var(--display);font-weight:500;font-size:1.25rem}.re-list i{font-style:normal;color:var(--muted);font-size:.92rem}
-.re-now{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0 8px;font-size:.95rem}.re-now em{font-style:normal;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border:1px solid var(--gold);color:var(--gold-hi)}
-.areas-all .area:not(.area-re){padding:30px 30px 32px}.areas-all .area:not(.area-re) .n{margin-bottom:auto;padding-bottom:26px}.areas-all .area:not(.area-re) p{flex:none}.areas-all .cnt{margin-top:auto}
-.areas-all .area:not(.area-re) .cnt{margin-top:10px}.inv-note{max-width:90ch;line-height:1.6}
+.iv-hero{position:relative;display:flex;align-items:flex-end;min-height:min(64vh,620px);overflow:hidden;scroll-margin-top:var(--hdr,76px)}
+.iv-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+.iv-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12) 20%,rgba(0,0,0,.5) 62%,#000 100%)}
+.iv-hero .wrap{position:relative;z-index:1;width:100%;padding-block:120px 54px}
+.iv-hero h1{font-family:var(--display);font-weight:400;font-size:clamp(3rem,7vw,5.4rem);line-height:1;margin:0 0 18px}
+.iv-hero p{font-size:clamp(1.1rem,1.7vw,1.35rem);line-height:1.5;max-width:36ch;margin:0;color:var(--ink)}
+.iv{padding-block:84px 110px}
+.iv-lead{display:grid;grid-template-columns:1fr 1.6fr;gap:48px;align-items:baseline;margin-bottom:48px;padding-right:34px}.iv-lead h2{font-size:clamp(2.1rem,3.6vw,3rem);margin:0}
+.iv-lead p{font-size:1.15rem;line-height:1.65;color:var(--ink);max-width:58ch;margin:0}.iv-more{display:inline-block;margin-top:18px;color:var(--gold-hi);text-underline-offset:5px;text-decoration-thickness:1px}
+.iv-figs{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.iv-figs figure{margin:0}.iv-figs img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;filter:brightness(.86) saturate(.82)}
+.iv-figs h3{font-size:1.6rem;margin:20px 0 8px}.iv-figs p{margin:0;color:var(--muted);line-height:1.6;max-width:36ch}
+.iv-l2{margin:104px 0 30px}
+.iv-rows a{display:grid;grid-template-columns:1fr 1.6fr;gap:48px;align-items:baseline;padding:22px 34px 22px 0;border-top:1px solid var(--line-2);text-decoration:none;color:var(--ink);position:relative}
+.iv-rows h3{font-size:1.6rem;margin:0}.iv-rows p{margin:0;color:var(--muted)}.iv-rows span{position:absolute;right:0;top:26px;color:var(--gold);transition:transform .25s}
+.iv-rows a:hover h3{color:var(--gold-hi)}.iv-rows a:hover span{transform:translateX(5px)}
+.iv-note{color:var(--dim);font-size:.84rem;line-height:1.65;max-width:92ch;margin:56px 0 0}.iv-note a{color:var(--muted)}
+@media (max-width:820px){.iv-hero{min-height:58vh}.iv{padding-block:52px 72px}.iv-lead,.iv-rows a{grid-template-columns:1fr;gap:10px}.iv-lead{margin-bottom:34px;padding-right:0}.iv-figs{grid-template-columns:1fr;gap:44px}.iv-l2{margin:72px 0 24px}.iv-rows a{gap:4px}}
+@media (prefers-reduced-motion:reduce){.iv-rows span{transition:none}}
 @media (max-width:900px){.areas{grid-template-columns:1fr 1fr}.cat-head{grid-template-columns:1fr;gap:16px}.types{grid-template-columns:1fr}}
-@media (max-width:520px){.areas{grid-template-columns:1fr}.area-re{grid-column:auto;grid-row:auto;padding:0 24px 30px}.re-art{width:calc(100% + 48px);margin-inline:-24px}.re-list>span{grid-template-columns:1fr;gap:2px}.areas-all .area:not(.area-re){padding:26px 24px}.type dl{grid-template-columns:1fr}}
+@media (max-width:520px){.areas{grid-template-columns:1fr}.type dl{grid-template-columns:1fr}}
 
 
 /* Pages */
@@ -708,7 +716,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
       <p class="statement">A family office built to move when others wait.</p>
     </div>
     <div class="body">
-      <p>ELK Acquisitions is a <strong>family office</strong>. Our main business is <strong>real estate that we find, buy and run ourselves</strong>. We also invest in fixed income, private equity, venture capital, operating businesses, service and trade companies and public equities. In everything we do, we look for the same thing: situations where the price has fallen behind the value.</p>
+      <p>ELK Acquisitions is a <strong>family office</strong>. Our main business is <strong>real estate that we find, buy and run ourselves</strong>. We also invest in fixed income, private equity, venture capital, service and trade companies and public equities. In everything we do, we look for the same thing: situations where the price has fallen behind the value.</p>
       <p>The firm was founded by Eddie Khezrie in New Jersey and draws on the Khezrie family's long history of building and running businesses. That background shapes how we invest: we think like owners and operators, not just buyers.</p>
       <p>We are a partnership, not a fund. Our partners know the deal, see the progress, and hear from us every month. We put our own capital in alongside theirs, and we only make money when they make money.</p>
     </div>
@@ -753,29 +761,27 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 
 <!-- PAGE: investments -->
 <div class="view page" id="v-investments" hidden>
-<section class="sec" id="platform">
+<section class="iv-hero" id="platform">
+  <img src="https://images.unsplash.com/photo-1767749571633-a2cc27da2f21?w=2000&amp;h=1100&amp;fit=crop&amp;q=78&amp;auto=format" srcset="https://images.unsplash.com/photo-1767749571633-a2cc27da2f21?w=1000&amp;h=550&amp;fit=crop&amp;q=78&amp;auto=format 1000w, https://images.unsplash.com/photo-1767749571633-a2cc27da2f21?w=2000&amp;h=1100&amp;fit=crop&amp;q=78&amp;auto=format 2000w" sizes="100vw" width="2000" height="1100" alt="New York City at dusk" fetchpriority=high referrerpolicy="no-referrer">
+  <div class="wrap"><h1>Investments</h1><p>We buy, improve and run real estate. We also invest in private companies, credit and public markets.</p></div>
+</section>
+<section class="iv">
   <div class="wrap">
-    <div class="sec-head">
-      <div><span class="eyebrow">Investments</span><h2>What we invest in</h2></div>
-      <p>Real estate is our main business, and we run it ourselves. We also invest across six other areas. In all of them we look for the same thing: a price that has fallen behind the value.</p>
+    <div class="iv-lead"><h2>Real estate</h2><div><p>This is our main business. We look for buildings and land where the price has fallen well below what the property can be worth, and we do the work to close that gap ourselves.</p><a class="iv-more" href="#realestate">More on real estate</a></div></div>
+    <div class="iv-figs">
+      <figure><img src="https://images.unsplash.com/photo-1516182715020-07f5d1eeba54?w=900&amp;h=680&amp;fit=crop&amp;q=78&amp;auto=format" srcset="https://images.unsplash.com/photo-1516182715020-07f5d1eeba54?w=450&amp;h=340&amp;fit=crop&amp;q=78&amp;auto=format 450w, https://images.unsplash.com/photo-1516182715020-07f5d1eeba54?w=900&amp;h=680&amp;fit=crop&amp;q=78&amp;auto=format 900w" sizes="(max-width:820px) 100vw, 380px" width="900" height="680" alt="Office building at night" loading=lazy referrerpolicy="no-referrer"><figcaption><h3>Office</h3><p>Well-located buildings with space to fill. We buy at a low price, improve them and lease them up.</p></figcaption></figure>
+      <figure><img src="https://images.unsplash.com/photo-1569244379392-443826d4721b?w=900&amp;h=680&amp;fit=crop&amp;q=78&amp;auto=format" srcset="https://images.unsplash.com/photo-1569244379392-443826d4721b?w=450&amp;h=340&amp;fit=crop&amp;q=78&amp;auto=format 450w, https://images.unsplash.com/photo-1569244379392-443826d4721b?w=900&amp;h=680&amp;fit=crop&amp;q=78&amp;auto=format 900w" sizes="(max-width:820px) 100vw, 380px" width="900" height="680" alt="Corner storefront in New York City" loading=lazy referrerpolicy="no-referrer"><figcaption><h3>Retail</h3><p>Shopping centers and storefronts that need the right tenants and an owner who pays attention.</p></figcaption></figure>
+      <figure><img src="https://images.unsplash.com/photo-1693661391267-ad955aeeb564?w=900&amp;h=680&amp;fit=crop&amp;q=78&amp;auto=format" srcset="https://images.unsplash.com/photo-1693661391267-ad955aeeb564?w=450&amp;h=340&amp;fit=crop&amp;q=78&amp;auto=format 450w, https://images.unsplash.com/photo-1693661391267-ad955aeeb564?w=900&amp;h=680&amp;fit=crop&amp;q=78&amp;auto=format 900w" sizes="(max-width:820px) 100vw, 380px" width="900" height="680" alt="Building under construction at night" loading=lazy referrerpolicy="no-referrer"><figcaption><h3>Development</h3><p>Land we take through approvals, then build on or sell. A residential site in New York City is in approvals now.</p></figcaption></figure>
     </div>
-    <div class="areas areas-all">
-      <a class="area area-re" href="#realestate">
-        <svg class="re-art" viewBox="0 0 620 254" aria-hidden="true" preserveAspectRatio="xMinYMax meet"><path d="M40 250V118H136V250"/><path class="f" d="M56.0 126V224"/><path class="f" d="M72.0 126V224"/><path class="f" d="M88.0 126V224"/><path class="f" d="M104.0 126V224"/><path class="f" d="M120.0 126V224"/><path class="f" d="M40 130.3H136"/><path class="f" d="M40 142.7H136"/><path class="f" d="M40 155.0H136"/><path class="f" d="M40 167.3H136"/><path class="f" d="M40 179.6H136"/><path class="f" d="M40 192.0H136"/><path class="f" d="M40 204.3H136"/><path class="f" d="M40 216.6H136"/><path d="M40 224H136"/><path d="M150 250V44H234V250"/><path d="M167 44V28H217V44M192 28V2"/><path class="f" d="M162.0 52V224"/><path class="f" d="M174.0 52V224"/><path class="f" d="M186.0 52V224"/><path class="f" d="M198.0 52V224"/><path class="f" d="M210.0 52V224"/><path class="f" d="M222.0 52V224"/><path class="f" d="M150 56.3H234"/><path class="f" d="M150 68.7H234"/><path class="f" d="M150 81.0H234"/><path class="f" d="M150 93.3H234"/><path class="f" d="M150 105.6H234"/><path class="f" d="M150 118.0H234"/><path class="f" d="M150 130.3H234"/><path class="f" d="M150 142.6H234"/><path class="f" d="M150 155.0H234"/><path class="f" d="M150 167.3H234"/><path class="f" d="M150 179.6H234"/><path class="f" d="M150 191.9H234"/><path class="f" d="M150 204.3H234"/><path class="f" d="M150 216.6H234"/><path d="M150 224H234"/><path d="M248 250V146H368V250"/><path class="f" d="M265.1 154V224"/><path class="f" d="M282.3 154V224"/><path class="f" d="M299.4 154V224"/><path class="f" d="M316.6 154V224"/><path class="f" d="M333.7 154V224"/><path class="f" d="M350.9 154V224"/><path class="f" d="M248 157.8H368"/><path class="f" d="M248 169.6H368"/><path class="f" d="M248 181.5H368"/><path class="f" d="M248 193.3H368"/><path class="f" d="M248 205.1H368"/><path class="f" d="M248 216.9H368"/><path d="M248 224H368"/><path d="M382 250V84H452V250"/><path class="f" d="M396.0 92V224"/><path class="f" d="M410.0 92V224"/><path class="f" d="M424.0 92V224"/><path class="f" d="M438.0 92V224"/><path class="f" d="M382 96.1H452"/><path class="f" d="M382 108.1H452"/><path class="f" d="M382 120.2H452"/><path class="f" d="M382 132.3H452"/><path class="f" d="M382 144.3H452"/><path class="f" d="M382 156.4H452"/><path class="f" d="M382 168.5H452"/><path class="f" d="M382 180.6H452"/><path class="f" d="M382 192.6H452"/><path class="f" d="M382 204.7H452"/><path class="f" d="M382 216.8H452"/><path d="M382 224H452"/><path d="M466 250V176H576V250"/><path class="f" d="M484.3 184V224"/><path class="f" d="M502.7 184V224"/><path class="f" d="M521.0 184V224"/><path class="f" d="M539.3 184V224"/><path class="f" d="M557.7 184V224"/><path class="f" d="M466 186.4H576"/><path class="f" d="M466 196.9H576"/><path class="f" d="M466 207.3H576"/><path class="f" d="M466 217.7H576"/><path d="M466 224H576"/><path d="M0 250H620"/></svg>
-        <span class="n">I · Our main business</span><h3>Real Estate</h3>
-        <p>We find, buy and run our own buildings and land, from the first look to the sale.</p>
-        <span class="re-list"><span><b>Development</b><i>Land we take through approvals, then build or sell</i></span><span><b>Office</b><i>Under-leased buildings, bought at a discount</i></span><span><b>Retail</b><i>Vacant or under-performing centers we can fill</i></span></span>
-        <span class="re-now"><em>Underway</em>Residential development, New York City</span>
-        <span class="cnt">See all 8 property types →</span>
-      </a>
-      <a class="area" href="#fixedincome"><span class="n">II</span><h3>Fixed Income</h3><p>Lending, debt and currencies</p><span class="cnt">9 investment types →</span></a>
-      <a class="area" href="#privateequity"><span class="n">III</span><h3>Private Equity</h3><p>Ownership in private companies</p><span class="cnt">6 investment types →</span></a>
-      <a class="area" href="#venture"><span class="n">IV</span><h3>Venture Capital</h3><p>Early-stage companies</p><span class="cnt">4 investment types →</span></a>
-      <a class="area" href="#operating"><span class="n">V</span><h3>Operating Businesses</h3><p>Companies we run hands-on</p><span class="cnt">See more →</span></a>
-      <a class="area" href="#services"><span class="n">VI</span><h3>Service &amp; Trade</h3><p>Trades, home services and wholesale</p><span class="cnt">40 business types →</span></a>
-      <a class="area" href="#equities"><span class="n">VII</span><h3>Public Equities</h3><p>Stocks and public markets</p><span class="cnt">21 investment types →</span></a>
+    <div class="iv-lead iv-l2"><h2>Beyond real estate</h2><div><p>The same discipline applies: know what something is worth, and pay less.</p></div></div>
+    <div class="iv-rows">
+      <a href="#privateequity"><h3>Private equity</h3><p>Ownership in established private companies</p><span aria-hidden="true">→</span></a>
+      <a href="#venture"><h3>Venture capital</h3><p>Early-stage companies</p><span aria-hidden="true">→</span></a>
+      <a href="#fixedincome"><h3>Fixed income</h3><p>Loans, notes and other debt</p><span aria-hidden="true">→</span></a>
+      <a href="#services"><h3>Service and trade</h3><p>Home services, trades and wholesale businesses</p><span aria-hidden="true">→</span></a>
+      <a href="#equities"><h3>Public equities</h3><p>Shares of listed companies</p><span aria-hidden="true">→</span></a>
     </div>
-    <p class="inv-note">This page describes how ELK Acquisitions invests. It is not an offer to sell, or a request to buy, any security. Current partners can see their investments in the <a href="#login" data-go="login">investor login</a>.</p>
+    <p class="iv-note">Photographs are for illustration and do not show properties owned by ELK Acquisitions. Nothing on this page is an offer to sell, or a request to buy, any security. Current partners can see their investments in the <a href="#login" data-go="login">investor login</a>.</p>
   </div>
 </section>
 </div>
@@ -785,7 +791,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <section class="sec cat-sec" id="realestate">
   <div class="wrap">
     <div class="cat-head">
-      <div><span class="eyebrow">I · Property and development</span><h2>Real Estate</h2></div>
+      <div><span class="eyebrow">Property and development</span><h2>Real Estate</h2></div>
       <p>We buy, reposition and build across property types, always looking for a price that sits below what the property can become. Below is every type of real estate we invest in and what we look for in each.</p>
     </div>
     <div class="types">
@@ -831,7 +837,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <section class="sec cat-sec" id="fixedincome">
   <div class="wrap">
     <div class="cat-head">
-      <div><span class="eyebrow">II · Lending, debt and currencies</span><h2>Fixed Income</h2></div>
+      <div><span class="eyebrow">Lending, debt and currencies</span><h2>Fixed Income</h2></div>
       <p>Fixed income means owning debt: getting paid interest and principal instead of owning the asset outright. It covers loans secured by real estate and other assets, as well as traditional bonds for steady income and liquidity, and a small amount held in other currencies to protect against a weaker dollar.</p>
     </div>
     <div class="types">
@@ -881,7 +887,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <section class="sec cat-sec" id="privateequity">
   <div class="wrap">
     <div class="cat-head">
-      <div><span class="eyebrow">III · Ownership in private companies</span><h2>Private Equity</h2></div>
+      <div><span class="eyebrow">Ownership in private companies</span><h2>Private Equity</h2></div>
       <p>Private equity means owning stakes in companies that are not traded on a stock exchange. We invest directly and alongside experienced sponsors, across company sizes and deal types.</p>
     </div>
     <div class="types">
@@ -919,7 +925,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <section class="sec cat-sec" id="venture">
   <div class="wrap">
     <div class="cat-head">
-      <div><span class="eyebrow">IV · Early-stage companies</span><h2>Venture Capital</h2></div>
+      <div><span class="eyebrow">Early-stage companies</span><h2>Venture Capital</h2></div>
       <p>Venture capital means backing young companies with high growth potential. Most of the return in venture comes from a small number of winners, so we size these investments carefully and look for founders we believe in.</p>
     </div>
     <div class="types">
@@ -941,7 +947,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
       </article>
     </div>
   </div>
-</section><div class="wrap pager"><a href="#platform" class="pn">← All investments</a><a href="#operating" class="pn">Next: Operating Businesses →</a></div>
+</section><div class="wrap pager"><a href="#platform" class="pn">← All investments</a><a href="#services" class="pn">Next: Service &amp; Trade Businesses →</a></div>
 </div>
 
 <!-- PAGE: operating -->
@@ -949,7 +955,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <section class="sec cat-sec" id="operating">
   <div class="wrap">
     <div class="cat-head">
-      <div><span class="eyebrow">V · Run hands-on by Eddie</span><h2>Operating Businesses</h2></div>
+      <div><span class="eyebrow">Run hands-on by Eddie</span><h2>Operating Businesses</h2></div>
       <p>Operating businesses are the investments Eddie runs hands-on. Today that is real estate development. Investments in other industries through public companies are covered under Public Equities, and service, trade and wholesale companies under Service &amp; Trade Businesses.</p>
     </div>
     <div class="types types1">
@@ -967,7 +973,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <section class="sec cat-sec" id="services">
   <div class="wrap">
     <div class="cat-head">
-      <div><span class="eyebrow">VI · Main Street businesses</span><h2>Service &amp; Trade Businesses</h2></div>
+      <div><span class="eyebrow">Main Street businesses</span><h2>Service &amp; Trade Businesses</h2></div>
       <p>Service and trade businesses are the companies people and buildings depend on every day: landscapers, pool services, plumbers, HVAC, cleaning, wholesale suppliers and more. We invest in established, profitable owner-run businesses in these fields, often with recurring customers and room to grow. Below is every type we look at.</p>
     </div>
     <div class="svc-look">
@@ -1044,7 +1050,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <section class="sec cat-sec" id="equities">
   <div class="wrap">
     <div class="cat-head">
-      <div><span class="eyebrow">VII · Stocks and public markets</span><h2>Public Equities</h2></div>
+      <div><span class="eyebrow">Stocks and public markets</span><h2>Public Equities</h2></div>
       <p>Public equities are shares of companies traded on stock exchanges. They give partners liquidity alongside longer-term private investments. Every holding is shown in the partner's portal with cost, current price and gain or loss.</p>
     </div>
     <div class="grp-head"><h3>Ways to invest</h3><span>7 types</span></div>
@@ -1245,8 +1251,8 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 
 <footer class="site-foot"><div class="wrap">
   <div class="foot-grid">
-    <div style="display:flex;flex-direction:column;gap:16px"><button class="mark" data-go="home" data-to="top" aria-label="ELK Acquisitions home"><img src="crest-icon.jpg?v=3957bbaf1a" alt="" class="mark-icon"><span class="mark-words"><b>ELK</b><span>ACQUISITIONS</span></span></button><p style="max-width:34ch">A family office. We buy and run real estate hands-on, and invest across six other areas.</p></div>
-    <div><h4>Firm</h4><ul><li><a href="#firm">About</a></li><li><a href="#approach">Fundamentals</a></li><li><a href="#process">Process</a></li><li><a href="#leadership">Leadership</a></li></ul></div><div><h4>Investments</h4><ul><li><a href="#realestate">Real Estate</a></li><li><a href="#fixedincome">Fixed Income</a></li><li><a href="#privateequity">Private Equity</a></li><li><a href="#venture">Venture Capital</a></li><li><a href="#operating">Operating Businesses</a></li><li><a href="#services">Service &amp; Trade</a></li><li><a href="#equities">Public Equities</a></li></ul></div>
+    <div style="display:flex;flex-direction:column;gap:16px"><button class="mark" data-go="home" data-to="top" aria-label="ELK Acquisitions home"><img src="crest-icon.jpg?v=3957bbaf1a" alt="" class="mark-icon"><span class="mark-words"><b>ELK</b><span>ACQUISITIONS</span></span></button><p style="max-width:34ch">A family office. We buy and run real estate hands-on, and invest in private companies, credit and public markets.</p></div>
+    <div><h4>Firm</h4><ul><li><a href="#firm">About</a></li><li><a href="#approach">Fundamentals</a></li><li><a href="#process">Process</a></li><li><a href="#leadership">Leadership</a></li></ul></div><div><h4>Investments</h4><ul><li><a href="#realestate">Real Estate</a></li><li><a href="#fixedincome">Fixed Income</a></li><li><a href="#privateequity">Private Equity</a></li><li><a href="#venture">Venture Capital</a></li><li><a href="#services">Service &amp; Trade</a></li><li><a href="#equities">Public Equities</a></li></ul></div>
     <div><h4>Partners</h4><ul><li><a href="#portfolio">Portfolio</a></li><li><button data-go="login">Investor Portal</button></li></ul></div>
     <div><h4>Contact</h4><ul><li>Eddie Khezrie, Founder &amp; CEO</li><li><a href="mailto:eddie@elkacquisitions.com" style="color:inherit">eddie@elkacquisitions.com</a></li><li>New Jersey · Investing Nationwide</li></ul></div>
   </div>
@@ -1302,7 +1308,7 @@ function model(d,price,build){
 /* Navigation: each page is its own view; links point at a section id and open the page that holds it */
 let session=null;
 {const H=document.querySelector("header.top"),f=()=>document.documentElement.style.setProperty("--hdr",Math.ceil(H.getBoundingClientRect().height)+"px");f();addEventListener("resize",f)}
-const PAGE_OF={top:"home",firm:"home",approach:"home",process:"home",platform:"investments",realestate:"realestate",fixedincome:"fixedincome",privateequity:"privateequity",venture:"venture",operating:"operating",services:"services",equities:"equities",portfolio:"portfolio",leadership:"leadership",contact:"contact"};
+const PAGE_OF={top:"home",firm:"home",approach:"home",process:"home",platform:"investments",realestate:"realestate",fixedincome:"fixedincome",privateequity:"privateequity",venture:"venture",operating:"investments",services:"services",equities:"equities",portfolio:"portfolio",leadership:"leadership",contact:"contact"};
 const FIRST={home:"top",investments:"platform"};
 function go(v,to){
   if(v==="login"&&session)v="room";

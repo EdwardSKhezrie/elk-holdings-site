@@ -148,6 +148,12 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:21
 .box i.n{background:rgba(227,130,111,.14);color:var(--neg)}
 .box i.q{background:rgba(227,178,111,.12);color:var(--warn)}
 .box small{display:block;color:var(--muted);font-size:13px}
+.pst .stat{cursor:default}.pst .stat b{font-size:clamp(24px,2.6vw,34px);font-family:var(--body);font-weight:500;letter-spacing:-.01em}@media (max-width:700px){.grid.pst{grid-template-columns:1fr 1fr}.pst .stat.gold{grid-column:1/-1;order:-1}}
+.hub.two.one .hubc{grid-column:1/-1;min-height:0}
+.prow{display:grid;grid-template-columns:1.1fr 1fr .6fr auto;gap:12px;align-items:end;padding:12px 0;border-top:1px solid var(--hair)}.prow:first-of-type{border-top:0}.prow>b{align-self:center}.prow .field{margin-top:0}
+.ptot{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;border-top:1px solid var(--line2);padding:14px 0 4px}.ptot small{flex-basis:100%}
+#vaBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:80;display:flex;gap:14px;align-items:center;background:#16140F;border:1px solid var(--gold);border-radius:999px;padding:8px 10px 8px 18px;font-size:14px;white-space:nowrap;max-width:94vw}#vaBar[hidden]{display:none}
+@media (max-width:700px){.prow{grid-template-columns:1fr 1fr}.prow>b{grid-column:1/-1}.prow>.btn{grid-column:1/-1;justify-self:start}}
 table.kv{width:100%;border-collapse:collapse;font-size:14.5px}
 table.kv td{padding:8px 0;border-top:1px solid var(--hair);vertical-align:top}
 table.kv tr:first-child td{border-top:0}
@@ -503,12 +509,12 @@ const TABS = [["firm","Home"],["investments","Invest"],["about","About"],["inves
 /* The Eddie tab only shows after the owner signs in to the investor portal (flag lives in his encrypted portal data). */
 let OWNER = false;
 const ownerOn = () => { if (OWNER) return true; try{ return sessionStorage.getItem("elk-owner") === "1"; }catch(e){ return false; } };
-window.elkPortal = on => { OWNER = !!on; try{ on ? sessionStorage.setItem("elk-owner", "1") : sessionStorage.removeItem("elk-owner"); }catch(e){} buildNav(); mark(cur); };
-const LOCKED = ["books","taxes","capital","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
+window.elkPortal = on => { if (VIEWAS) return; OWNER = !!on; try{ on ? sessionStorage.setItem("elk-owner", "1") : sessionStorage.removeItem("elk-owner"); }catch(e){} buildNav(); mark(cur); };
+const LOCKED = ["people","books","taxes","capital","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates"];
 const ENAV = [["eddie","Eddie"],["re","Real Estate"],["ob","Health Care"],["active","Active"],["stocks","Stocks"],["budget","Budget"],["charity","Charity"],["updates","Claude"],["settings","Settings"]];
 const SITE_GO = { firm:["home","top"], investments:["investments","platform"], portfolio:["portfolio"], about:["leadership"], contact:["contact"], investors:["login"] };
 const SITE_TAB = v => v === "home" ? "firm" : ["investments","realestate","fixedincome","privateequity","venture","operating","services","equities"].includes(v) ? "investments" : v === "portfolio" ? "portfolio" : v === "leadership" ? "about" : v === "contact" ? "contact" : (v === "login" || v === "room") ? "investors" : "firm";
-const EDDIE_VIEWS = ["eddie","books","taxes","capital","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
+const EDDIE_VIEWS = ["eddie","people","books","taxes","capital","re","ob","bfinds","finds","room","biz","active","brokers","stocks","budget","charity","updates","settings","prices"];
 function buildNav(){
   const own = ownerOn();
   $("#tabbar").innerHTML = TABS.filter(([k]) => k !== "eddie" || own).map(([k, l]) => `<button data-go="${k}">${IC[k]}${l}</button>`).join("");
@@ -521,10 +527,10 @@ function buildNav(){
 function mark(k){
   const top = EDDIE_VIEWS.includes(k) ? "eddie" : k;
   document.querySelectorAll(".ahnav [data-go], #tabbar [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === top));
-  const T = { capital: "Investors", books: "Books", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
+  const T = { people: "Investors", capital: "Money Sources", books: "Books", re: "Real Estate", ob: "Health Care", bfinds: "Health Care Finds", finds: "Deal Finds", room: "Underwrite", biz: "Underwrite Health Care", active: "Active Deals", brokers: "Brokers", stocks: "My Stock Picks", budget: "Budget", charity: "Charity", updates: "Claude", settings: "Settings" };
   const et = $("#etitle"); if (et) et.textContent = T[k] || "";
   const back = document.querySelector("#enav .eback");
-  if (back){ const up = ["finds","room","active","brokers","capital"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
+  if (back){ const up = k === "people" && /^#people\/./.test(location.hash) ? ["people","Investors"] : ["finds","room","active","brokers","capital"].includes(k) ? ["re","Real Estate"] : ["biz","bfinds"].includes(k) ? ["ob","Health Care"] : ["eddie","Eddie"];
     back.dataset.go = up[0]; back.querySelector("span").textContent = up[1]; back.style.visibility = k === "eddie" ? "hidden" : "visible"; }
 }
 function go(view){ if (location.hash !== "#" + view) location.hash = view; else route(); }
@@ -547,7 +553,7 @@ $("#sitef").addEventListener("load", () => {
       const wrapped = function(v, to){ const r = orig.apply(this, arguments); const t = SITE_TAB(v === "login" && w.session ? "room" : v); if (!EDDIE_VIEWS.includes(cur) && t !== cur){ cur = t; try{ history.replaceState(null, "", "#" + t); }catch(e){} mark(t); } return r; };
       wrapped._elk = true; w.go = wrapped;
     }
-    if (!w.__elkOwner && ownerOn()){ OWNER = false; try{ sessionStorage.removeItem("elk-owner"); }catch(x){} buildNav(); mark(cur); }
+    if (VIEWEND){ VIEWEND = false; VIEWAS = ""; } else if (!VIEWAS && !w.__elkOwner && ownerOn()){ OWNER = false; try{ sessionStorage.removeItem("elk-owner"); }catch(x){} buildNav(); mark(cur); }
     siteReady = true;
     if (sitePending){ const a = sitePending; sitePending = null; try{ w.go(a[0], a[1]); }catch(e){} }
   }catch(e){ siteReady = false; }
@@ -580,6 +586,7 @@ function route(){
   if (v === "active" && arg) return activePage(arg);
   if (v === "active") return activeList();
   if (v === "brokers") return brokersPage();
+  if (v === "people") return peoplePage(arg);
   if (v === "capital") return capitalPage();
   if (v === "stocks") return stocksPage();
   if (v === "books") return booksPage(arg);
@@ -883,6 +890,7 @@ function home(){
   const BF = S.bfinds || [], BD = (S.biz || {}).deals || [], D = S.index.deals || [];
   const F2 = [["re","Real Estate", `${(() => { const n = turnIds().filter(k => S.finds.some(d => d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Health Care", `${(() => { const n = turnIds("biz-").filter(k => (S.bfinds || []).some(d => "biz-" + d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${BF.length} health care finds · ${BD.length} memo${BD.length === 1 ? "" : "s"} · nursing homes, home care, rehabs`]];
   h += `<div class="eyebrow" style="margin:6px 0 10px">Deals</div><div class="hub two">${F2.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
+  h += `<div class="eyebrow" style="margin:6px 0 10px">Partners</div><div class="hub two one"><button class="hubc" onclick="go('people')"><span class="hi">${IC.investors}</span><b>Investors</b><small>Who is in your deals, money in, ownership and logins</small><i>→</i></button></div>`;
   const ENT = EN.entities || [];
   if (ENT.length){
     h += `<div class="eyebrow" style="margin:6px 0 10px">Companies &amp; files</div><div class="ents">${ENT.map(e => `<div class="ent" style="--ec:${esc(e.color || "#C9A45C")}"><div class="ent-top"><span class="ent-code">${esc(e.code)}</span><span class="ent-books">${esc(e.books || "")}</span></div><b>${esc(e.name)}</b><small>${esc(e.kind || "")}</small><div class="ent-act">${e.go ? `<button class="btn sm" onclick="go('${esc(e.go)}')">${esc(e.goLabel || "Open")}</button>` : ""}${e.onedrive ? `<a class="btn line sm" href="${esc(e.onedrive)}" target="_blank" rel="noopener">OneDrive folder ↗</a>` : ""}</div>${(e.folders || []).length ? `<details class="ent-f"><summary>${e.folders.length} folders</summary><div>${e.folders.map(x => `<span>${esc(x)}</span>`).join("")}</div></details>` : ""}</div>`).join("")}</div>`;
@@ -961,7 +969,7 @@ function reHome(){
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const F = S.finds.slice().sort((a, b) => b.score - a.score);
   const TN = turnIds().filter(k => S.finds.some(d => d.id === k));
-  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["brokers","Brokers", "Emails to brokers · deals they send you"],["capital","Investors", "Who can put in up to $5M · companies and families"]];
+  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["brokers","Brokers", "Emails to brokers · deals they send you"],["capital","Money Sources", "Firms and families who could put in up to $5M a deal"]];
   h += `<div class="hub ${HUB.length > 4 ? "six" : "four"}">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}${k === "finds" && TN.length ? `<span class="badge">${TN.length}</span>` : ""}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   if (TN.length) h += `<div class="card" style="margin-top:18px;border-color:#E06A4E"><h3 class="yt">Your turn — ${TN.length} broker${TN.length > 1 ? "s" : ""} wrote back</h3>${TN.map(k => { const d = S.finds.find(x => x.id === k), t = S.thr[k]; return `<div class="who" style="cursor:pointer" onclick="go('finds/${esc(k)}')"><b style="font-family:var(--disp);font-size:18px">${esc(d.name)}</b>${turnBlock(t)}</div>`; }).join("")}</div>`;
   const strong = F.filter(d => d.score >= 72).length;
@@ -1829,7 +1837,7 @@ async function capitalPage(){
   catch(e){ $("#main").innerHTML = `<div class="notice">Couldn't open the investor list. ${esc(e.message)}</div>`; return; }
   if (location.hash.slice(1) !== "capital") return;
   const link = u => u ? ` <a href="${esc(u)}" target="_blank" rel="noopener" style="font-size:13px">Source ↗</a>` : "";
-  let h = `<div class="head"><div><div class="eyebrow">Real Estate</div><h1>Investors</h1><div class="sub">Who can put money into our deals, up to about $5M a deal.</div></div></div>`;
+  let h = `<div class="head"><div><div class="eyebrow">Real Estate</div><h1>Money Sources</h1><div class="sub">Who can put money into our deals, up to about $5M a deal.</div></div></div>`;
   if (D.note) h += `<div class="notice" style="margin-bottom:18px">${esc(D.note)}</div>`;
   h += `<div class="eyebrow" style="margin:6px 0 10px">Companies (${(D.companies || []).length})</div><div class="card"><table class="kv">${(D.companies || []).map((c, i) => `<tr><td style="width:34%"><b>${i + 1}. ${esc(c.name)}</b><div class="dim" style="font-size:12.5px">${esc(c.where || "")}</div></td><td><span class="tag">${esc(c.check || "")}</span><div style="margin-top:6px;font-size:14px">${esc(c.what || "")}</div><div class="dim" style="font-size:12.5px;margin-top:4px">${esc(c.source || "")}${link(c.url)}</div></td></tr>`).join("")}</table></div>`;
   h += `<div class="eyebrow" style="margin:22px 0 10px">Families (${(D.families || []).length})</div>${D.familiesNote ? `<p class="muted" style="margin:-4px 0 10px">${esc(D.familiesNote)}</p>` : ""}<div class="card"><table class="kv">${(D.families || []).map((c, i) => `<tr><td style="width:34%"><b>${i + 1}. ${esc(c.name)}</b><div class="dim" style="font-size:12.5px">${esc(c.vehicle || "")}</div></td><td><div style="font-size:14px">${esc(c.what || "")}</div><div class="dim" style="font-size:12.5px;margin-top:4px">${esc(c.source || "")}${link(c.url)}</div></td></tr>`).join("")}</table></div>`;
@@ -2072,14 +2080,20 @@ async function invWire(){
   let L; try{ L = JSON.parse(decode((await gh(cfg.room, P("eddie-private/portal-next/logins.json"))).content)).logins || []; }catch(e){ return; }
   box.innerHTML = `<div class="card" style="margin-top:16px"><h3>Investor logins</h3>
    <p class="muted" style="margin:0 0 8px"><b>View</b> opens a person's portal the way they see it. <b>Set passcode</b> gives them a new code. Codes are only shown here once and are never saved, so write it down or give it to them right away, by phone or in person.</p>
-   ${L.map(x => `<div class="inv-row" data-u="${esc(x.login)}" style="border-top:1px solid var(--line);padding:10px 0">
-     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>${esc(x.name)}</b><div class="muted" style="font-size:13px">Login: ${esc(x.login)}</div></div>
-     <div class="btns" style="margin:0"><button class="btn line sm inv-view">View</button><button class="btn line sm inv-set">Set passcode</button></div></div>
+   ${L.map(x => invRow(x)).join("")}</div>`;
+  invRowWire(box);
+}
+function invRow(x, one){
+  return `<div class="inv-row" data-u="${esc(x.login)}" style="${one ? "" : "border-top:1px solid var(--line);"}padding:10px 0">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div>${one ? "" : `<b>${esc(x.name)}</b>`}<div class="muted" style="font-size:${one ? 15 : 13}px">Username: <b style="color:var(--ink)">${esc(x.login)}</b></div></div>
+     <div class="btns" style="margin:0">${one ? "" : '<button class="btn line sm inv-view">View</button>'}<button class="btn line sm inv-set">${one ? "Reset passcode" : "Set passcode"}</button></div></div>
      <div class="inv-form" hidden style="margin-top:8px"><div class="field"><label>New passcode</label><input class="inv-c" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-     <div class="btns"><button class="btn line sm inv-make">Make a strong one</button><button class="btn sm inv-save">Save passcode</button></div><p class="muted inv-st" style="margin:6px 0 0"></p></div></div>`).join("")}</div>`;
+     <div class="btns"><button class="btn line sm inv-make">Make a strong one</button><button class="btn sm inv-save">Save passcode</button></div><p class="muted inv-st" style="margin:6px 0 0"></p></div></div>`;
+}
+function invRowWire(box){
   box.querySelectorAll(".inv-row").forEach(row => {
     const u = row.dataset.u, st = row.querySelector(".inv-st"), inp = row.querySelector(".inv-c");
-    row.querySelector(".inv-view").onclick = () => invView(u);
+    { const vb = row.querySelector(".inv-view"); if (vb) vb.onclick = () => invView(u); }
     row.querySelector(".inv-set").onclick = () => { const f = row.querySelector(".inv-form"); f.hidden = !f.hidden; if (!f.hidden && !inp.value) inp.value = invMake(); };
     row.querySelector(".inv-make").onclick = () => { inp.value = invMake(); };
     row.querySelector(".inv-save").onclick = async () => {
@@ -2106,19 +2120,248 @@ async function invWire(){
         const at = new Date().toISOString(), name = at.replace(/[:.]/g, "-") + "-eddie.json";
         const body = JSON.stringify({ from: "eddie", app: "elk", text: "NEW INVESTOR PASSCODE: put site-tools/vault-next live (publish_portal.py install) for " + u + ".", at }, null, 1);
         await gh(cfg.room, P(UPDIR + "/" + name), { method: "PUT", body: JSON.stringify({ message: "App update request: new investor passcode", content: b64u(body) }) });
-        st.textContent = "Saved. The new passcode works once Claude puts it live (tell Claude in chat). Until then the old one still works. Give it to " + u + " now; it won't be shown again.";
+        PPL.at = 0; st.textContent = "Saved. The new passcode works once Claude puts it live (tell Claude in chat). Until then the old one still works. Give it to " + u + " now; it won't be shown again.";
       }catch(e){ st.textContent = "That didn't save: " + (e.message || e); }
       finally{ btn.disabled = false; }
     };
   });
 }
-async function invView(u){
-  let p; try{ p = JSON.parse(decode((await gh(cfg.room, P("eddie-private/portal-next/" + u + ".json"))).content)); }catch(e){ return toast("Couldn't load " + u); }
+async function invView(u, draft, back){
+  let p = draft && pj(draft); if (!p){ try{ p = JSON.parse(decode((await gh(cfg.room, P("eddie-private/portal-next/" + u + ".json"))).content)); }catch(e){ return toast("Couldn't load " + u); } }
+  const from = location.hash; VIEWAS = p.investor.name || u; VIEWEND = false;
   go("investors");
+  let bar = $("#vaBar"); if (!bar){ bar = document.createElement("div"); bar.id = "vaBar"; document.body.appendChild(bar); }
+  bar.innerHTML = `<span>${draft ? "Preview: what" : "What"} <b>${esc(VIEWAS)}</b> sees</span><button class="btn sm">Back</button>`; bar.hidden = false;
   const f = $("#sitef"); siteReady = false; sitePending = null; f.src = "../?v=" + Date.now() + "#login";
-  for (let i = 0; i < 60; i++){ await new Promise(r => setTimeout(r, 250)); try{ if (siteReady && typeof f.contentWindow.openWithData === "function"){ await f.contentWindow.openWithData(p); toast("Viewing as " + p.investor.name); return; } }catch(e){} }
+  bar.querySelector("button").onclick = () => { bar.hidden = true; VIEWEND = true; siteReady = false; f.src = "../?v=" + Date.now() + "#home"; cur = "eddie"; if (location.hash !== from){ if (back) addEventListener("hashchange", () => setTimeout(back, 0), { once: true }); location.hash = from; } else { route(); if (back) back(); } };
+  for (let i = 0; i < 60; i++){ await new Promise(r => setTimeout(r, 250)); if (bar.hidden) return; try{ if (siteReady && typeof f.contentWindow.openWithData === "function"){ await f.contentWindow.openWithData(p); return; } }catch(e){} }
   toast("The portal didn't open. Try again.");
 }
+/* ---------- Investors (locked Eddie tab) ----------
+   Who has money in ELK deals. Everything is read from and saved to the private repo; this file holds no names or amounts.
+   One source: each person's portal record (eddie-private/portal-next/<login>.json). An edit saves every record it touches in one
+   commit, locks the new version for each person's login (site-tools/vault-next) and asks Claude to put it live. */
+const PN = "eddie-private/portal-next/", PEOPLE_META = "eddie-private/investors.json";
+const PPL = { at: 0, logins: [], rec: {}, keys: {}, meta: { sources: {}, log: [] } };
+let VIEWAS = "", VIEWEND = false, PE = null;
+const dayY = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+const pj = o => JSON.parse(JSON.stringify(o));
+const pctS = x => (Math.round((+x || 0) * 10000) / 100) + "%";
+const cleanTxt = s => String(s || "").replace(/[<>&"`]/g, "").trim();
+const numIn = s => { const t = String(s == null ? "" : s).replace(/[$,%\s]/g, ""); return /^\d+(\.\d+)?$/.test(t) ? +t : NaN; };
+const pHold = u => ((PPL.rec[u] || {}).investor || {}).holdings || {};
+const pSum = (u, R) => Object.values((((R || PPL.rec)[u] || {}).investor || {}).holdings || {}).reduce((t, h) => t + (+h.capital || 0), 0);
+const pBack = h => (h.distributions || []).reduce((t, x) => t + (+x.amount || 0), 0);
+const pName = u => ((PPL.logins.find(x => x.login === u) || {}).name) || u;
+const isOwner = u => !!((PPL.rec[u] || {}).investor || {}).owner;
+const pDeals = () => { const D = {}; PPL.logins.forEach(x => Object.entries((PPL.rec[x.login] || {}).deals || {}).forEach(([id, d]) => { if (!D[id]) D[id] = d; })); return D; };
+const pHolders = (id, R) => PPL.logins.map(x => x.login).filter(u => ((((R || PPL.rec)[u] || {}).investor || {}).holdings || {})[id]);
+async function pplLoad(){
+  const get = async p => decode((await gh(cfg.room, P(p))).content);
+  const logins = JSON.parse(await get(PN + "logins.json")).logins || [], rec = {}, keys = {};
+  await Promise.all(logins.map(async x => { rec[x.login] = JSON.parse(await get(PN + x.login + ".json")); }));
+  try{ (await gh(cfg.room, P("eddie-private/portal-keys"))).forEach(f => { keys[f.name.replace(/\.json$/, "")] = true; }); }catch(e){}
+  let meta = { sources: {}, log: [] }; try{ meta = Object.assign(meta, JSON.parse(await get(PEOPLE_META))); }catch(e){ if (e.status !== 404 && !/can't see/.test(e.message)) throw e; }
+  const head = (await gh(cfg.room, "/git/ref/heads/" + (S.branch || "main"))).object.sha;
+  Object.assign(PPL, { logins, rec, keys, meta, head, at: Date.now() });
+}
+async function peoplePage(arg){
+  mark("people");
+  const here = location.hash;
+  if (!cfg.token){ $("#main").innerHTML = needKey(); return; }
+  if (!PPL.at || Date.now() - PPL.at > 60000){
+    $("#main").innerHTML = '<p class="muted">Opening investors…</p>';
+    try{ await pplLoad(); }catch(e){ $("#main").innerHTML = `<div class="notice">Couldn't open investors. ${esc(e.message)}</div>`; return; }
+    if (location.hash !== here) return;
+  }
+  arg && PPL.rec[arg] ? personPage(arg) : peopleList();
+}
+function peopleList(){
+  const all = PPL.logins.map(x => x.login).filter(u => !isOwner(u));
+  const cur = all.filter(u => Object.keys(pHold(u)).length), idle = all.filter(u => !Object.keys(pHold(u)).length);
+  const row = u => { const n = Object.keys(pHold(u)).length; return `<button class="adc" onclick="go('people/${esc(u)}')"><div class="nm">${esc(pName(u))}</div><div class="ar">${n ? n + (n === 1 ? " deal" : " deals") + " · " + usd(pSum(u)) + " invested" : "No investments"}${PPL.keys[u] ? "" : " · needs a passcode"}</div></button>`; };
+  let h = `<div class="head"><div><div class="eyebrow">Partners</div><h1>Investors</h1><div class="sub">Who is in your deals, how much they put in and what they own.</div></div><div class="grow"></div><button class="btn line sm" id="pAdd">Add an investor</button></div>
+  <div id="pNew" class="card" hidden style="margin-bottom:18px"><h3>New investor</h3><div class="field"><label for="pNm">Full name</label><input id="pNm" autocomplete="off" placeholder="First and last name"></div><p class="muted" id="pNs" style="margin:8px 0 0;font-size:13px">Their login is made from their first initial and last name.</p><div class="btns"><button class="btn sm" id="pNg">Add</button></div></div>
+  <div class="eyebrow" style="margin:6px 0 10px">Current investors (${cur.length})</div>${cur.length ? `<div class="adl">${cur.map(row).join("")}</div>` : '<p class="muted">Nobody yet. Add someone to a deal and they move here.</p>'}
+  <div class="eyebrow" style="margin:26px 0 10px">No investments yet (${idle.length})</div>${idle.length ? `<div class="adl">${idle.map(row).join("")}</div>` : '<p class="muted">Nobody here.</p>'}`;
+  const log = (PPL.meta.log || []).slice(-15).reverse();
+  h += `<div class="card" style="margin-top:26px"><h3>Changes</h3>${log.length ? `<table class="kv">${log.map(x => `<tr><td>${esc(whenTxt(x.at))}</td><td>${(x.what || []).map(esc).join("<br>")}</td></tr>`).join("")}</table>` : '<p class="muted" style="margin:0">No changes made here yet.</p>'}</div>`;
+  $("#main").innerHTML = h;
+  $("#pAdd").onclick = () => { const b = $("#pNew"); b.hidden = !b.hidden; if (!b.hidden) $("#pNm").focus(); };
+  $("#pNg").onclick = async () => {
+    const st = $("#pNs"), nm = cleanTxt($("#pNm").value).replace(/\s+/g, " "), w = nm.split(" ");
+    if (w.length < 2) return st.textContent = "Type a first and last name.";
+    const u = (w[0][0] + w.slice(1).join("")).toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+    if (PPL.rec[u]) return st.textContent = `The login ${u} is already taken by ${pName(u)}. Tell Claude which login to use for ${nm}.`;
+    const pk = Object.values(PPL.rec).map(r => r.pk).find(Boolean), rec = { investor: { name: nm, role: "Investor", holdings: {}, other: [], positions: [] }, deals: {}, examples: {}, desc: {}, images: {} };
+    if (pk) rec.pk = pk;
+    $("#pNg").disabled = true; st.textContent = "Adding…";
+    try{ await pplSave({ [u]: rec }, ["Added investor " + nm + " (login " + u + ")"], PPL.logins.concat([{ login: u, name: nm }]), []); toast("Added. Set their passcode next."); go("people/" + u); }
+    catch(e){ st.textContent = e.message; $("#pNg").disabled = false; }
+  };
+}
+function personPage(u){
+  const H = pHold(u), ids = Object.keys(H), tot = pSum(u), back = ids.reduce((t, id) => t + pBack(H[id]), 0), D = pDeals(), src = (PPL.meta.sources || {})[u] || {};
+  let h = `<div class="head"><div><div class="eyebrow">${ids.length ? "Current investor" : "No investments yet"}</div><h1>${esc(pName(u))}</h1></div><div class="grow"></div><button class="btn line sm" id="pView">View as investor</button></div>
+  <div class="grid g3 pst" style="margin-bottom:18px"><div class="card stat"><b class="num">${ids.length}</b><span>Deal${ids.length === 1 ? "" : "s"} with ELK</span></div><div class="card stat gold"><b class="num">${usd(tot)}</b><span>Total money in</span></div><div class="card stat"><b class="num">${usd(back)}</b><span>Total paid back</span></div></div>
+  <div class="eyebrow" style="margin:6px 0 10px">Deals</div>`;
+  h += ids.map(id => { const x = H[id], d = PPL.rec[u].deals[id] || D[id] || {}, docs = d.docs || [], own = pHolders(id);
+    return `<div class="card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><h3 style="margin-bottom:2px">${esc(d.name)}</h3><div class="muted" style="font-size:13.5px">${esc([d.type, d.city].filter(Boolean).join(" · "))}</div></div><button class="btn sm" data-pedit="${esc(id)}">Edit</button></div>
+    <table class="kv pk" style="margin-top:12px"><tr><td>Money in</td><td><b>${usd(x.capital)}</b>${src[id] ? `<div class="muted" style="font-size:12.5px;margin-top:2px">${esc(src[id])}</div>` : ""}</td></tr>
+    <tr><td>Owns of this deal</td><td><b>${pctS(x.share)}</b></td></tr><tr><td>Share of their ELK money</td><td><b>${tot ? pctS(x.capital / tot) : "—"}</b></td></tr>
+    <tr><td>Paid back so far</td><td><b>${usd(pBack(x))}</b></td></tr><tr><td>Status</td><td>${esc(d.status || "—")}${d.bought ? " · bought " + esc(dayY(d.bought)) : ""}</td></tr>
+    <tr><td>Everyone in it</td><td>${own.map(v => `${esc(pName(v))} · ${pctS(pHold(v)[id].share)} · ${usd(pHold(v)[id].capital)}`).join("<br>")}</td></tr></table>
+    ${docs.length ? `<details class="ent-f" style="margin-top:12px"><summary>${docs.length} documents they can open</summary><div style="display:block">${docs.map((f, i) => `<div class="adoc" style="border:0"><span style="border:0;padding:0">${esc(f.name)}</span><button class="btn line sm" data-pdoc="${esc(id)}|${i}">Open</button></div>`).join("")}</div></details>` : ""}</div>`; }).join("");
+  if (!ids.length) h += '<p class="muted">Not in any deal yet.</p>';
+  h += `<button class="btn line sm" id="pTo" style="margin:4px 0 22px">Add to a deal</button>
+  <div class="eyebrow" style="margin:6px 0 10px">Login</div><div class="card" id="pLogin"></div>`;
+  $("#main").innerHTML = h;
+  $("#pView").onclick = () => invView(u);
+  $("#pTo").onclick = () => dealEdit("", u);
+  document.querySelectorAll("[data-pedit]").forEach(b => b.onclick = () => dealEdit(b.dataset.pedit, u));
+  document.querySelectorAll("[data-pdoc]").forEach(b => b.onclick = () => { const [id, i] = b.dataset.pdoc.split("|"); pDoc(PPL.rec[u].deals[id].docs[+i], b); });
+  $("#pLogin").innerHTML = invRow({ login: u, name: pName(u) }, true) + `<p class="muted" style="margin:8px 0 0;font-size:13px">${PPL.keys[u] ? "Passcode is set. It's never saved or shown here. If they lose it, reset it." : "They need a new passcode before updates can reach their login. Set one and give it to them."}</p>`;
+  invRowWire($("#pLogin"));
+}
+async function pDoc(x, b){
+  const t = b.textContent, w = window.open("", "_blank"); b.disabled = true; b.textContent = "Opening…";
+  try{ const r = await fetch("../portal/docs/" + x.file); if (!r.ok) throw 0; const buf = new Uint8Array(await r.arrayBuffer());
+    const k = await crypto.subtle.importKey("raw", ub64(x.key), "AES-GCM", false, ["decrypt"]), pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, k, buf.slice(12));
+    const url = URL.createObjectURL(new Blob([pt], { type: "application/pdf" })); if (w) w.location = url; else location.href = url;
+  }catch(e){ if (w) w.close(); toast("Couldn't open that document."); }
+  b.disabled = false; b.textContent = t;
+}
+
+/* Edit one deal: every owner's money and % together, so the totals always tie. */
+function dealEdit(id, u){
+  const D = pDeals();
+  const rows = id ? pHolders(id).map(v => ({ u: v, cap: String(pHold(v)[id].capital), pct: String(Math.round(pHold(v)[id].share * 1e6) / 1e4) })) : [];
+  PE = { id, u, rows, status: id ? D[id].status || "" : "", isNew: false, pay: { who: "", amt: "", date: "" }, nd: { name: "", type: "", city: "", bought: "", status: "" } };
+  if (!id) PE.pick = Object.keys(D).filter(k => !pHold(u)[k]);
+  dealDraw();
+}
+function peRead(){
+  document.querySelectorAll("[data-pr]").forEach(r => { const x = PE.rows[+r.dataset.pr]; x.cap = r.querySelector(".pc").value; x.pct = r.querySelector(".pp").value; });
+  const g = i => { const e = $("#" + i); return e ? e.value : ""; };
+  if ($("#pSt")) PE.status = g("pSt");
+  if ($("#pyW")) PE.pay = { who: g("pyW"), amt: g("pyA"), date: g("pyD") };
+  if (PE.isNew && $("#ndN")) PE.nd = { name: g("ndN"), type: g("ndT"), city: g("ndC"), bought: g("ndB"), status: g("ndS") };
+}
+function peTot(){ const p = PE.rows.reduce((t, r) => t + (numIn(r.pct) || 0), 0), c = PE.rows.reduce((t, r) => t + (numIn(r.cap) || 0), 0); return { p: Math.round(p * 1e4) / 1e4, c: Math.round(c * 100) / 100 }; }
+function dealDraw(){
+  const D = pDeals(), d = PE.id ? D[PE.id] : null, t = peTot(), left = PPL.logins.filter(x => !PE.rows.some(r => r.u === x.login));
+  if (!PE.id && !PE.isNew){
+    $("#main").innerHTML = `<div class="head"><div><div class="eyebrow">${esc(pName(PE.u))}</div><h1>Add to a deal</h1></div></div><div class="adl">${PE.pick.map(k => `<button class="adc" data-pick="${esc(k)}"><div class="nm">${esc(D[k].name)}</div><div class="ar">${esc(D[k].city || "")}</div></button>`).join("")}<button class="adc" data-pick=""><div class="nm">A new deal</div><div class="ar">One that isn't in the investor portal yet</div></button></div><div class="btns"><button class="btn line sm" id="peX">Cancel</button></div>`;
+    document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { const k = b.dataset.pick, u = PE.u; if (k) dealEdit(k, u); else { PE.isNew = true; } PE.rows.push({ u, cap: "", pct: "" }); dealDraw(); });
+    $("#peX").onclick = () => personPage(PE.u); return;
+  }
+  $("#main").innerHTML = `<div class="head"><div><div class="eyebrow">Edit deal</div><h1>${esc(d ? d.name : "New deal")}</h1><div class="sub">Nothing changes until you check the preview and publish.</div></div></div>
+  ${PE.isNew ? `<div class="card" style="margin-bottom:16px"><h3>The deal</h3><div class="two"><div class="field"><label for="ndN">Name partners will see</label><input id="ndN" value="${esc(PE.nd.name)}"></div><div class="field"><label for="ndT">Type</label><input id="ndT" value="${esc(PE.nd.type)}" placeholder="Office, development site, retail…"></div><div class="field"><label for="ndC">City and state</label><input id="ndC" value="${esc(PE.nd.city)}"></div><div class="field"><label for="ndB">Date bought</label><input id="ndB" type="date" value="${esc(PE.nd.bought)}"></div><div class="field"><label for="ndS">Status</label><input id="ndS" value="${esc(PE.nd.status)}" placeholder="Closed, leasing, approvals…"></div></div></div>` : ""}
+  <div class="card"><h3>Who owns it</h3>${PE.rows.map((r, i) => `<div class="prow" data-pr="${i}"><b>${esc(pName(r.u))}</b><div class="field"><label>Money in ($)</label><input class="pc" inputmode="decimal" aria-label="Money in, ${esc(pName(r.u))}" value="${esc(r.cap)}"></div><div class="field"><label>Owns (%)</label><input class="pp" inputmode="decimal" aria-label="Percent, ${esc(pName(r.u))}" value="${esc(r.pct)}"></div><button class="btn line sm" data-prm="${i}">Remove</button></div>`).join("")}
+    <div class="ptot" id="peT"></div>
+    ${left.length ? `<div class="field" style="max-width:320px"><label for="peA">Add someone to this deal</label><select id="peA"><option value="">Choose…</option>${left.map(x => `<option value="${esc(x.login)}">${esc(x.name)}</option>`).join("")}</select></div>` : ""}</div>
+  ${d ? `<div class="card" style="margin-top:16px"><h3>Status and payments</h3><div class="field"><label for="pSt">Deal status</label><input id="pSt" value="${esc(PE.status)}"></div>
+    <div class="two"><div class="field"><label for="pyW">Record money paid back to</label><select id="pyW"><option value="">Nobody</option>${PE.rows.map(r => `<option value="${esc(r.u)}"${PE.pay.who === r.u ? " selected" : ""}>${esc(pName(r.u))}</option>`).join("")}</select></div><div class="field"><label for="pyA">Amount ($)</label><input id="pyA" inputmode="decimal" value="${esc(PE.pay.amt)}"></div><div class="field"><label for="pyD">Date paid</label><input id="pyD" type="date" value="${esc(PE.pay.date)}"></div></div></div>` : ""}
+  <p class="dn" id="peE" role="alert" style="margin:14px 0 0"></p><div class="btns"><button class="btn" id="peP">Preview changes</button><button class="btn line" id="peX">Cancel</button></div>`;
+  const tot = () => { peRead(); const t = peTot(), ok = Math.abs(t.p - 100) < 0.005; $("#peT").innerHTML = `<span>Total</span><b>${usd(t.c)}</b><b class="${ok ? "up" : "dn"}">${t.p}%</b>${ok ? "" : `<small class="dn">Ownership adds up to ${t.p}%, not 100%.</small>`}`; };
+  tot(); document.querySelectorAll(".pc,.pp").forEach(i => i.oninput = tot);
+  document.querySelectorAll("[data-prm]").forEach(b => b.onclick = () => { peRead(); PE.rows.splice(+b.dataset.prm, 1); dealDraw(); });
+  const a = $("#peA"); if (a) a.onchange = () => { if (!a.value) return; peRead(); PE.rows.push({ u: a.value, cap: "", pct: "" }); dealDraw(); };
+  $("#peX").onclick = () => personPage(PE.u);
+  $("#peP").onclick = () => { peRead(); try{ dealPreview(); }catch(e){ $("#peE").textContent = e.message; } };
+}
+/* Builds everyone's new record from the form. Each person gets only their own line plus "Other investors". */
+function dealBuild(){
+  const old = PE.id ? pHolders(PE.id) : [], D = pDeals(), what = [], out = {};
+  PE.rows.forEach(r => { const n = pName(r.u); r.c = numIn(r.cap); r.s = numIn(r.pct); if (isNaN(r.c)) throw new Error("Type the money in for " + n + "."); if (isNaN(r.s) || r.s > 100) throw new Error("Type a percent from 0 to 100 for " + n + "."); });
+  let id = PE.id, base, tplU = "";
+  if (PE.isNew){
+    const nm = cleanTxt(PE.nd.name); if (!nm) throw new Error("Give the deal a name."); if (!PE.rows.length) throw new Error("Add at least one owner.");
+    id = nm.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); if (!id || D[id]) throw new Error("There's already a deal with that name.");
+    const ty = cleanTxt(PE.nd.type), st = cleanTxt(PE.nd.status) || "Active";
+    base = { name: nm, city: cleanTxt(PE.nd.city), type: ty, size: ty, status: st, partners: "", asof: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }), what: "", facts: [], steps: [], updates: [], docs: [], reports: [], cat: "Real Estate" };
+    if (PE.nd.bought) base.bought = PE.nd.bought;
+    what.push("New deal: " + nm);
+  } else { tplU = old.find(isOwner) || old[0]; base = PPL.rec[tplU].deals[id]; }
+  const nm = base.name, total = Math.round(PE.rows.reduce((t, r) => t + r.c, 0) * 100) / 100, tot = peTot().p, stN = PE.isNew ? base.status : cleanTxt(PE.status) || base.status;
+  let amounts = false;
+  if (!PE.isNew && stN !== base.status) what.push(`${nm}: status "${base.status}" → "${stN}"`);
+  PE.rows.forEach(r => {
+    const n = pName(r.u), rec = pj(PPL.rec[r.u]), had = rec.investor.holdings[id], me = pctS(r.s / 100), oth = pctS((tot - r.s) / 100);
+    rec.investor.holdings[id] = Object.assign({}, had, { share: had && Math.abs(had.share * 100 - r.s) < 5e-5 ? had.share : Math.round(r.s * 1e4) / 1e6, capital: r.c });
+    if (!had){ what.push(`${n} added to ${nm}: ${usd(r.c)}, ${me}`); amounts = true; }
+    else { if (had.capital !== r.c){ what.push(`${n}, ${nm}: money in ${usd(had.capital)} → ${usd(r.c)}`); amounts = true; } if (Math.abs(had.share * 100 - r.s) >= 5e-5){ what.push(`${n}, ${nm}: owns ${pctS(had.share)} → ${me}`); amounts = true; } }
+    if (!rec.deals[id]){
+      const d = pj(base);
+      if (tplU){ /* never pass on another person's own papers or past capital lines */
+        const th = PPL.rec[tplU].investor.holdings[id] || {}, own = new Set([].concat((th.k1 || []).map(x => x.doc), (th.calls || []).map(x => x.notice), (th.distributions || []).map(x => x.notice)).filter(Boolean));
+        d.docs = (d.docs || []).filter(x => !own.has(x.name) && !/k-?1|annual report/i.test(x.name));
+        (d.reports || []).forEach((p, i) => { delete p.pdf; if (i) p.capital = p.capital && p.capital.length ? [p.capital[p.capital.length - 1]] : []; });
+        rec.images = Object.assign({}, PPL.rec[tplU].images, rec.images);
+      }
+      rec.deals[id] = d;
+    }
+    const d = rec.deals[id]; d.status = stN; d.partners = PE.rows.length > 1 ? `You ${me} · Other investors ${oth}` : `You ${me}`;
+    r.rec = rec; r.d = d; r.me = me; r.oth = oth;
+  });
+  PE.rows.forEach(r => { const p0 = (r.d.reports || [])[0]; if (p0 && (amounts || old.length !== PE.rows.length)) p0.capital = [[`You (${pName(r.u)}) · ${r.me}`, r.c]].concat(PE.rows.length > 1 ? [[`Other investors · ${r.oth}`, Math.round((total - r.c) * 100) / 100]] : [], [["Total · " + pctS(tot / 100), total]]); out[r.u] = r.rec; });
+  old.filter(v => !PE.rows.some(r => r.u === v)).forEach(v => { const rec = pj(PPL.rec[v]); delete rec.investor.holdings[id]; delete rec.deals[id]; if (!Object.keys(rec.deals).length) rec.images = {}; out[v] = rec; what.push(`${pName(v)} removed from ${nm}`); amounts = true; });
+  const p = PE.pay;
+  if (p.who || p.amt){
+    const a = numIn(p.amt); if (!p.who || isNaN(a) || !a || !p.date) throw new Error("For a payment, choose who it went to and fill in the amount and date.");
+    if (!out[p.who]) throw new Error("Choose someone who is in this deal.");
+    const hh = out[p.who].investor.holdings[id]; hh.distributions = (hh.distributions || []).concat([{ date: p.date, amount: a }]); what.push(`${pName(p.who)}, ${nm}: ${usd(a)} paid back on ${dayY(p.date)}`);
+  }
+  if (!what.length) throw new Error("Nothing has changed.");
+  return { id, out, what, tot, amounts, stale: amounts && !PE.isNew };
+}
+function dealPreview(){
+  const B = dealBuild(), off = Math.abs(B.tot - 100) >= 0.005, who = Object.keys(B.out);
+  $("#main").innerHTML = `<div class="head"><div><div class="eyebrow">Preview · not saved yet</div><h1>Check this before it goes out</h1></div></div>
+  <div class="card"><h3>What changes</h3><ul class="clean">${B.what.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+  ${off ? `<div class="notice" style="margin-top:16px;border-color:#E06A4E"><b>Ownership adds up to ${B.tot}%, not 100%.</b><br><label style="display:inline-flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="peOff"> That's right, publish it anyway</label></div>` : ""}
+  <div class="card" style="margin-top:16px"><h3>Logins that update</h3>${who.map(v => `<div class="adoc"><span>${esc(pName(v))}${PPL.keys[v] ? "" : ' <span class="muted">· saved, but needs a passcode before they can see it</span>'}</span><button class="btn line sm" data-pv="${esc(v)}">See their view</button></div>`).join("")}${B.stale ? '<p class="muted" style="margin:10px 0 0;font-size:13px">The annual report PDFs show the old numbers until Claude rebuilds them. That request is sent with this change.</p>' : ""}</div>
+  <p id="pvS" class="muted" role="status" style="margin:14px 0 0"></p><div class="btns"><button class="btn" id="pvG"${off ? " disabled" : ""}>Yes, publish</button><button class="btn line" id="pvB">Back to editing</button></div>`;
+  if (off) $("#peOff").onchange = e => { $("#pvG").disabled = !e.target.checked; };
+  document.querySelectorAll("[data-pv]").forEach(b => b.onclick = () => invView(b.dataset.pv, B.out[b.dataset.pv], () => dealPreview()));
+  $("#pvB").onclick = dealDraw;
+  $("#pvG").onclick = async () => {
+    const g = $("#pvG"), st = $("#pvS"); g.disabled = true; $("#pvB").disabled = true; st.textContent = "Saving and locking…";
+    try{ const u = PE.u, r = await pplSave(B.out, B.what, null, B.stale ? [B.id] : []); PE = null; toast(r.locked.length ? "Saved. It goes live when Claude's next run puts it on the site." : "Saved.", 6000); location.hash === "#people/" + u ? personPage(u) : go("people/" + u); }
+    catch(e){ st.textContent = e.message; g.disabled = false; $("#pvB").disabled = false; }
+  };
+}
+/* One commit with every file, on top of the exact version that was opened. If anything moved in between, it stops. */
+async function pplSave(recs, what, logins, stale){
+  const br = S.branch || "main", at = new Date().toISOString(), files = {}, locked = [];
+  const headNow = (await gh(cfg.room, "/git/ref/heads/" + br)).object.sha;
+  if (headNow !== PPL.head){
+    const cmp = await gh(cfg.room, "/compare/" + PPL.head + "..." + headNow);
+    if ((cmp.files || []).length >= 300 || (cmp.files || []).some(f => f.filename.startsWith(PN) || f.filename.startsWith("eddie-private/portal-keys/") || f.filename === PEOPLE_META)){ PPL.at = 0; throw new Error("Investor records changed since you opened this page. Go back to Investors, open it again and redo the change."); }
+  }
+  for (const [u, rec] of Object.entries(recs)){
+    const txt = JSON.stringify(rec); files[PN + u + ".json"] = txt;
+    if (!PPL.keys[u]) continue;
+    const kf = JSON.parse(decode((await gh(cfg.room, P("eddie-private/portal-keys/" + u + ".json"))).content)), vp = "site-tools/vault-next/" + kf.h + ".json"; let v = null;
+    try{ v = JSON.parse(decode((await gh(cfg.room, P(vp))).content)); }catch(e){ if (e.status !== 404) throw e; const r = await fetch("../portal/vault/" + kf.h + ".json", { cache: "no-store" }); if (r.ok) v = await r.json(); }
+    if (!v || v.v !== 2) continue;
+    const iv = crypto.getRandomValues(new Uint8Array(12)), k = await crypto.subtle.importKey("raw", ub64(kf.key), "AES-GCM", false, ["encrypt"]);
+    v.iv = b64s(iv); v.ct = b64s(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(txt)));
+    files[vp] = JSON.stringify(v); locked.push(u);
+  }
+  if (logins) files[PN + "logins.json"] = JSON.stringify({ logins, note: "Investor logins: first initial + last name, no period. Codes are set in the ELK app and are never saved." }, null, 1);
+  const meta = pj(PPL.meta); meta.log = (meta.log || []).concat([{ at, what }]);
+  Object.keys(recs).forEach(u => { const s = (meta.sources || {})[u] || {}, a = pHold(u), b = recs[u].investor.holdings; Object.keys(s).forEach(id => { if (!b[id] || !a[id] || b[id].capital !== a[id].capital) delete s[id]; }); });
+  files[PEOPLE_META] = JSON.stringify(meta, null, 1);
+  if (locked.length || stale.length) files[UPDIR + "/" + at.replace(/[:.]/g, "-") + "-eddie.json"] = JSON.stringify({ from: "eddie", app: "elk", at, text: (locked.length ? "PUBLISH INVESTOR UPDATE: the locked files are ready in site-tools/vault-next (" + locked.join(", ") + "). " : "") + (stale.length ? "Then rebuild the annual report PDFs with the new capital and % for: " + stale.join(", ") + "." : "") }, null, 1);
+  const base = await gh(cfg.room, "/git/commits/" + headNow);
+  const tree = await gh(cfg.room, "/git/trees", { method: "POST", body: JSON.stringify({ base_tree: base.tree.sha, tree: Object.entries(files).map(([path, content]) => ({ path, mode: "100644", type: "blob", content })) }) });
+  const c = await gh(cfg.room, "/git/commits", { method: "POST", body: JSON.stringify({ message: "Investor records updated in the app", tree: tree.sha, parents: [headNow] }) });
+  await gh(cfg.room, "/git/refs/heads/" + br, { method: "PATCH", body: JSON.stringify({ sha: c.sha, force: false }) });
+  Object.assign(PPL.rec, recs); if (logins) PPL.logins = logins; PPL.meta = meta; PPL.head = c.sha; PPL.at = Date.now();
+  return { locked };
+}
+
 /* ---------- start ---------- */
 buildNav(); counts(); route();
 setInterval(() => { if (document.visibilityState === "visible" && unlocked()) refresh(); }, 10 * 60 * 1000);

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="ELK Acquisitions is a family office investing across real estate, fixed income, private equity, venture capital, operating businesses, service and trade businesses and public equities.">
+<meta name="description" content="ELK Acquisitions is a family office. Real estate is our main business, run hands-on, alongside private equity, venture capital, fixed income and public equities.">
 <link rel="icon" href="crest-icon.jpg?v=3957bbaf1a">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#000000">
@@ -335,6 +335,13 @@ footer.site-foot{border-top:1px solid var(--line);padding-block:64px 32px;color:
 
 
 /* Areas + category sections */
+.inv-now{display:grid;grid-template-columns:1fr 1.35fr;gap:40px;align-items:center;border:1px solid var(--gold-lo);background:linear-gradient(135deg,rgba(201,164,92,.10),transparent 55%),var(--surface);padding:38px 36px;margin-bottom:56px}
+.inv-now h3{font-size:clamp(2rem,3.6vw,2.7rem);margin:18px 0 4px;color:var(--gold-hi)}.inv-now p{color:var(--muted);margin:0}.inv-now .pill{display:inline-block}
+.inv-now dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.inv-now dl>div{border-left:1px solid var(--line-2);padding-left:18px}
+.inv-now dt{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}.inv-now dd{margin:0;line-height:1.45}
+.inv-lab{margin:0 0 18px}.inv-other{border-top:1px solid var(--line-2);background:var(--bg-2)}
+.inv-ohead{display:grid;grid-template-columns:1fr 1.2fr;gap:48px;align-items:end;margin-bottom:32px}.inv-ohead h2{font-size:clamp(1.7rem,3vw,2.3rem);margin-top:14px}.inv-ohead p{color:var(--muted);max-width:56ch;margin:0}
+.inv-note{color:var(--muted);font-size:.86rem;margin:22px 0 0}.inv-note a{color:var(--gold-hi)}
 .areas{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
 .area{background:var(--bg);padding:34px 28px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink);min-width:0;transition:background .3s}
 .area:hover{background:var(--surface)}
@@ -358,8 +365,9 @@ footer.site-foot{border-top:1px solid var(--line);padding-block:64px 32px;color:
 .type dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .type dt{font-family:var(--mark);font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
 .type dd{margin:0;color:var(--muted);font-size:.92rem}
-@media (max-width:900px){.areas{grid-template-columns:1fr 1fr}.cat-head{grid-template-columns:1fr;gap:16px}.types{grid-template-columns:1fr}}
-@media (max-width:520px){.areas{grid-template-columns:1fr}.type dl{grid-template-columns:1fr}}
+.areas3{grid-template-columns:repeat(3,1fr)}.areas-sm .area{padding:22px 22px;gap:6px}.areas-sm .area h3{font-size:1.35rem}.areas-sm .area p{font-size:.86rem}
+@media (max-width:900px){.inv-now,.inv-ohead{grid-template-columns:1fr;gap:22px}.areas{grid-template-columns:1fr 1fr}.areas3{grid-template-columns:1fr}.cat-head{grid-template-columns:1fr;gap:16px}.types{grid-template-columns:1fr}}
+@media (max-width:520px){.inv-now{padding:26px 22px}.inv-now dl{grid-template-columns:1fr;gap:14px}.areas{grid-template-columns:1fr}.type dl{grid-template-columns:1fr}}
 
 
 /* Pages */
@@ -674,7 +682,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
     <div class="hero-copy">
       <p class="eyebrow rise">Family Office</p>
       <h1 class="rise d2">Conviction where others <em class="g">hesitate.</em></h1>
-      <p class="lead rise d3">ELK Acquisitions is a family office investing across real estate, fixed income, private equity, venture capital, operating businesses, service and trade businesses and public equities, and acting with the speed and certainty that sellers, lenders and partners can count on.</p>
+      <p class="lead rise d3">ELK Acquisitions is a family office that buys and runs real estate hands-on, acting with the speed and certainty that sellers, lenders and partners can count on.</p>
       <div class="cta rise d4">
         <a class="btn" href="#platform">What we invest in</a>
         <button class="btn ghost" data-go="login">Investor login</button>
@@ -686,7 +694,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
   </div>
   <dl class="wrap focus-strip">
     <div><dt>Strategy</dt><dd>Distressed &amp; Value-Add</dd></div>
-    <div><dt>Categories</dt><dd>Seven areas of investment</dd></div>
+    <div><dt>Main Business</dt><dd>Real Estate</dd></div>
     <div><dt>Markets</dt><dd>United States</dd></div>
     <div><dt>Structure</dt><dd>Family Office</dd></div>
   </dl>
@@ -697,7 +705,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
       <p class="statement">A family office built to move when others wait.</p>
     </div>
     <div class="body">
-      <p>ELK Acquisitions is a <strong>family office</strong>. We invest across <strong>real estate, fixed income, private equity, venture capital, operating businesses, service and trade businesses and public equities</strong>, and treat every category as a core business. In each one we look for the same thing: situations where the price has fallen behind the value.</p>
+      <p>ELK Acquisitions is a <strong>family office</strong>. Our main business is <strong>real estate that we find, buy and run ourselves</strong>. We also invest our own capital in private equity, venture capital, fixed income and public equities. In everything we do, we look for the same thing: situations where the price has fallen behind the value.</p>
       <p>The firm was founded by Eddie Khezrie in New Jersey and draws on the Khezrie family's long history of building and running businesses. That background shapes how we invest: we think like owners and operators, not just buyers.</p>
       <p>We are a partnership, not a fund. Our partners know the deal, see the progress, and hear from us every month. We put our own capital in alongside theirs, and we only make money when they make money.</p>
     </div>
@@ -737,27 +745,40 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
     <blockquote>When my partners are making money, that is when I am making money. Not before.</blockquote>
     <cite class="eyebrow">Eddie Khezrie · Founder &amp; CEO</cite>
   </div>
-</section><section class="sec next-cta"><div class="wrap next-in"><p class="statement">See what we invest in, category by category.</p><a class="btn ghost" href="#platform">Our investments</a></div></section>
+</section><section class="sec next-cta"><div class="wrap next-in"><p class="statement">See our current investments and what we look for.</p><a class="btn ghost" href="#platform">Our investments</a></div></section>
 </div>
 
 <!-- PAGE: investments -->
 <div class="view page" id="v-investments" hidden>
-<section class="sec" id="platform">
+<section class="sec inv-main" id="platform">
   <div class="wrap">
     <div class="sec-head">
-      <div><span class="eyebrow">What We Invest In</span><h2>Seven areas of investment</h2></div>
-      <p>As a family office, we invest across seven categories with a long view and always alongside our partners. No single category comes first. Choose a category to see every type of investment it covers and what we look for in each.</p>
+      <div><span class="eyebrow">Current Investments</span><h2>Real estate, run hands-on</h2></div>
+      <p>Real estate is our main business. We find the deals, buy them and run them ourselves, from the first look to the sale.</p>
     </div>
-    <div class="areas">
-      <a class="area" href="#realestate"><span class="n">I</span><h3>Real Estate</h3><p>Property and development</p><span class="cnt">8 investment types →</span></a>
-      <a class="area" href="#fixedincome"><span class="n">II</span><h3>Fixed Income</h3><p>Lending, debt and currencies</p><span class="cnt">9 investment types →</span></a>
-      <a class="area" href="#privateequity"><span class="n">III</span><h3>Private Equity</h3><p>Ownership in private companies</p><span class="cnt">6 investment types →</span></a>
-      <a class="area" href="#venture"><span class="n">IV</span><h3>Venture Capital</h3><p>Early-stage companies</p><span class="cnt">4 investment types →</span></a>
-      <a class="area" href="#operating"><span class="n">V</span><h3>Operating Businesses</h3><p>Run hands-on by Eddie</p><span class="cnt">1 active investment →</span></a>
-      <a class="area" href="#services"><span class="n">VI</span><h3>Service &amp; Trade Businesses</h3><p>Trades, home services and wholesale</p><span class="cnt">40 business types →</span></a>
-      <a class="area" href="#equities"><span class="n">VII</span><h3>Public Equities</h3><p>Stocks and public markets, every industry</p><span class="cnt">21 investment types →</span></a>
-      <a class="area area-cta" href="#portfolio"><span class="n">Partners</span><h3>Our Portfolio</h3><p>See the investments you hold in the partner portal</p><span class="cnt">Partner access →</span></a>
+    <article class="inv-now">
+      <div><span class="pill on">Active investment</span><h3>Residential Development</h3><p>New York City</p></div>
+      <dl><div><dt>Type</dt><dd>Development site</dd></div><div><dt>Stage</dt><dd>Approvals underway</dd></div><div><dt>Role</dt><dd>Run hands-on, with partners</dd></div></dl>
+    </article>
+    <p class="eyebrow inv-lab">Where we focus</p>
+    <div class="areas areas3">
+      <a class="area" href="#realestate"><h3>Development</h3><p>Land we take through approvals, then build or sell.</p><span class="cnt">What we look for →</span></a>
+      <a class="area" href="#realestate"><h3>Office</h3><p>Under-leased buildings bought well below replacement cost, with a plan to lease them up.</p><span class="cnt">What we look for →</span></a>
+      <a class="area" href="#realestate"><h3>Retail</h3><p>Vacant or under-performing centers we can fill with the right stores and services.</p><span class="cnt">What we look for →</span></a>
     </div>
+  </div>
+</section>
+<section class="sec inv-other" id="other-investments">
+  <div class="wrap">
+    <div class="inv-ohead"><div><span class="eyebrow">Other Investments</span><h2>We also invest our own capital</h2></div>
+    <p>Alongside our real estate, we invest privately, on our own, in other areas. We do not run these day to day.</p></div>
+    <div class="areas areas-sm">
+      <a class="area" href="#privateequity"><h3>Private Equity</h3><p>Ownership in established companies</p></a>
+      <a class="area" href="#venture"><h3>Venture Capital</h3><p>Early-stage companies</p></a>
+      <a class="area" href="#fixedincome"><h3>Fixed Income</h3><p>Lending and debt</p></a>
+      <a class="area" href="#equities"><h3>Public Equities</h3><p>Stocks and public markets</p></a>
+    </div>
+    <p class="inv-note">Deal names, locations and figures are private. Partners can see the investments they hold in the <a href="#login" data-go="login">investor login</a>.</p>
   </div>
 </section>
 </div>
@@ -784,7 +805,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
         <dl><div><dt>What it is</dt><dd>Apartment buildings, from small walk-ups to large communities.</dd></div><div><dt>What we look for</dt><dd>Buildings with below-market rents, deferred upkeep or weak management that we can fix.</dd></div></dl>
       </article>
       <article class="type">
-        <div class="type-top"><h3>Residential Development</h3><span class="pill">Open to opportunities</span></div>
+        <div class="type-top"><h3>Residential Development</h3><span class="pill on">Active investment</span></div>
         <dl><div><dt>What it is</dt><dd>Building new homes to sell, from single homes to small communities.</dd></div><div><dt>What we look for</dt><dd>Sites where approvals, a fixed-price contractor and presales can take most of the risk out before we build.</dd></div></dl>
       </article>
       <article class="type">
@@ -923,7 +944,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
       </article>
     </div>
   </div>
-</section><div class="wrap pager"><a href="#platform" class="pn">← All investments</a><a href="#operating" class="pn">Next: Operating Businesses →</a></div>
+</section><div class="wrap pager"><a href="#platform" class="pn">← All investments</a><a href="#equities" class="pn">Next: Public Equities →</a></div>
 </div>
 
 <!-- PAGE: operating -->
@@ -1026,7 +1047,7 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 <section class="sec cat-sec" id="equities">
   <div class="wrap">
     <div class="cat-head">
-      <div><span class="eyebrow">VII · Stocks and public markets</span><h2>Public Equities</h2></div>
+      <div><span class="eyebrow">V · Stocks and public markets</span><h2>Public Equities</h2></div>
       <p>Public equities are shares of companies traded on stock exchanges. They give partners liquidity alongside longer-term private investments. Every holding is shown in the partner's portal with cost, current price and gain or loss.</p>
     </div>
     <div class="grp-head"><h3>Ways to invest</h3><span>7 types</span></div>
@@ -1227,8 +1248,8 @@ nav a[aria-current="page"]{color:var(--gold-hi)}
 
 <footer class="site-foot"><div class="wrap">
   <div class="foot-grid">
-    <div style="display:flex;flex-direction:column;gap:16px"><button class="mark" data-go="home" data-to="top" aria-label="ELK Acquisitions home"><img src="crest-icon.jpg?v=3957bbaf1a" alt="" class="mark-icon"><span class="mark-words"><b>ELK</b><span>ACQUISITIONS</span></span></button><p style="max-width:34ch">A family office investing across real estate, fixed income, private equity, venture capital, operating businesses, service and trade businesses and public equities.</p></div>
-    <div><h4>Firm</h4><ul><li><a href="#firm">About</a></li><li><a href="#approach">Fundamentals</a></li><li><a href="#process">Process</a></li><li><a href="#leadership">Leadership</a></li></ul></div><div><h4>Investments</h4><ul><li><a href="#realestate">Real Estate</a></li><li><a href="#fixedincome">Fixed Income</a></li><li><a href="#privateequity">Private Equity</a></li><li><a href="#venture">Venture Capital</a></li><li><a href="#operating">Operating Businesses</a></li><li><a href="#services">Service &amp; Trade</a></li><li><a href="#equities">Public Equities</a></li></ul></div>
+    <div style="display:flex;flex-direction:column;gap:16px"><button class="mark" data-go="home" data-to="top" aria-label="ELK Acquisitions home"><img src="crest-icon.jpg?v=3957bbaf1a" alt="" class="mark-icon"><span class="mark-words"><b>ELK</b><span>ACQUISITIONS</span></span></button><p style="max-width:34ch">A family office. We buy and run real estate hands-on, and invest our own capital in other areas.</p></div>
+    <div><h4>Firm</h4><ul><li><a href="#firm">About</a></li><li><a href="#approach">Fundamentals</a></li><li><a href="#process">Process</a></li><li><a href="#leadership">Leadership</a></li></ul></div><div><h4>Investments</h4><ul><li><a href="#realestate">Real Estate</a></li><li><a href="#fixedincome">Fixed Income</a></li><li><a href="#privateequity">Private Equity</a></li><li><a href="#venture">Venture Capital</a></li><li><a href="#equities">Public Equities</a></li></ul></div>
     <div><h4>Partners</h4><ul><li><a href="#portfolio">Portfolio</a></li><li><button data-go="login">Investor Portal</button></li></ul></div>
     <div><h4>Contact</h4><ul><li>Eddie Khezrie, Founder &amp; CEO</li><li><a href="mailto:eddie@elkacquisitions.com" style="color:inherit">eddie@elkacquisitions.com</a></li><li>New Jersey · Investing Nationwide</li></ul></div>
   </div>
@@ -1283,7 +1304,7 @@ function model(d,price,build){
 
 /* Navigation: each page is its own view; links point at a section id and open the page that holds it */
 let session=null;
-const PAGE_OF={top:"home",firm:"home",approach:"home",process:"home",platform:"investments",realestate:"realestate",fixedincome:"fixedincome",privateequity:"privateequity",venture:"venture",operating:"operating",services:"services",equities:"equities",portfolio:"portfolio",leadership:"leadership",contact:"contact"};
+const PAGE_OF={top:"home",firm:"home",approach:"home",process:"home",platform:"investments",realestate:"realestate",fixedincome:"fixedincome",privateequity:"privateequity",venture:"venture",operating:"investments",services:"investments",equities:"equities",portfolio:"portfolio",leadership:"leadership",contact:"contact"};
 const FIRST={home:"top",investments:"platform"};
 function go(v,to){
   if(v==="login"&&session)v="room";

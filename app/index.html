@@ -260,7 +260,7 @@ VIEWS.invest=()=>({title:"Investments",html:`
   <h3 class="sec">Where we focus</h3>
   <div class="group">${[["Development","Land we take through approvals"],["Office","Under-leased buildings, bought well"],["Retail","Centers we can fill again"]].map(([a,b],i)=>`<button class="row" data-go="cat" data-p='${JSON.stringify({id:"realestate"})}'><span class="ic">${ROMAN[i]}</span><span class="tx"><b>${a}</b><small>${b}</small></span>${chev}</button>`).join("")}</div>
   <h3 class="sec">Other investments</h3>
-  <p class="para">Alongside our real estate, we invest privately, on our own, in other areas.</p>
+  <p class="para">We also invest our own capital in other areas.</p>
   <div class="group">${SHOW.slice(1).map((c,i)=>`<button class="row" data-go="cat" data-p='${JSON.stringify({id:c.id})}'><span class="ic">${ROMAN[i]}</span><span class="tx"><b>${esc(c.name)}</b><small>${esc(c.sub)}</small></span>${chev}</button>`).join("")}</div>`});
 
 VIEWS.cat=p=>{const c=CATS.find(x=>x.id===p.id);if(!c)return VIEWS.invest();

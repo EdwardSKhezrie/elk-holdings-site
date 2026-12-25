@@ -734,7 +734,7 @@ const decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(
 
 /* ---------- data ---------- */
 const S = { bfinds: [], finds: [], findsErr: "", findsAt: null, index: { deals: [], waiting: [] }, inbox: [], biz: { deals: [], waiting: [] }, bizInbox: [], roomErr: "", branch: "main", loading: false };
-const TAGS = { reo:["Lender-owned",30], note:["Note for sale",28], fc:["Foreclosure / auction",24], matured:["Loan past maturity",20], ss:["Special servicing",16], owner:["Owner under pressure",12], watch:["Watchlist",6], float:["Floating-rate loan coming due",18], basis:["Low basis (big drop from last price)",14] };
+const TAGS = { reo:["Lender-owned",30], note:["Note for sale",28], fc:["Foreclosure / auction",24], matured:["Loan past maturity",20], ss:["Special servicing",16], owner:["Owner under pressure",12], watch:["Watchlist",6], float:["Floating-rate loan coming due",18], basis:["Low basis (big drop from last price)",14], due:["Loan due soon, owner struggling",22] };
 const liveInfo = d => { const L = d.live || {}, t = L.date ? Date.parse(L.date) : 0, days = t ? (Date.now() - t) / 864e5 : 999;
   if (!d.unconf && L.status === "confirmed" && days <= 14) return { ok: true, lbl: "Checked live " + new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }), how: L.how || "" };
   return { ok: false, lbl: "Not confirmed live — check before emailing", how: L.how || "" }; };

@@ -804,8 +804,8 @@ async function loadRoom(){
   try{
     const fl = (await gh(cfg.room, P("outreach"))).filter(x => x.type === "file" && /\.json$/.test(x.name) && !x.name.startsWith("_"));
     S.intro = {};
-    await Promise.all(fl.map(async x => { try{ const o = JSON.parse(decode((await gh(cfg.room, P("outreach/" + x.name))).content)); if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; if (["sent","replied"].includes(o.status) || (o.messages || []).length) addIntro(o.to, o.name || x.name, o.sent_at || o.updated_at, x.name.replace(/\.json$/, "")); }catch(e){} }));
-    for (const f of ["_introduced.json", "_already_work_with.json"]) { try{ const j = JSON.parse(decode((await gh(cfg.room, P("outreach/" + f))).content)); (j.people || []).forEach(q => addIntro(q.email, q.note || q.reason || "already in touch", q.added, "")); }catch(e){} }
+    await Promise.all(fl.map(async x => { try{ const o = JSON.parse(decode((await gh(cfg.room, P("outreach/" + x.name))).content)); if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; if (["sent","replied"].includes(o.status) || (o.messages || []).length) addIntro(o.to, o.name || x.name, o.sent_at || o.updated_at, x.name.replace(/\.json$/, ""), o.status === "replied" || (o.messages || []).some(m => !m.mine && m.from && !/elkacquisitions\.com|ggacq\.com/i.test(m.from))); }catch(e){} }));
+    for (const f of ["_introduced.json", "_already_work_with.json"]) { try{ const j = JSON.parse(decode((await gh(cfg.room, P("outreach/" + f))).content)); (j.people || []).forEach(q => addIntro(q.email, q.note || q.reason || "already in touch", q.added, "", true)); }catch(e){} }
   }catch(e){}
 }
 async function refresh(){
@@ -856,19 +856,33 @@ function bestContact(d){
 }
 /* Who Eddie has already introduced himself to: emails from sent/replied outreach + outreach/_introduced.json. Drafts to them skip the intro. */
 function emKey(e){ const m = String(e || "").toLowerCase().match(/([a-z0-9._%+-]+)@([a-z0-9.-]+)/); if (!m) return ""; const dm = m[2].split("."); return m[1] + "@" + dm.slice(-2).join("."); }
-function addIntro(to, what, at, id){ String(to || "").split(/[;,]/).forEach(e => { const k = emKey(e); if (k && !(S.intro = S.intro || {})[k]) S.intro[k] = { what, at, id }; }); }
+function addIntro(to, what, at, id, replied){ String(to || "").split(/[;,]/).forEach(e => { const k = emKey(e); if (!k) return; S.intro = S.intro || {}; const o = S.intro[k]; if (!o) { S.intro[k] = { what, at, id, replied: !!replied, open: replied ? null : what, openAt: replied ? "" : String(at || "") }; return; } o.replied = o.replied || !!replied; if (!replied && (!o.openAt || String(at || "") > o.openAt)) { o.open = what; o.openAt = String(at || ""); } }); }
 function introOf(to, selfId){ const k = emKey(to), r = k && (S.intro || {})[k]; return r && r.id !== selfId ? r : null; }
-function noIntro(body){
-  return String(body || "").split(/\n\n/).map(p => /^(Hi|Hello|Thanks|Best)\b/.test(p) ? p : p.replace(/(^|\s)(I'm Eddie Khezrie[^.]*\.|I run real estate investments at[^.]*\.|I buy (?:commercial real estate )?all cash[^.]*\.|We're all-cash buyers[^.]*\.)/g, "$1").replace(/\s{2,}/g, " ").trim()).filter(p => p).join("\n\n");
+/* Eddie, Dec 27, 2026: first email = intro. Emailed before + no reply = follow up on that deal first. Emailed before + they replied = no intro, just "I was just curious about...". Plain and human. */
+function noIntro(body, r, name){
+  const ps = String(body || "").split(/\n\n/);
+  const gi = ps.findIndex(p => /^(Hi|Hello)\b/.test(p));
+  const prev = r && !r.replied && r.open && r.open !== name ? r.open : "";
+  const nm = name || "this one";
+  const strip = t => t.replace(/(^|\s)(I'm Eddie Khezrie[^.]*\.|I run (?:real estate investments at|ELK Acquisitions)[^.]*\.|I buy (?:commercial real estate )?all cash[^.]*\.|Hope you're doing well\.|Hope all's well\.)/g, "$1").replace(/We're all-cash buyers,? and /g, "").replace(/\s{2,}/g, " ").trim();
+  let i = ps.findIndex((p, j) => j > gi && /came across|I'm Eddie Khezrie|all-cash|all cash/.test(p));
+  if (i < 0) i = gi + 1;
+  let rest = strip(ps[i] || "");
+  const ca = /I came across ([^.,]+)[.,]?\s*(?:and )?(?:It seems like it could be a great fit for us\.)?/;
+  if (ca.test(rest)) rest = rest.replace(ca, prev ? "I also came across $1, and it seems like it could be a great fit. " : "I was just curious about $1. It seems like it could be a great fit. ").trim();
+  else if (!prev) rest = ("I was just curious about " + nm + ". " + rest).trim();
+  const out = ps.slice();
+  out[i] = prev ? "Hope you're doing well. Just wanted to follow up on my email about " + prev + " and see if it's still available.\n\n" + rest : ("Hope all's well. " + rest).trim();
+  return out.filter(p => p.trim()).join("\n\n");
 }
-function introNote(){ const el = $("#oIntro"), t = $("#oTo"); if (!el || !t) return; const r = introOf(t.value, (S.curFind || "")); el.hidden = !r; if (r && /I'm Eddie Khezrie/.test($("#oBody").value)) $("#oBody").value = noIntro($("#oBody").value); if (r) el.textContent = "Already introduced: you emailed this person before" + (r.what ? " (" + r.what + ")" : "") + ", so the intro is left out. Straight to the deal."; }
+function introNote(){ const el = $("#oIntro"), t = $("#oTo"); if (!el || !t) return; const r = introOf(t.value, (S.curFind || "")); el.hidden = !r; if (r && /I'm Eddie Khezrie|all-cash buyers/.test($("#oBody").value)) $("#oBody").value = noIntro($("#oBody").value, r, String(($("#oSub") || {}).value || "").replace(/\s*[–-]\s*ELK Acquisitions\s*$/, "")); if (r) el.textContent = r.replied ? "You emailed this person before and they replied, so the intro is left out." : "You emailed this person before about " + (r.open || r.what || "another deal") + " and haven't heard back, so the draft follows up on that first and leaves out the intro."; }
 function draftFor(d, c){
   const nm = c && c.person ? c.person.split(/[,(]/)[0].trim() : "";
   const first = /^[A-Z][a-z]+ [A-Z][A-Za-z.'-]+$/.test(nm) && !/group|team|management|servic|desk|office|asset|line|department|capital|partners/i.test(nm) ? nm.split(" ")[0] : "";
   const T = S.tpl || { subject: "{name}", body: "Hi {first},\n\nI came across {name}. Would you be able to share some financials?\n\nBest,\nEddie" }; /* real wording lives in the private repo (eddie-private/outreach.json) */
   const f = t => t.replace(/\{first\}/g, first || "there").replace(/\{name\}/g, d.name);
   const r = c && c.draft ? { to: c.email || "", subject: c.draft.subject || f(T.subject), body: c.draft.body || f(T.body) } : { to: c && c.email ? c.email : "", subject: f(T.subject), body: f(T.body) };
-  if (introOf(r.to, d.id)) r.body = noIntro(r.body);
+  { const ir = introOf(r.to, d.id); if (ir) r.body = noIntro(r.body, ir, d.name); }
   return r;
 
 }
@@ -1063,7 +1077,7 @@ function bizFindPage(id){
   if (!d){ $("#main").innerHTML = `<button class="back" onclick="go('bfinds')">← All health care finds</button>` + (S.loading ? '<p class="muted">Loading…</p>' : `<div class="empty"><h2>Not found</h2><p>This find may have been removed.</p></div>`); return; }
   const fig = (v, l) => `<div class="card stat"><b class="num">${v}</b><span>${l}</span></div>`;
   const withEmail = d.contacts.filter(x => x.email), c = withEmail[0] || d.contacts[0] || null;
-  const drOf = x => { const dr = (x && x.draft) || d.draft || { subject: d.name + " – ELK Acquisitions", body: "" }; const nm = x && x.person ? x.person.split(/[,(]/)[0].trim().split(" ")[0] : ""; const r = { to: x && x.email ? x.email : "", subject: dr.subject, body: x && x.draft ? dr.body : dr.body.replace(/^Hi [^,\n]*,/, "Hi " + (nm && /^[A-Z][a-z]+$/.test(nm) ? nm : "there") + ",") }; if (introOf(r.to, "biz-" + d.id)) r.body = noIntro(r.body); return r; };
+  const drOf = x => { const dr = (x && x.draft) || d.draft || { subject: d.name + " – ELK Acquisitions", body: "" }; const nm = x && x.person ? x.person.split(/[,(]/)[0].trim().split(" ")[0] : ""; const r = { to: x && x.email ? x.email : "", subject: dr.subject, body: x && x.draft ? dr.body : dr.body.replace(/^Hi [^,\n]*,/, "Hi " + (nm && /^[A-Z][a-z]+$/.test(nm) ? nm : "there") + ",") }; { const ir = introOf(r.to, "biz-" + d.id); if (ir) r.body = noIntro(r.body, ir, d.name); } return r; };
   S.curFind = "biz-" + d.id;
   const dr = drOf(c), OST = (S.sent || {})["biz-" + d.id];
   let h = `<button class="back" onclick="go('bfinds')">← All health care finds</button>

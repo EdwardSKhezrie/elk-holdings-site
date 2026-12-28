@@ -804,7 +804,7 @@ async function loadRoom(){
   try{
     const fl = (await gh(cfg.room, P("outreach"))).filter(x => x.type === "file" && /\.json$/.test(x.name) && !x.name.startsWith("_"));
     S.intro = {};
-    await Promise.all(fl.map(async x => { try{ const o = JSON.parse(decode((await gh(cfg.room, P("outreach/" + x.name))).content)); if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; if (["sent","replied"].includes(o.status) || (o.messages || []).length) addIntro(o.to, o.name || x.name, o.sent_at || o.updated_at, x.name.replace(/\.json$/, ""), o.status === "replied" || (o.messages || []).some(m => !m.mine && m.from && !/elkacquisitions\.com|ggacq\.com/i.test(m.from))); }catch(e){} }));
+    S.out = {}; await Promise.all(fl.map(async x => { try{ const fo = await gh(cfg.room, P("outreach/" + x.name)); const o = JSON.parse(decode(fo.content)); S.out[x.name.replace(/\.json$/, "")] = { o, sha: fo.sha }; if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; if (["sent","replied"].includes(o.status) || (o.messages || []).length) addIntro(o.to, o.name || x.name, o.sent_at || o.updated_at, x.name.replace(/\.json$/, ""), o.status === "replied" || (o.messages || []).some(m => !m.mine && m.from && !/elkacquisitions\.com|ggacq\.com/i.test(m.from))); }catch(e){} }));
     for (const f of ["_introduced.json", "_already_work_with.json"]) { try{ const j = JSON.parse(decode((await gh(cfg.room, P("outreach/" + f))).content)); (j.people || []).forEach(q => addIntro(q.email, q.note || q.reason || "already in touch", q.added, "", true)); }catch(e){} }
   }catch(e){}
 }
@@ -1122,7 +1122,7 @@ function bizFindPage(id){
     $("#oThread").innerHTML = `<div style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px">${ti && ti.wait ? `<div class="turn" style="margin:0 0 10px"><b class="yt">Your turn.</b> ${esc(ti.who)} wrote ${esc(ago(ti.at))} and you haven't answered yet.${ti.opened ? " You opened a reply in Outlook; it moves out of this list once Claude sees it was sent." : ""} <button class="btn" id="tDone" style="margin-left:6px;padding:4px 10px;font-size:12.5px;background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">I already answered</button></div>` : ""}<div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.to)}</span>` : ""}</div>` +
       (o.messages || []).map(m => `<div style="margin-top:10px;font-size:13.5px"><div class="muted">${esc(m.from || "")} · ${esc(m.at ? new Date(m.at).toLocaleString() : "")}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(m.text || "")}</div>${(m.attachments || []).length ? `<div class="muted" style="margin-top:4px">📎 ${m.attachments.map(esc).join(", ")}</div>` : ""}</div>`).join("") +
       (o.reply_draft && SHOWDR(o, ti) ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div><div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="9" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><a class="btn" id="rOpen" href="#" style="margin-top:8px">Reply in Outlook</a></div>` : "") + `</div>`;
-    if (o.reply_draft && SHOWDR(o, ti)){ const rl = () => { if (o.reply_draft.outlook_link){ $("#rOpen").href = o.reply_draft.outlook_link; $("#rOpen").target = "_blank"; return; } const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "https://outlook.office.com/mail/deeplink/compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd; if (!/iPhone|iPad/i.test(navigator.userAgent)) $("#rOpen").target = "_blank"; }; $("#rBody").oninput = rl; rl(); $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() })); }
+    if (o.reply_draft && SHOWDR(o, ti)){ const rl = () => { if (o.reply_draft.outlook_link){ if (/iPhone|iPad/i.test(navigator.userAgent)){ $("#rOpen").href = "ms-outlook://"; $("#rOpen").removeAttribute("target"); toastOnce("The reply is at the top of Drafts in Outlook."); } else { $("#rOpen").href = o.reply_draft.outlook_link; $("#rOpen").target = "_blank"; } return; } const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "https://outlook.office.com/mail/deeplink/compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd; if (!/iPhone|iPad/i.test(navigator.userAgent)) $("#rOpen").target = "_blank"; }; $("#rBody").oninput = rl; rl(); $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() })); }
     composeMode(o);
     const td = $("#tDone"); if (td) td.onclick = async () => { await saveThr({ answered_at: new Date().toISOString() }); toast("Marked as answered"); };
   };
@@ -1282,7 +1282,7 @@ function findPage(id){
       (o.note ? `<div class="muted" style="margin-top:10px;font-size:13px">${esc(o.note)}</div>` : "") +
       (o.reply_draft && SHOWDR(o, ti) ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div>${o.reply_draft.note ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${esc(o.reply_draft.note)}</div>` : ""}<div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px;margin-top:2px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="10" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><a class="btn" id="rOpen" href="#">Reply in Outlook</a><button class="btn" id="rCopy" style="background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">Copy text</button></div><div class="dim" style="font-size:12px;margin-top:6px">Opens a new email in Outlook with this text filled in. On your phone it opens the Outlook app.</div></div>` : "") + `</div>`;
     if (o.reply_draft && SHOWDR(o, ti)) {
-      const rl = () => { if (o.reply_draft.outlook_link){ $("#rOpen").href = o.reply_draft.outlook_link; $("#rOpen").target = "_blank"; return; } const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "https://outlook.office.com/mail/deeplink/compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd; if (!/iPhone|iPad/i.test(navigator.userAgent)) $("#rOpen").target = "_blank"; };
+      const rl = () => { if (o.reply_draft.outlook_link){ if (/iPhone|iPad/i.test(navigator.userAgent)){ $("#rOpen").href = "ms-outlook://"; $("#rOpen").removeAttribute("target"); toastOnce("The reply is at the top of Drafts in Outlook."); } else { $("#rOpen").href = o.reply_draft.outlook_link; $("#rOpen").target = "_blank"; } return; } const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "https://outlook.office.com/mail/deeplink/compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd; if (!/iPhone|iPad/i.test(navigator.userAgent)) $("#rOpen").target = "_blank"; };
       $("#rBody").oninput = rl; rl();
       $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() }));
       $("#rCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("#rBody").value); toast("Reply copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
@@ -2405,6 +2405,55 @@ async function codeCheck(){
   try{ const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }); const tg = r.headers.get("etag") || r.headers.get("last-modified") || ""; if (appTag && tg && tg !== appTag){ if (busyNow()) return; location.reload(); return; } if (tg) appTag = tg; }catch(e){}
 }
 setInterval(() => { liveCheck(); codeCheck(); }, 30 * 1000);
+/* Live Outlook: once signed in to Microsoft (Settings → Connect Outlook), the app reads Sent Items and Inbox every 20 seconds and updates who was emailed, who replied and "Your turn" by itself. Read-only: it never sends. */
+const OLK_CLIENT = ""; /* filled in once the ELK app is registered in Microsoft Entra */
+let olkApp = null, olkAcct = null, olkToastDone = false;
+function toastOnce(m){ if (olkToastDone) return; olkToastDone = true; try{ toast(m); }catch(e){} }
+async function olkInit(){
+  if (!OLK_CLIENT || olkApp) return;
+  if (!window.msal) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  olkApp = new msal.PublicClientApplication({ auth: { clientId: OLK_CLIENT, authority: "https://login.microsoftonline.com/organizations", redirectUri: location.origin + location.pathname }, cache: { cacheLocation: "localStorage" } });
+  await olkApp.initialize();
+  const r = await olkApp.handleRedirectPromise().catch(() => null);
+  olkAcct = (r && r.account) || olkApp.getAllAccounts()[0] || null;
+}
+async function olkSignIn(){ try{ await olkInit(); if (olkApp) olkApp.loginRedirect({ scopes: ["Mail.Read"] }); }catch(e){ toast("Couldn't open the Microsoft sign-in."); } }
+async function olkToken(){ if (!olkApp || !olkAcct) return null; try{ return (await olkApp.acquireTokenSilent({ scopes: ["Mail.Read"], account: olkAcct })).accessToken; }catch(e){ return null; } }
+async function graphGet(path, tk){ const r = await fetch("https://graph.microsoft.com/v1.0" + path, { headers: { Authorization: "Bearer " + tk } }); if (!r.ok) throw new Error(r.status); return r.json(); }
+function mailMap(){
+  const m = {};
+  (S.finds || []).forEach(d => (d.contacts || []).forEach(c => { [c.email].concat(c.cc || []).forEach(e => { e = String(e || "").trim().toLowerCase(); if (e && !m[e]) m[e] = d.id; }); }));
+  Object.entries(S.out || {}).forEach(([id, x]) => String(x.o.to || "").split(/[;,]/).forEach(e => { e = e.replace(/\(.*?\)/g, "").trim().toLowerCase(); if (e) m[e] = id; }));
+  return m;
+}
+async function liveMail(){
+  if (!olkAcct || document.hidden || !cfg.token || !unlocked() || !S.out) return;
+  const tk = await olkToken(); if (!tk) return;
+  try{
+    const sel = "$top=25&$select=id,subject,from,toRecipients,ccRecipients,sentDateTime,receivedDateTime,bodyPreview";
+    const [sent, inbox] = await Promise.all([graphGet("/me/mailFolders/SentItems/messages?" + sel + "&$orderby=sentDateTime desc", tk), graphGet("/me/mailFolders/Inbox/messages?" + sel + "&$orderby=receivedDateTime desc", tk)]);
+    const map = mailMap(), changed = new Set(), A = r => (r || []).map(x => String((x.emailAddress || {}).address || "").toLowerCase());
+    const add = (id, msg) => {
+      const x = S.out[id]; if (!x) return; const o = x.o; o.messages = o.messages || [];
+      if (o.messages.some(m => m.message_id === msg.message_id)) return;
+      if (o.messages.some(m => m.at && Math.abs(Date.parse(m.at) - Date.parse(msg.at)) < 120000 && !!m.mine === !!msg.mine)) return;
+      o.messages.push(msg); o.messages.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)); changed.add(id);
+      if (msg.mine){ if (o.status !== "replied") o.status = "sent"; o.sent_at = o.sent_at || msg.at; if (o.reply_draft || o.draft_ready_at) o.answered_at = msg.at; }
+      else if (!msg.auto) o.status = "replied";
+      o.updated_at = msg.at;
+    };
+    (sent.value || []).forEach(m => { const to = A(m.toRecipients).concat(A(m.ccRecipients)); const id = to.map(e => map[e]).find(Boolean); if (id) add(id, { mine: true, from: "Eddie Khezrie <eddie@elkacquisitions.com>", to: to.join(", "), at: m.sentDateTime, text: m.bodyPreview || m.subject || "", message_id: m.id }); });
+    (inbox.value || []).forEach(m => { const f = (m.from && m.from.emailAddress) || {}; const id = map[String(f.address || "").toLowerCase()]; if (!id) return; const auto = /automatic reply|auto-reply|out of office/i.test(m.subject || ""); add(id, { from: (f.name || f.address) + " <" + f.address + ">", at: m.receivedDateTime, text: (auto ? "Automatic reply: " : "") + (m.bodyPreview || ""), message_id: m.id, auto }); });
+    if (!changed.size) return;
+    changed.forEach(id => { const o = S.out[id].o, t = thrInfo(o); if (t) S.thr[id] = t; else delete S.thr[id]; S.sent[id] = o.status; });
+    counts(); if (!busyNow()) route();
+    for (const id of changed){ const x = S.out[id]; try{ const r = await gh(cfg.room, P("outreach/" + id + ".json"), { method: "PUT", body: JSON.stringify({ message: "Outreach: live mail", content: b64u(JSON.stringify(x.o, null, 1)), sha: x.sha }) }); x.sha = r.content && r.content.sha; }catch(e){ if (e.status === 409 || e.status === 422) refresh(); } }
+  }catch(e){}
+}
+if (OLK_CLIENT) olkInit().then(liveMail).catch(() => {});
+setInterval(liveMail, 20 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) liveMail(); });
+setInterval(() => { const b = $("#s-repo"); if (!b || $("#s-olk") || !OLK_CLIENT) return; const d = document.createElement("div"); d.className = "btns"; d.innerHTML = olkAcct ? '<span class="muted" id="s-olk" style="font-size:13px">Outlook connected: replies and sends update live.</span>' : '<button class="btn sm" id="s-olk">Connect Outlook (live replies)</button>'; b.parentNode.after(d); const k = $("#s-olk"); if (k && k.tagName === "BUTTON") k.onclick = olkSignIn; }, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden){ liveCheck(); codeCheck(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(() => {});
 </script>

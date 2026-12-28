@@ -1028,8 +1028,8 @@ function bizScore(d){
 const bMult = d => d.price && d.cf ? (d.price / d.cf).toFixed(1) + "x" : "—";
 const bYield = d => d.price && d.cf ? Math.round(d.cf / d.price * 100) + "%" : "—";
 function bcard(d){
-  return `<article class="fcard" tabindex="0" onclick="go('bfinds/${esc(d.id)}')" onkeydown="if(event.key==='Enter')go('bfinds/${esc(d.id)}')">
-    <div class="bd"><div class="tags"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc(d.kind || "Business")}</span>${(d.tags || []).filter(t => BTAG[t]).map(t => `<span class="tag ${BTAG[t][1] ? "red" : ""}">${BTAG[t][0]}</span>`).join("")}${(() => { const o = (S.sent || {})["biz-" + d.id]; return o ? `<span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${o === "replied" ? "Replied" : o === "outlook" ? "Opened in Outlook" : "Emailed"}</span>` : ""; })()}<span class="tag" style="margin-left:auto">${d.bscore}</span></div>
+  return `<article class="fcard" style="position:relative" tabindex="0" onclick="go('bfinds/${esc(d.id)}')" onkeydown="if(event.key==='Enter')go('bfinds/${esc(d.id)}')"><button type="button" class="fx" aria-label="Hide this find" title="Hide this find" onclick="event.stopPropagation();hideFind('${esc(d.id)}', this)">×</button>
+    <div class="bd"><div class="tags" style="padding-right:38px"><span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${esc(d.kind || "Business")}</span>${(d.tags || []).filter(t => BTAG[t]).map(t => `<span class="tag ${BTAG[t][1] ? "red" : ""}">${BTAG[t][0]}</span>`).join("")}${(() => { const o = (S.sent || {})["biz-" + d.id]; return o ? `<span class="tag" style="border-color:#C9A45C;color:#E8CB8A">${o === "replied" ? "Replied" : o === "outlook" ? "Opened in Outlook" : "Emailed"}</span>` : ""; })()}<span class="tag" style="margin-left:auto">${d.bscore}</span></div>
       <div class="nm">${esc(d.name)}</div><div class="ad">${esc(d.loc || "")}</div>
       <div class="hl">${esc(d.headline || "")}</div>
       <div class="bfig"><span><b>${d.price ? fmtM(d.price) : "Ask"}</b> price</span><span><b>${d.cf ? fmtM(d.cf) : "—"}</b> cash flow</span><span><b>${bMult(d)}</b></span><span><b>${bYield(d)}</b> yield</span>${d.beds ? `<span><b>${d.beds}</b> beds</span>` : ""}${d.occ != null ? `<span><b>${Math.round(d.occ * 100)}%</b> occ.</span>` : ""}</div></div></article>`;
@@ -1212,7 +1212,7 @@ function photo(d, cls){
 async function hideFind(id, btn){
   if (!confirm("Hide this find? It won't show again.")) return;
   const el = btn && btn.closest(".fcard"); if (el) el.remove();
-  S.finds = (S.finds || []).filter(d => d.id !== id);
+  S.finds = (S.finds || []).filter(d => d.id !== id); S.bfinds = (S.bfinds || []).filter(d => d.id !== id);
   try{
     const f = await gh(cfg.finds, P("data/removed.json")); const list = JSON.parse(decode(f.content));
     if (!list.includes(id)) list.push(id);

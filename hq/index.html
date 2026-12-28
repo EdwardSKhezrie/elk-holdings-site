@@ -818,7 +818,9 @@ async function refresh(){
   if ($("#sync")) $("#sync").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   counts();
   const h = location.hash.slice(1).split("/")[0] || "firm";
-  if (unlocked() && ["eddie","re","ob","bfinds","finds","room","biz"].includes(h) && !document.body.classList.contains("open")) route();
+  /* Live (Eddie, Dec 28): every page redraws with the new data by itself, unless he is typing or has a panel open */
+  const ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+  if (unlocked() && !typing && !document.body.classList.contains("open")) route();
 }
 function counts(){
   const set = (k, v) => { const e = $("#ct-" + k); if (e) e.textContent = v || ""; };

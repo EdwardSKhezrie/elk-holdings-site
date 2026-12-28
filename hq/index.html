@@ -2393,6 +2393,19 @@ async function pplSave(recs, what, logins, stale){
 /* ---------- start ---------- */
 buildNav(); counts(); route();
 setInterval(() => { if (document.visibilityState === "visible" && unlocked()) refresh(); }, 10 * 60 * 1000);
+/* Live updates: new data shows within ~30 seconds and new app code loads by itself, no closing and reopening. Never while typing or with a panel open. */
+const busyNow = () => { const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.body.classList.contains("open"); };
+let liveKey = "", appTag = "";
+async function liveCheck(){
+  if (!cfg.token || document.hidden || !unlocked()) return;
+  try{ const [f, r] = await Promise.all([gh(cfg.finds, "/commits?per_page=1"), gh(cfg.room, "/commits?per_page=1")]); const k = (f[0] || {}).sha + "|" + (r[0] || {}).sha; if (liveKey && k !== liveKey){ if (busyNow()) return; await refresh(); } liveKey = k; }catch(e){}
+}
+async function codeCheck(){
+  if (document.hidden) return;
+  try{ const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }); const tg = r.headers.get("etag") || r.headers.get("last-modified") || ""; if (appTag && tg && tg !== appTag){ if (busyNow()) return; location.reload(); return; } if (tg) appTag = tg; }catch(e){}
+}
+setInterval(() => { liveCheck(); codeCheck(); }, 30 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ liveCheck(); codeCheck(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(() => {});
 </script>
 <script src="/native.js?v=cc21557c46" defer></script>

@@ -720,7 +720,7 @@ function gate(){
 
 /* ---------- GitHub ---------- */
 async function gh(repo, path, opts = {}){
-  const r = await fetch("https://api.github.com/repos/" + repo + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: "Bearer " + cfg.token, Accept: "application/vnd.github+json" }, opts.headers || {}) }));
+  const r = await fetch("https://api.github.com/repos/" + repo + path, Object.assign({ cache: "no-store" }, opts, { headers: Object.assign({ Authorization: "Bearer " + cfg.token, Accept: "application/vnd.github+json" }, opts.headers || {}) }));
   if (!r.ok){
     const t = await r.text();
     const e = new Error(r.status === 401 ? "Your GitHub key isn't working. Paste a new one in Settings." : r.status === 404 ? `Your key can't see ${repo}. In Settings, check the key includes that repo.` : r.status + " " + t.slice(0, 140));

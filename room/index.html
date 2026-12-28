@@ -180,7 +180,7 @@ function toast(t, ms){ const e = $("#toast"); e.textContent = t; e.style.display
 function tab(which){ document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === which ? "page" : "false")); window.scrollTo(0, 0); }
 
 async function gh(path, opts = {}){
-  const r = await fetch("https://api.github.com" + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: "Bearer " + cfg.token, Accept: "application/vnd.github+json" }, opts.headers || {}) }));
+  const r = await fetch("https://api.github.com" + path, Object.assign({ cache: "no-store" }, opts, { headers: Object.assign({ Authorization: "Bearer " + cfg.token, Accept: "application/vnd.github+json" }, opts.headers || {}) }));
   if (!r.ok){ const t = await r.text(); throw new Error(r.status === 401 ? "Your GitHub key isn't working. Paste a new one in Settings." : r.status === 404 ? "Can't find the repo. Check the repo name in Settings, and that the key has access to it." : r.status + " " + t.slice(0, 160)); }
   return opts.raw ? r : (r.status === 204 ? null : r.json());
 }

@@ -22,7 +22,7 @@
 @font-face{font-family:"Figtree";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/figtree-latin-400-normal.woff2?v=8f98dd6429) format("woff2")}
 @font-face{font-family:"Figtree";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/figtree-latin-500-normal.woff2?v=953a6a4294) format("woff2")}
 @font-face{font-family:"Figtree";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/figtree-latin-600-normal.woff2?v=367d713287) format("woff2")}
-@font-face{font-family:"Figtree";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/figtree-latin-700-normal.woff2?v=7ec4f08d09) format("woff2")}</style>
+@font-face{font-family:"Figtree";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/figtree-latin-700-normal.woff2?v=7ec4f08d09) format("woff2")}.fcard .ph{position:relative}.fcard .fx{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:30px;cursor:pointer;z-index:2}.fcard .fx:hover{background:rgba(0,0,0,.85)}</style>
 <style>
 /* ELK app: the ELK Acquisitions website first, plus an Eddie-only area (code lock) for Deal Finds, Underwriting and Updates. */
 :root{
@@ -734,7 +734,7 @@ const decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(
 
 /* ---------- data ---------- */
 const S = { bfinds: [], finds: [], findsErr: "", findsAt: null, index: { deals: [], waiting: [] }, inbox: [], biz: { deals: [], waiting: [] }, bizInbox: [], roomErr: "", branch: "main", loading: false };
-const TAGS = { reo:["Lender-owned",30], note:["Note for sale",28], fc:["Foreclosure / auction",24], matured:["Loan past maturity",20], ss:["Special servicing",16], owner:["Owner under pressure",12], watch:["Watchlist",6], float:["Floating-rate loan coming due",18], basis:["Low basis (big drop from last price)",14], due:["Loan due soon, owner struggling",22] };
+const TAGS = { reo:["Lender-owned",30], note:["Note for sale",28], fc:["Foreclosure / auction",24], matured:["Loan past maturity",20], ss:["Special servicing",16], owner:["Owner under pressure",12], watch:["Watchlist",6], float:["Floating-rate loan coming due",18], basis:["Low basis (big drop from last price)",14], due:["Loan due soon, owner struggling",22], glass:["Glass tower (like 11 Times Square)",10] };
 const liveInfo = d => { const L = d.live || {}, t = L.date ? Date.parse(L.date) : 0, days = t ? (Date.now() - t) / 864e5 : 999;
   if (!d.unconf && L.status === "confirmed" && days <= 14) return { ok: true, lbl: "Checked live " + new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }), how: L.how || "" };
   return { ok: false, lbl: "Not confirmed live — check before emailing", how: L.how || "" }; };
@@ -860,6 +860,7 @@ function addIntro(to, what, at, id, replied){ String(to || "").split(/[;,]/).for
 function introOf(to, selfId){ const k = emKey(to), r = k && (S.intro || {})[k]; return r && r.id !== selfId ? r : null; }
 /* Eddie, Dec 27, 2026: first email = intro. Emailed before + no reply = follow up on that deal first. Emailed before + they replied = no intro, just "I was just curious about...". Plain and human. */
 function noIntro(body, r, name){
+  if (/Just wanted to follow up on my email about|I was just curious about|Hope all's well and that you had/.test(String(body || ""))) return String(body || "");
   const ps = String(body || "").split(/\n\n/);
   const gi = ps.findIndex(p => /^(Hi|Hello)\b/.test(p));
   const prev = r && !r.replied && r.open && r.open !== name ? r.open : "";
@@ -882,7 +883,8 @@ function draftFor(d, c){
   const T = S.tpl || { subject: "{name}", body: "Hi {first},\n\nI came across {name}. Would you be able to share some financials?\n\nBest,\nEddie" }; /* real wording lives in the private repo (eddie-private/outreach.json) */
   const f = t => t.replace(/\{first\}/g, first || "there").replace(/\{name\}/g, d.name);
   const r = c && c.draft ? { to: c.email || "", subject: c.draft.subject || f(T.subject), body: c.draft.body || f(T.body) } : { to: c && c.email ? c.email : "", subject: f(T.subject), body: f(T.body) };
-  { const ir = introOf(r.to, d.id); if (ir) r.body = noIntro(r.body, ir, d.name); }
+  r.cc = c && Array.isArray(c.cc) ? c.cc.join(", ") : "";
+  { const ir = introOf(r.to, d.id); if (ir && !/Just wanted to follow up on my email about|I was just curious about/.test(r.body)) r.body = noIntro(r.body, ir, d.name); }
   return r;
 
 }
@@ -1205,10 +1207,21 @@ function findsList(){
 function photo(d, cls){
   return d.photo ? `<img src="${esc(d.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<div class="mono">ELK</div>`;
 }
+async function hideFind(id, btn){
+  if (!confirm("Hide this find? It won't show again.")) return;
+  const el = btn && btn.closest(".fcard"); if (el) el.remove();
+  S.finds = (S.finds || []).filter(d => d.id !== id);
+  try{
+    const f = await gh(cfg.finds, P("data/removed.json")); const list = JSON.parse(decode(f.content));
+    if (!list.includes(id)) list.push(id);
+    await gh(cfg.finds, P("data/removed.json"), { method: "PUT", body: JSON.stringify({ message: "Hide a find", content: b64u(JSON.stringify(list, null, 1) + "\n"), sha: f.sha }) });
+    toast("Hidden");
+  }catch(e){ toast("Couldn't save that. Try again."); }
+}
 function card(d){
   const red = t => ["reo","note","fc"].includes(t);
   return `<article class="fcard" tabindex="0" onclick="go('finds/${esc(d.id)}')" onkeydown="if(event.key==='Enter')go('finds/${esc(d.id)}')">
-    <div class="ph">${photo(d)}${(() => { const a = aucInfo(d); return a ? `<span class="auc ${a.cls}">⏱ ${esc(a.lbl)}</span>` : ""; })()}<span class="fit">${d.score} · ${fitWord(d.score)}</span></div>
+    <div class="ph">${photo(d)}<button type="button" class="fx" aria-label="Hide this find" title="Hide this find" onclick="event.stopPropagation();hideFind('${esc(d.id)}', this)">×</button>${(() => { const a = aucInfo(d); return a ? `<span class="auc ${a.cls}">⏱ ${esc(a.lbl)}</span>` : ""; })()}<span class="fit">${d.score} · ${fitWord(d.score)}</span></div>
     <div class="bd"><div class="tags">${liveTag(d)}${d.tags.map(t => `<span class="tag ${red(t) ? "red" : ""}">${TAGS[t][0]}</span>`).join("")}</div>
       <div class="nm">${esc(d.name)}</div><div class="ad">${esc(d.addr)}</div>
       <div class="hl">${esc(d.headline || "")}</div>
@@ -1240,6 +1253,7 @@ function findPage(id){
       ${c && !c.email ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email yet. Call the number, or type the email once you have it.</p>' : ""}
       ${d.contacts.filter(x => x.email).length > 1 ? `<div class="field"><label>Who to email</label><div class="pick" id="oPick">${d.contacts.map((x, i) => x.email ? `<button type="button" class="chip${x === c ? " on" : ""}" data-i="${i}">${esc((x.person || x.org).split(/[,(]/)[0].trim())}<small>${esc((x.role || "").split(/[—(]/)[0].trim())}</small></button>` : "").join("")}</div></div>` : ""}
       <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(dr.to)}" placeholder="name@company.com"></div>
+      <div class="field"><label for="oCc">CC</label><input id="oCc" value="${esc(dr.cc || "")}" placeholder="optional, e.g. second person on the team"></div>
       <div class="field"><label for="oSub">Subject</label><input id="oSub" value="${esc(dr.subject)}"></div>
       <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div><p class="muted" id="oIntro" style="font-size:12.5px;margin:-4px 0 8px" hidden></p>
       <div class="btns"><a class="btn sm" id="oWeb" href="#" target="_blank" rel="noopener">Send from Outlook</a><a class="btn line sm" id="oApp" href="#">Outlook app</a><button class="btn line sm" id="oCopy">Copy</button></div>
@@ -1253,11 +1267,11 @@ function findPage(id){
   </div></div>`;
   $("#main").innerHTML = h;
   const TRK = (S.tpl && S.tpl.track) || ""; /* tracking address lives in the private repo */
-  const links = () => { introNote(); const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), s = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
-    $("#oWeb").href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + s + "&body=" + b;
-    $("#oApp").href = (/iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + s + "&body=" + b : "mailto:" + to + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + s + "&body=" + b); };
-  ["#oTo", "#oSub", "#oBody"].forEach(s => $(s).oninput = links); links();
-  document.querySelectorAll("#oPick .chip").forEach(b => b.onclick = () => { const x = d.contacts[+b.dataset.i], r = draftFor(d, x); $("#oTo").value = r.to; $("#oSub").value = r.subject; $("#oBody").value = r.body; document.querySelectorAll("#oPick .chip").forEach(z => z.classList.toggle("on", z === b)); links(); });
+  const links = () => { introNote(); const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), cc = $("#oCc") ? encodeURIComponent($("#oCc").value.trim().replace(/\s*[;,]\s*/g, ",")).replace(/%40/g, "@").replace(/%2C/g, ",") : "", s = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
+    $("#oWeb").href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (cc ? "&cc=" + cc : "") + (bc ? "&bcc=" + bc : "") + "&subject=" + s + "&body=" + b;
+    $("#oApp").href = (/iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (cc ? "&cc=" + cc : "") + (bc ? "&bcc=" + bc : "") + "&subject=" + s + "&body=" + b : "mailto:" + to + "?" + (cc ? "cc=" + cc + "&" : "") + (bc ? "bcc=" + bc + "&" : "") + "subject=" + s + "&body=" + b); };
+  ["#oTo", "#oCc", "#oSub", "#oBody"].forEach(s => { if ($(s)) $(s).oninput = links; }); links();
+  document.querySelectorAll("#oPick .chip").forEach(b => b.onclick = () => { const x = d.contacts[+b.dataset.i], r = draftFor(d, x); $("#oTo").value = r.to; if ($("#oCc")) $("#oCc").value = r.cc || ""; $("#oSub").value = r.subject; $("#oBody").value = r.body; document.querySelectorAll("#oPick .chip").forEach(z => z.classList.toggle("on", z === b)); links(); });
   $("#oCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("#oBody").value); toast("Email copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
   const OP = "outreach/" + d.id + ".json"; let oSha = null;
   const showThread = o => {

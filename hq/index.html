@@ -999,19 +999,22 @@ async function ownersPage(){
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   if (!S.owners) $("#main").innerHTML = h + '<p class="muted">Loading…</p>';
   const { B, O } = await loadOwners(true);
-  const show = b => { const o = O[b.outreach] || {}, t = thrInfo(o); if (!b.email && !(t && t.wait)) return false; if (o.dismissed_at && !(t && t.wait)) return false; return (t && t.wait) || !["outlook", "scheduled", "sent", "replied"].includes(o.status); };
-  const live = B.filter(show), sentN = B.filter(b => ["outlook", "sent", "replied"].includes((O[b.outreach] || {}).status)).length, gone = B.length - live.length - sentN;
-  const turn = live.filter(b => { const t = thrInfo(O[b.outreach] || {}); return t && t.wait; });
-  const rest = live.filter(b => !turn.includes(b)).sort((x, y) => String(y.added || "").localeCompare(String(x.added || "")));
+  const SENT_ST = ["outlook", "scheduled", "sent", "replied"];
+  const st = b => { const o = O[b.outreach] || {}, t = thrInfo(o); if (t && t.wait) return "turn"; if (o.dismissed_at) return "gone"; if (o.status === "replied" || (t && !t.wait)) return "rep"; if (SENT_ST.includes(o.status)) return "wait"; return b.email ? "new" : "gone"; };
+  const turn = B.filter(b => st(b) === "turn"), waitL = B.filter(b => st(b) === "wait").sort((x, y) => String((O[y.outreach] || {}).opened_at || "").localeCompare(String((O[x.outreach] || {}).opened_at || ""))), repL = B.filter(b => st(b) === "rep");
+  const rest = B.filter(b => st(b) === "new").sort((x, y) => String(y.added || "").localeCompare(String(x.added || "")));
+  const live = turn.concat(rest, waitL, repL), gone = B.filter(b => st(b) === "gone").length;
   const days = []; rest.forEach(b => { const k = addedDay(b) || "earlier"; let g = days.find(x => x[0] === k); if (!g) days.push(g = [k, []]); g[1].push(b); });
   const today = NYDAY(Date.now());
   const secs = []; if (turn.length) secs.push(["turn", "Your turn — they wrote back", turn, true, "red"]);
   days.forEach(([k, arr], i) => { const dd = k === "earlier" ? 99 : Math.round((Date.parse(today + "T12:00:00") - Date.parse(k + "T12:00:00")) / 864e5);
     const lab = (k === "earlier" ? "Earlier" : dd <= 0 ? "Today" : dd === 1 ? "Yesterday" : dd + " days ago") + (k === "earlier" ? "" : " · " + new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }));
     secs.push(["d" + k, lab, arr, k === today || (i === 0 && !days.some(x => x[0] === today))]); });
+  if (waitL.length) secs.push(["wait", "Emailed — waiting for their reply", waitL, false]);
+  if (repL.length) secs.push(["rep", "Replied — you answered", repL, false]);
   if (!live.length) h += `<div class="empty"><h2>No buildings yet</h2><p>Claude adds 10 smaller office buildings here each day, with the owner's contact and an email ready for you to review.</p></div>`;
   else h += foldersHtml(secs, O_ST, "data-ok", b => ownerCard(b, O[b.outreach] || {}), "");
-  if (sentN) h += `<p class="dim" style="font-size:13px;margin-top:18px">${sentN} owner email${sentN > 1 ? "s" : ""} opened in Outlook. A building comes back here if the owner writes and it's your turn.</p>`;
+  h += `<p class="dim" style="font-size:13px;margin-top:18px">When you send from Outlook, the building moves to Emailed. When the owner writes back, it moves to Your turn.</p>`;
   if (gone > 0) h += `<p class="dim" style="font-size:13px;margin-top:6px">${gone} building${gone > 1 ? "s" : ""} removed (still on record, so Claude won't add them again).</p>`;
   $("#main").innerHTML = h;
   document.querySelectorAll(".folder[data-ok]").forEach(fb => fb.onclick = () => { const k = fb.dataset.ok; O_ST[k] = fb.getAttribute("aria-expanded") !== "true"; LS.set("ost", O_ST); ownersPage(); });

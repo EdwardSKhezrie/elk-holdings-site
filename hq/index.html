@@ -976,7 +976,7 @@ const oYear = s => { const m = String(s || "").match(/(18|19|20)\d{2}/); return 
 const oHeld = b => { const y = oYear(b.owned_since); return y === "—" ? "" : (new Date().getFullYear() - +y) + " yrs"; };
 function ownerCard(b, o){
   const t = thrInfo(o) || null;
-  const tags = (t && t.wait ? `<span class="tag red">Needs your answer</span>` : o.status === "outlook" ? `<span class="tag" style="border-color:#C9A45C;color:#E8CB8A">Opened in Outlook</span>` : "") + (addedDay(b) === NYDAY(Date.now()) ? '<span class="tag" style="border-color:#7FB07A;color:#A9D8A4">New today</span>' : "") + `<span class="tag">${b.contact_kind === "broker" ? "Leasing broker" : "Owner direct"}</span>`;
+  const tags = (t && t.wait ? `<span class="tag red">Needs your answer</span>` : o.status === "outlook" ? `<span class="tag" style="border-color:#C9A45C;color:#E8CB8A">Opened in Outlook</span>` : "") + (addedDay(b) === NYDAY(Date.now()) ? '<span class="tag" style="border-color:#7FB07A;color:#A9D8A4">New today</span>' : "") + `<span class="tag">${b.contact_kind === "broker" ? "Leasing broker" : "Owner direct"}</span>` + (b.email ? "" : '<span class="tag red">Call only</span>');
   return `<article class="fcard" tabindex="0" onclick="go('owners/${esc(b.id)}')" onkeydown="if(event.key==='Enter')go('owners/${esc(b.id)}')">
     <div class="ph">${photo(b)}<button type="button" class="fx" aria-label="Remove this building" title="Remove this building" onclick="event.stopPropagation();hideOwner('${esc(b.id)}', this)">×</button>${oHeld(b) ? `<span class="fit">Held ${esc(oHeld(b))}</span>` : ""}</div>
     <div class="bd"><div class="tags">${tags}</div>
@@ -1040,7 +1040,7 @@ async function ownerPage(id){
     <div class="card out"><h3>${t ? "Conversation" : "Reach out"}</h3>
       <div class="best"><div><div class="muted" style="font-size:12.5px">${kind}</div><b style="font-size:17px">${esc(b.contact_name || b.owner_entity || "No contact on file yet")}</b>${b.contact_role ? `<div class="muted" style="font-size:13.5px">${esc(b.contact_role)}</div>` : ""}</div>${b.phone ? `<a class="btn sm" href="${tel(b.phone)}">Call ${esc(b.phone)}</a>` : ""}</div>
       ${t ? turnBlock(t) : ""}${o.status === "outlook" && !t ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">Opened in Outlook.</p>' : ""}
-      ${!b.email ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email yet. Call the number, or type the email once you have it.</p>' : ""}
+      ${b.email_note || o.note ? `<p class="muted" style="font-size:13.5px;margin:12px 0 0">${esc([o.note, b.email_note].filter(Boolean).join(" "))}</p>` : ""}${!b.email && !b.email_note ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email yet. Call the number, or type the email once you have it.</p>' : ""}
       <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(o.to || b.email || "")}" placeholder="name@company.com"></div>
       <div class="field"><label for="oSub">Subject</label><input id="oSub" value="${esc(o.subject || ((b.name || b.address) + " – ELK Acquisitions"))}"></div>
       <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc((t && t.wait && o.reply_draft) ? o.reply_draft.body : (o.body || ""))}</textarea></div>

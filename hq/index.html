@@ -999,7 +999,7 @@ async function ownersPage(){
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   if (!S.owners) $("#main").innerHTML = h + '<p class="muted">Loading…</p>';
   const { B, O } = await loadOwners(true);
-  const show = b => { const o = O[b.outreach] || {}, t = thrInfo(o); if (o.dismissed_at && !(t && t.wait)) return false; return (t && t.wait) || !["outlook", "scheduled", "sent", "replied"].includes(o.status); };
+  const show = b => { const o = O[b.outreach] || {}, t = thrInfo(o); if (!b.email && !(t && t.wait)) return false; if (o.dismissed_at && !(t && t.wait)) return false; return (t && t.wait) || !["outlook", "scheduled", "sent", "replied"].includes(o.status); };
   const live = B.filter(show), sentN = B.filter(b => ["outlook", "sent", "replied"].includes((O[b.outreach] || {}).status)).length, gone = B.length - live.length - sentN;
   const turn = live.filter(b => { const t = thrInfo(O[b.outreach] || {}); return t && t.wait; });
   const rest = live.filter(b => !turn.includes(b)).sort((x, y) => String(y.added || "").localeCompare(String(x.added || "")));

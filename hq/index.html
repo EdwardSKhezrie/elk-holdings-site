@@ -22,7 +22,7 @@
 @font-face{font-family:"Figtree";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/figtree-latin-400-normal.woff2?v=8f98dd6429) format("woff2")}
 @font-face{font-family:"Figtree";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/figtree-latin-500-normal.woff2?v=953a6a4294) format("woff2")}
 @font-face{font-family:"Figtree";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/figtree-latin-600-normal.woff2?v=367d713287) format("woff2")}
-@font-face{font-family:"Figtree";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/figtree-latin-700-normal.woff2?v=7ec4f08d09) format("woff2")}.fcard .ph{position:relative}.fcard .fx{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:30px;cursor:pointer;z-index:2}.fcard .fx:hover{background:rgba(0,0,0,.85)}</style>
+@font-face{font-family:"Figtree";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/figtree-latin-700-normal.woff2?v=7ec4f08d09) format("woff2")}.fcard .ph{position:relative}.fcard .fx{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:30px;cursor:pointer;z-index:2}.fcard .fx:hover{background:rgba(0,0,0,.85)}.fcard .fit{right:46px}</style>
 <style>
 /* ELK app: the ELK Acquisitions website first, plus an Eddie-only area (code lock) for Deal Finds, Underwriting and Updates. */
 :root{
@@ -587,6 +587,7 @@ function route(){
   if (v === "active" && arg) return activePage(arg);
   if (v === "active") return activeList();
   if (v === "brokers") return brokersPage();
+  if (v === "owners" && arg) return ownerPage(arg);
   if (v === "owners") return ownersPage();
   if (v === "people") return peoplePage(arg);
   if (v === "capital") return capitalPage();
@@ -672,7 +673,7 @@ const unlocked = () => !!cfg.token;
 let CODE = "";
 function plainToken(){ try{ return (JSON.parse(localStorage.getItem("elkhq-cfg")) || {}).token || ""; }catch(e){ return ""; } }
 function scrubPlain(){ try{ const c = JSON.parse(localStorage.getItem("elkhq-cfg")) || {}; delete c.token; localStorage.setItem("elkhq-cfg", JSON.stringify(c)); }catch(e){} }
-function lock(){ try{ delete window.__budget; }catch(e){} cfg.token = ""; CODE = ""; S.finds = []; S.index = { deals: [], waiting: [] }; S.inbox = []; S.tpl = null; UP = []; FC = {}; UPC = {}; counts(); toast("Locked"); route(); }
+function lock(){ try{ delete window.__budget; }catch(e){} cfg.token = ""; CODE = ""; S.finds = []; S.owners = null; S.index = { deals: [], waiting: [] }; S.inbox = []; S.tpl = null; UP = []; FC = {}; UPC = {}; counts(); toast("Locked"); route(); }
 let idleT = null;
 document.addEventListener("visibilitychange", () => { clearTimeout(idleT); if (document.hidden && unlocked()) idleT = setTimeout(lock, 15 * 60 * 1000); });
 function gate(){
@@ -962,51 +963,104 @@ async function brokersPage(){
     $("#bX" + i).onclick = async e => { const bt = e.currentTarget, card = bt.closest(".card"); bt.disabled = true; try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); const o = JSON.parse(decode(f.content)); const now = new Date().toISOString(); o.dismissed_at = now; o.updated_at = now; await gh(cfg.room, P("outreach/" + b.outreach + ".json"), { method: "PUT", body: JSON.stringify({ message: "Update app", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); if (S.thr && S.thr[b.outreach]) S.thr[b.outreach].wait = false; if (card) card.remove(); toast("Cleared. It comes back only if they write again."); }catch(err){ bt.disabled = false; toast("Couldn't clear it. Try again."); } }; });
 }
 /* ---------- Owner Outreach: buildings + owner contact, email drafts (outreach/_owners.json) ---------- */
-async function ownersPage(){
-  mark("owners");
-  let h = `<div class="head"><div><div class="eyebrow">Real Estate</div><h1>Owner Outreach</h1><div class="sub">Smaller office buildings in New Jersey and New York, up to about $20M. Claude adds 10 a day with the owner, or the leasing broker when the owner can't be found. Nothing is sent unless you open it in Outlook and press Send.</div></div></div>`;
-  if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
-  $("#main").innerHTML = h + '<p class="muted">Loading…</p>';
+/* Owner Outreach (Eddie, Dec 29, 2026): same layout as Deal Finds — cards by day, tap a card to open the building. */
+const O_ST = Object.assign({}, LS.get("ost", {}));
+async function loadOwners(force){
+  if (S.owners && !force) return S.owners;
   let B = []; try{ B = JSON.parse(decode((await gh(cfg.room, P("outreach/_owners.json"))).content)).buildings || []; }catch(e){}
   const O = {}; await Promise.all(B.map(async b => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); O[b.outreach] = JSON.parse(decode(f.content)); }catch(e){} }));
+  S.owners = { B, O }; return S.owners;
+}
+const oPct = b => { const m = String(b.occupancy || "").match(/(\d{1,3})\s*%/); return m ? m[1] + "%" : "—"; };
+const oYear = s => { const m = String(s || "").match(/(18|19|20)\d{2}/); return m ? m[0] : "—"; };
+const oHeld = b => { const y = oYear(b.owned_since); return y === "—" ? "" : (new Date().getFullYear() - +y) + " yrs"; };
+function ownerCard(b, o){
+  const t = thrInfo(o) || null;
+  const tags = (t && t.wait ? `<span class="tag red">Needs your answer</span>` : o.status === "outlook" ? `<span class="tag" style="border-color:#C9A45C;color:#E8CB8A">Opened in Outlook</span>` : "") + (addedDay(b) === NYDAY(Date.now()) ? '<span class="tag" style="border-color:#7FB07A;color:#A9D8A4">New today</span>' : "") + `<span class="tag">${b.contact_kind === "broker" ? "Leasing broker" : "Owner direct"}</span>`;
+  return `<article class="fcard" tabindex="0" onclick="go('owners/${esc(b.id)}')" onkeydown="if(event.key==='Enter')go('owners/${esc(b.id)}')">
+    <div class="ph">${photo(b)}<button type="button" class="fx" aria-label="Remove this building" title="Remove this building" onclick="event.stopPropagation();hideOwner('${esc(b.id)}', this)">×</button>${oHeld(b) ? `<span class="fit">Held ${esc(oHeld(b))}</span>` : ""}</div>
+    <div class="bd"><div class="tags">${tags}</div>
+      <div class="nm">${esc(b.name || b.address)}</div><div class="ad">${esc(b.address || "")}</div>
+      <div class="hl">${esc(String(b.why || "").split(/(?<=\.)\s/)[0])}</div>
+      <div class="facts"><span><b>${esc(oPct(b))}</b> occ.</span><span><b>${b.sf ? Math.round(b.sf / 1000) + "K" : "—"}</b> SF</span><span>${esc(b.city || "")}</span><span style="margin-left:auto">Since ${esc(oYear(b.owned_since))}</span></div></div></article>`;
+}
+async function hideOwner(id, btn){
+  if (!confirm("Remove this building? Claude won't add it again.")) return;
+  const b = ((S.owners || {}).B || []).find(x => x.id === id); if (!b) return;
+  const el = btn && btn.closest(".fcard"); if (el) el.remove();
+  try{ const p = P("outreach/" + b.outreach + ".json"), f = await gh(cfg.room, p), o = JSON.parse(decode(f.content)), now = new Date().toISOString(); o.dismissed_at = now; o.updated_at = now;
+    await gh(cfg.room, p, { method: "PUT", body: JSON.stringify({ message: "Update app", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); S.owners.O[b.outreach] = o; toast("Removed. Claude won't add this building again.");
+    if (location.hash.indexOf("#owners/") === 0) go("owners");
+  }catch(e){ toast("Couldn't remove it. Try again."); }
+}
+async function ownersPage(){
+  mark("owners");
+  let h = `<div class="head"><div><div class="eyebrow">Real Estate</div><h1>Owner Outreach</h1><div class="sub">Smaller office buildings in New Jersey and New York, up to about $20M. Claude adds 10 a day with the owner, or the leasing broker when the owner can't be found. Tap a building to see it and the email. Nothing is sent unless you press Send in Outlook.</div></div></div>`;
+  if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
+  if (!S.owners) $("#main").innerHTML = h + '<p class="muted">Loading…</p>';
+  const { B, O } = await loadOwners(true);
   const show = b => { const o = O[b.outreach] || {}, t = thrInfo(o); if (o.dismissed_at && !(t && t.wait)) return false; return (t && t.wait) || !["outlook", "scheduled", "sent", "replied"].includes(o.status); };
-  const total = B.length, live = B.filter(show), sentN = B.filter(b => ["outlook", "sent", "replied"].includes((O[b.outreach] || {}).status)).length;
-  live.sort((x, y) => String(y.added || "").localeCompare(String(x.added || "")));
-  const TRK = (S.tpl && S.tpl.track) || "";
-  let lastDay = null;
-  h += live.length ? live.map((b, i) => { const o = O[b.outreach] || {}, t = thrInfo(o) || null, dk = addedDay(b);
-    let dh = "";
-    if (dk !== lastDay){ const n = live.filter(x => addedDay(x) === dk).length, dd = dk ? Math.round((Date.parse(NYDAY(Date.now()) + "T12:00:00") - Date.parse(dk + "T12:00:00")) / 864e5) : 0, lab = !dk ? "Earlier" : dd <= 0 ? "Today" : dd === 1 ? "Yesterday" : dd + " days ago", dt = dk ? new Date(dk + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
-      dh = (lastDay !== null ? "</div></details>" : "") + `<details class="oday" ${dk === NYDAY(Date.now()) || (lastDay === null && !live.some(x => addedDay(x) === NYDAY(Date.now()))) ? "open" : ""} style="margin-top:18px"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--line,#2a2620);border-radius:10px"><span><b>${esc(lab)}</b>${dt ? ` <span class="dim">· ${esc(dt)}</span>` : ""}</span><span class="dim">${n} building${n === 1 ? "" : "s"} ▾</span></summary><div>`; lastDay = dk; }
-    const st = t ? (t.wait ? `<span class="tag red">Your turn · ${esc(t.who)} wrote ${esc(ago(t.at))}</span>` : `<span class="tag">You answered</span>`) : o.status === "outlook" ? `<span class="tag">Opened in Outlook</span>` : "";
-    const kind = b.contact_kind === "broker" ? "Leasing broker" : "Owner";
-    const facts = [b.city, b.sf ? Number(b.sf).toLocaleString("en-US") + " SF" : "", b.built ? "Built " + b.built : "", b.value_note].filter(Boolean).map(esc).join(" · ");
-    const src = (b.sources || []).filter(x => x && /^https:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label || "Source")} ↗</a>`).join("");
-    return dh + `<div class="card out" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(b.name || b.address)}</h3><div class="muted" style="font-size:13.5px">${esc(b.address || "")}${facts ? " · " + facts : ""}</div></div><div style="display:flex;gap:10px;align-items:flex-start">${st}<button class="oX" id="oX${i}" title="Remove this building" aria-label="Remove this building" style="background:transparent;border:1px solid var(--line,#2a2620);color:inherit;border-radius:50%;width:30px;height:30px;line-height:26px;font-size:16px;cursor:pointer;padding:0">✕</button></div></div>
-      ${b.photo && /^https:\/\//.test(b.photo) ? `<img src="${esc(b.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:12px 0 0">` : ""}
-      ${(b.owned_since || b.last_sale || b.occupancy) ? `<div class="ln" style="margin:10px 0 0;display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px">${b.owned_since ? `<span><b>Owned since</b> ${esc(b.owned_since)}</span>` : ""}${b.last_sale ? `<span><b>Last sale</b> ${esc(b.last_sale)}</span>` : ""}${b.occupancy ? `<span><b>Occupancy</b> ${esc(b.occupancy)}</span>` : ""}</div>` : ""}
-      ${b.tenants ? `<div class="muted" style="font-size:13px;margin-top:4px">Tenants: ${esc(Array.isArray(b.tenants) ? b.tenants.join(", ") : b.tenants)}</div>` : ""}
-      ${b.why ? `<p style="margin:10px 0 0;font-size:14px">${esc(b.why)}</p>` : ""}
-      <div class="ln" style="margin:10px 0;font-size:14px"><b>${kind}:</b> ${esc(b.owner_entity || "")}${b.contact_name ? " · " + esc(b.contact_name) + (b.contact_role ? " (" + esc(b.contact_role) + ")" : "") : ""}</div>
-      <div class="ln" style="margin:0 0 10px;display:flex;gap:14px;flex-wrap:wrap;font-size:14px">${b.phone ? `<a href="${tel(b.phone)}">${esc(b.phone)}</a>` : ""}${b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : `<span class="dim">No email found yet</span>`}${src}</div>
-      ${t ? turnBlock(t) : ""}
-      <div class="field"><label>To</label><input id="oTo${i}" value="${esc(o.to || b.email || "")}"></div>
-      <div class="field"><label>Subject</label><input id="oSub${i}" value="${esc(o.subject || ((b.name || b.address) + " – ELK Acquisitions"))}"></div>
-      <div class="field"><label>Email</label><textarea id="oBody${i}" rows="7">${esc((t && t.wait && o.reply_draft) ? o.reply_draft.body : (o.body || ""))}</textarea></div>
-      <div class="btns"><a class="btn sm" id="oApp${i}" href="#">Outlook app</a><a class="btn line sm" id="oWeb${i}" href="#" target="_blank" rel="noopener">Outlook on the web</a><button class="btn line sm" id="oCopy${i}">Copy</button></div></div>`; }).join("") + "</div></details>" : `<div class="empty"><h2>No buildings yet</h2><p>Claude adds 10 smaller office buildings here each day, with the owner's contact and an email ready for you to review.</p></div>`;
+  const live = B.filter(show), sentN = B.filter(b => ["outlook", "sent", "replied"].includes((O[b.outreach] || {}).status)).length, gone = B.length - live.length - sentN;
+  const turn = live.filter(b => { const t = thrInfo(O[b.outreach] || {}); return t && t.wait; });
+  const rest = live.filter(b => !turn.includes(b)).sort((x, y) => String(y.added || "").localeCompare(String(x.added || "")));
+  const days = []; rest.forEach(b => { const k = addedDay(b) || "earlier"; let g = days.find(x => x[0] === k); if (!g) days.push(g = [k, []]); g[1].push(b); });
+  const today = NYDAY(Date.now());
+  const secs = []; if (turn.length) secs.push(["turn", "Your turn — they wrote back", turn, true, "red"]);
+  days.forEach(([k, arr], i) => { const dd = k === "earlier" ? 99 : Math.round((Date.parse(today + "T12:00:00") - Date.parse(k + "T12:00:00")) / 864e5);
+    const lab = (k === "earlier" ? "Earlier" : dd <= 0 ? "Today" : dd === 1 ? "Yesterday" : dd + " days ago") + (k === "earlier" ? "" : " · " + new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }));
+    secs.push(["d" + k, lab, arr, k === today || (i === 0 && !days.some(x => x[0] === today))]); });
+  if (!live.length) h += `<div class="empty"><h2>No buildings yet</h2><p>Claude adds 10 smaller office buildings here each day, with the owner's contact and an email ready for you to review.</p></div>`;
+  else h += foldersHtml(secs, O_ST, "data-ok", b => ownerCard(b, O[b.outreach] || {}), "");
   if (sentN) h += `<p class="dim" style="font-size:13px;margin-top:18px">${sentN} owner email${sentN > 1 ? "s" : ""} opened in Outlook. A building comes back here if the owner writes and it's your turn.</p>`;
-  if (total - live.length - sentN > 0) h += `<p class="dim" style="font-size:13px;margin-top:6px">${total - live.length - sentN} building${total - live.length - sentN > 1 ? "s" : ""} removed (still on record, so Claude won't add them again).</p>`;
+  if (gone > 0) h += `<p class="dim" style="font-size:13px;margin-top:6px">${gone} building${gone > 1 ? "s" : ""} removed (still on record, so Claude won't add them again).</p>`;
   $("#main").innerHTML = h;
-  live.forEach((b, i) => {
-    const links = () => { const e = x => encodeURIComponent(x), to = e($("#oTo" + i).value.trim()).replace(/%40/g, "@"), sj = e($("#oSub" + i).value), bd = e($("#oBody" + i).value), bc = TRK ? e(TRK).replace(/%40/g, "@") : "";
-      $("#oApp" + i).href = /iPhone|iPad|Android/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "mailto:" + to + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + bd;
-      $("#oWeb" + i).href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd; };
-    ["#oTo", "#oSub", "#oBody"].forEach(x => $(x + i).oninput = links); links();
-    $("#oCopy" + i).onclick = async () => { try{ await navigator.clipboard.writeText($("#oBody" + i).value); toast("Email copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
-    const save = async (fx, msg) => { const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); const o = JSON.parse(decode(f.content)); fx(o, new Date().toISOString()); await gh(cfg.room, P("outreach/" + b.outreach + ".json"), { method: "PUT", body: JSON.stringify({ message: msg, content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); };
-    const mk = async () => { try{ await save((o, now) => { const t = thrInfo(o); if (t && t.wait) o.reply_opened_at = now; else Object.assign(o, { to: $("#oTo" + i).value.trim(), subject: $("#oSub" + i).value, body: $("#oBody" + i).value, opened_at: now, status: "outlook" }); o.updated_at = now; }, "Outreach opened in Outlook"); }catch(e){} };
-    ["#oApp", "#oWeb"].forEach(x => $(x + i).addEventListener("click", mk));
-    $("#oX" + i).onclick = async e => { const bt = e.currentTarget, card = bt.closest(".card"); bt.disabled = true; try{ await save((o, now) => { o.dismissed_at = now; o.updated_at = now; }, "Update app"); if (card) card.remove(); toast("Removed. Claude won't add this building again."); }catch(err){ bt.disabled = false; toast("Couldn't remove it. Try again."); } }; });
+  document.querySelectorAll(".folder[data-ok]").forEach(fb => fb.onclick = () => { const k = fb.dataset.ok; O_ST[k] = fb.getAttribute("aria-expanded") !== "true"; LS.set("ost", O_ST); ownersPage(); });
+}
+async function ownerPage(id){
+  mark("owners");
+  const back = `<button class="back" onclick="go('owners')">← All buildings</button>`;
+  if (!cfg.token){ $("#main").innerHTML = back + needKey(); return; }
+  if (!S.owners) $("#main").innerHTML = back + '<p class="muted">Loading…</p>';
+  const { B, O } = await loadOwners();
+  const b = B.find(x => x.id === id);
+  if (!b){ $("#main").innerHTML = back + `<div class="empty"><h2>Not found</h2><p>This building may have been removed.</p></div>`; return; }
+  const o = O[b.outreach] || {}, t = thrInfo(o) || null, kind = b.contact_kind === "broker" ? "Leasing broker" : "Owner";
+  const fig = (v, l) => `<div><b class="num">${esc(v)}</b><span>${l}</span></div>`;
+  const src = (b.sources || []).filter(x => x && /^https:\/\//.test(x.url));
+  const kv = [["Owner", b.owner_entity], ["Owned since", b.owned_since], ["Last sale", b.last_sale], ["Value", b.value_note], ["Occupancy", b.occupancy], ["Built", b.built]].filter(r => r[1]);
+  const ten = Array.isArray(b.tenants) ? b.tenants.join(", ") : (b.tenants || "");
+  let h = back + `<div class="hero"><div class="ph">${photo(b)}${b.photo_source && /^https:\/\//.test(b.photo_source) ? `<span class="credit">Photo: ${esc(b.photo_source.replace(/^https:\/\/(www\.)?/, "").split("/")[0])}</span>` : ""}<div class="cap"><div class="tags"><span class="tag">${kind === "Owner" ? "Owner direct" : "Leasing broker"}</span></div><h1>${esc(b.name || b.address)}</h1><div class="muted">${esc(b.address || "")} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address || b.name)}" target="_blank" rel="noopener">Map ↗</a></div></div></div>
+    <div class="row">${fig(oYear(b.owned_since), "Owned since")}${fig(oHeld(b) || "—", "Held")}${fig(oPct(b), "Occupied")}${fig(b.sf ? Number(b.sf).toLocaleString("en-US") : "—", "Square feet")}${fig(oYear(b.built), "Built")}</div></div>
+  <div class="cols"><div class="stack">
+    <div class="card"><h3>Why they might sell</h3><p class="lede">${esc(b.why || "")}</p></div>
+    <div class="card"><h3>The building</h3><table class="kv">${kv.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table></div>
+    ${ten ? `<div class="card"><h3>Tenants</h3><p style="margin:0">${esc(ten)}</p></div>` : ""}
+    ${src.length ? `<div class="card srcs"><h3>Sources</h3>${src.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label || "Source")} ↗</a>`).join("")}</div>` : ""}
+  </div><div class="stack">
+    <div class="card out"><h3>${t ? "Conversation" : "Reach out"}</h3>
+      <div class="best"><div><div class="muted" style="font-size:12.5px">${kind}</div><b style="font-size:17px">${esc(b.contact_name || b.owner_entity || "No contact on file yet")}</b>${b.contact_role ? `<div class="muted" style="font-size:13.5px">${esc(b.contact_role)}</div>` : ""}</div>${b.phone ? `<a class="btn sm" href="${tel(b.phone)}">Call ${esc(b.phone)}</a>` : ""}</div>
+      ${t ? turnBlock(t) : ""}${o.status === "outlook" && !t ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">Opened in Outlook.</p>' : ""}
+      ${!b.email ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email yet. Call the number, or type the email once you have it.</p>' : ""}
+      <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(o.to || b.email || "")}" placeholder="name@company.com"></div>
+      <div class="field"><label for="oSub">Subject</label><input id="oSub" value="${esc(o.subject || ((b.name || b.address) + " – ELK Acquisitions"))}"></div>
+      <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc((t && t.wait && o.reply_draft) ? o.reply_draft.body : (o.body || ""))}</textarea></div>
+      <div class="btns"><a class="btn sm" id="oWeb" href="#" target="_blank" rel="noopener">Send from Outlook</a><a class="btn line sm" id="oApp" href="#">Outlook app</a><button class="btn line sm" id="oCopy">Copy</button></div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in Outlook from eddie@elkacquisitions.com. You hit Send.</p>
+    </div>
+    <div class="card"><h3>Not a fit?</h3><p class="muted" style="margin:0">Remove it and Claude won't add this building again.</p><div class="btns"><button class="btn line sm" id="oRm">Remove building</button></div></div>
+  </div></div>`;
+  $("#main").innerHTML = h;
+  const TRK = (S.tpl && S.tpl.track) || "";
+  const links = () => { const e = x => encodeURIComponent(x), to = e($("#oTo").value.trim()).replace(/%40/g, "@"), sj = e($("#oSub").value), bd = e($("#oBody").value), bc = TRK ? e(TRK).replace(/%40/g, "@") : "";
+    $("#oWeb").href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd;
+    $("#oApp").href = /iPhone|iPad|Android/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "mailto:" + to + "?" + (bc ? "bcc=" + bc + "&" : "") + "subject=" + sj + "&body=" + bd; };
+  ["#oTo", "#oSub", "#oBody"].forEach(x => $(x).oninput = links); links();
+  $("#oCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("#oBody").value); toast("Email copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
+  const mk = async () => { try{ const p = P("outreach/" + b.outreach + ".json"), f = await gh(cfg.room, p), x = JSON.parse(decode(f.content)), now = new Date().toISOString(), ti = thrInfo(x);
+    if (ti && ti.wait) x.reply_opened_at = now; else Object.assign(x, { to: $("#oTo").value.trim(), subject: $("#oSub").value, body: $("#oBody").value, opened_at: now, status: "outlook" }); x.updated_at = now;
+    await gh(cfg.room, p, { method: "PUT", body: JSON.stringify({ message: "Outreach opened in Outlook", content: b64u(JSON.stringify(x, null, 1)), sha: f.sha }) }); S.owners.O[b.outreach] = x; }catch(e){} };
+  ["#oWeb", "#oApp"].forEach(x => $(x).addEventListener("click", mk));
+  $("#oRm").onclick = e => hideOwner(b.id, e.currentTarget);
 }
 /* ---------- found-by-day (New York dates) ---------- */
 const NYDAY = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });

@@ -973,9 +973,11 @@ async function ownersPage(){
   const total = B.length, live = B.filter(show), sentN = B.filter(b => ["outlook", "sent", "replied"].includes((O[b.outreach] || {}).status)).length;
   live.sort((x, y) => String(y.added || "").localeCompare(String(x.added || "")));
   const TRK = (S.tpl && S.tpl.track) || "";
-  let lastDay = "";
+  let lastDay = null;
   h += live.length ? live.map((b, i) => { const o = O[b.outreach] || {}, t = thrInfo(o) || null, dk = addedDay(b);
-    const dh = dk && dk !== lastDay ? `<div class="eyebrow" style="margin:26px 0 0">${esc(dayLabel(dk))}</div>` : ""; lastDay = dk || lastDay;
+    let dh = "";
+    if (dk !== lastDay){ const n = live.filter(x => addedDay(x) === dk).length, dd = dk ? Math.round((Date.parse(NYDAY(Date.now()) + "T12:00:00") - Date.parse(dk + "T12:00:00")) / 864e5) : 0, lab = !dk ? "Earlier" : dd <= 0 ? "Today" : dd === 1 ? "Yesterday" : dd + " days ago", dt = dk ? new Date(dk + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
+      dh = (lastDay !== null ? "</div></details>" : "") + `<details class="oday" ${dk === NYDAY(Date.now()) || (lastDay === null && !live.some(x => addedDay(x) === NYDAY(Date.now()))) ? "open" : ""} style="margin-top:18px"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--line,#2a2620);border-radius:10px"><span><b>${esc(lab)}</b>${dt ? ` <span class="dim">· ${esc(dt)}</span>` : ""}</span><span class="dim">${n} building${n === 1 ? "" : "s"} ▾</span></summary><div>`; lastDay = dk; }
     const st = t ? (t.wait ? `<span class="tag red">Your turn · ${esc(t.who)} wrote ${esc(ago(t.at))}</span>` : `<span class="tag">You answered</span>`) : o.status === "outlook" ? `<span class="tag">Opened in Outlook</span>` : "";
     const kind = b.contact_kind === "broker" ? "Leasing broker" : "Owner";
     const facts = [b.city, b.sf ? Number(b.sf).toLocaleString("en-US") + " SF" : "", b.built ? "Built " + b.built : "", b.value_note].filter(Boolean).map(esc).join(" · ");
@@ -991,7 +993,7 @@ async function ownersPage(){
       <div class="field"><label>To</label><input id="oTo${i}" value="${esc(o.to || b.email || "")}"></div>
       <div class="field"><label>Subject</label><input id="oSub${i}" value="${esc(o.subject || ((b.name || b.address) + " – ELK Acquisitions"))}"></div>
       <div class="field"><label>Email</label><textarea id="oBody${i}" rows="7">${esc((t && t.wait && o.reply_draft) ? o.reply_draft.body : (o.body || ""))}</textarea></div>
-      <div class="btns"><a class="btn sm" id="oApp${i}" href="#">Outlook app</a><a class="btn line sm" id="oWeb${i}" href="#" target="_blank" rel="noopener">Outlook on the web</a><button class="btn line sm" id="oCopy${i}">Copy</button></div></div>`; }).join("") : `<div class="empty"><h2>No buildings yet</h2><p>Claude adds 10 smaller office buildings here each day, with the owner's contact and an email ready for you to review.</p></div>`;
+      <div class="btns"><a class="btn sm" id="oApp${i}" href="#">Outlook app</a><a class="btn line sm" id="oWeb${i}" href="#" target="_blank" rel="noopener">Outlook on the web</a><button class="btn line sm" id="oCopy${i}">Copy</button></div></div>`; }).join("") + "</div></details>" : `<div class="empty"><h2>No buildings yet</h2><p>Claude adds 10 smaller office buildings here each day, with the owner's contact and an email ready for you to review.</p></div>`;
   if (sentN) h += `<p class="dim" style="font-size:13px;margin-top:18px">${sentN} owner email${sentN > 1 ? "s" : ""} opened in Outlook. A building comes back here if the owner writes and it's your turn.</p>`;
   if (total - live.length - sentN > 0) h += `<p class="dim" style="font-size:13px;margin-top:6px">${total - live.length - sentN} building${total - live.length - sentN > 1 ? "s" : ""} removed (still on record, so Claude won't add them again).</p>`;
   $("#main").innerHTML = h;

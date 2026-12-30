@@ -182,6 +182,7 @@ table.kv td:first-child{color:var(--muted);width:38%;padding-right:12px}
 .ledger{background:var(--card);border:1px solid var(--line);border-radius:0 12px 12px 12px;overflow:hidden}
 .drow{display:grid;grid-template-columns:minmax(0,1fr) 96px 80px 70px 76px 140px;gap:14px;align-items:center;padding:15px 20px;border-top:1px solid var(--hair);cursor:pointer}
 .drow:first-child{border-top:0}
+.drow.px,.drow.th.px{position:relative;padding-right:60px}.drow .dx{position:absolute;top:50%;right:12px;transform:translateY(-50%);min-width:34px;height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--hair);background:transparent;color:var(--muted);font:inherit;font-size:18px;line-height:1;cursor:pointer}.drow .dx:hover,.drow .dx:focus-visible{color:var(--ink,#fff);border-color:currentColor}.drow.px.gone{padding-right:112px;opacity:.75}.drow.px.gone .dx{font-size:13px}
 .drow:hover{background:var(--card2)}
 .drow.th{cursor:default;background:transparent;padding:10px 20px;font-size:12px;color:var(--dim)}
 .drow .nm{font-family:var(--disp);font-size:20px;font-weight:600;line-height:1.15}
@@ -731,6 +732,7 @@ async function gh(repo, path, opts = {}){
   }
   return opts.raw ? r : (r.status === 204 ? null : r.json());
 }
+const live = a => (a || []).filter(d => !d.passed_at);
 const P = p => "/contents/" + p.split("/").map(encodeURIComponent).join("/");
 const raw = { headers: { Accept: "application/vnd.github.raw" }, raw: true };
 const decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), c => c.charCodeAt(0)));
@@ -827,7 +829,7 @@ async function refresh(){
 }
 function counts(){
   const set = (k, v) => { const e = $("#ct-" + k); if (e) e.textContent = v || ""; };
-  set("finds", S.finds.length); set("room", (S.index.deals || []).length); set("biz", ((S.biz || {}).deals || []).length);
+  set("finds", S.finds.length); set("room", live(S.index.deals).length); set("biz", live((S.biz || {}).deals).length);
 }
 
 /* ---------- fit (same scoring as Deal Finds) ---------- */
@@ -908,7 +910,7 @@ function home(){
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const qb = [[LK.outlook, "Outlook", "mail"], [LK.onedrive, "OneDrive", "folder"], [LK.guide, "Filing guide", "doc"]].filter(x => x[0]);
   if (qb.length) h += `<div class="qbar">${qb.map(([u, l]) => `<a class="qbtn" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}<span>↗</span></a>`).join("")}<button class="qbtn" onclick="go('settings')">Settings</button></div>`;
-  const BF = S.bfinds || [], BD = (S.biz || {}).deals || [], D = S.index.deals || [];
+  const BF = S.bfinds || [], BD = live((S.biz || {}).deals), D = live(S.index.deals);
   const F2 = [["re","Real Estate", `${(() => { const n = turnIds().filter(k => S.finds.some(d => d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${S.finds.length} deal finds · ${D.length} memos · ${(S.active || []).length} active`],["ob","Health Care", `${(() => { const n = turnIds("biz-").filter(k => (S.bfinds || []).some(d => "biz-" + d.id === k)).length; return n ? n + " waiting on your answer · " : ""; })()}${BF.length} health care finds · ${BD.length} memo${BD.length === 1 ? "" : "s"} · nursing homes, home care, rehabs`]];
   h += `<div class="eyebrow" style="margin:6px 0 10px">Deals</div><div class="hub two">${F2.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   h += `<div class="eyebrow" style="margin:6px 0 10px">Partners</div><div class="hub two one"><button class="hubc" onclick="go('people')"><span class="hi">${IC.investors}</span><b>Investors</b><small>Who is in your deals, money in, ownership and logins</small><i>→</i></button></div>`;
@@ -1121,11 +1123,11 @@ function reHome(){
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const F = S.finds.slice().sort((a, b) => b.score - a.score);
   const TN = turnIds().filter(k => S.finds.some(d => d.id === k));
-  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", (S.index.deals || []).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["brokers","Brokers", "Emails to brokers · deals they send you"],["owners","Owner Outreach", "10 smaller office buildings a day · write straight to the owner"],["capital","Money Sources", "Firms and families who could put in up to $5M a deal"]];
+  const HUB = [["finds","Deal Finds", (TN.length ? TN.length + " waiting on your answer · " : "") + S.finds.length + " finds · " + F.filter(d => d.score >= 72).length + " strong"],["room","Underwrite", live(S.index.deals).length + " memos · send an OM"],["active","Active Deals", (S.active || []).length ? (S.active || []).length + " deal" + ((S.active || []).length > 1 ? "s" : "") + " underway" : "Deals we're doing now"],["brokers","Brokers", "Emails to brokers · deals they send you"],["owners","Owner Outreach", "10 smaller office buildings a day · write straight to the owner"],["capital","Money Sources", "Firms and families who could put in up to $5M a deal"]];
   h += `<div class="hub ${HUB.length > 4 ? "six" : "four"}">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}${k === "finds" && TN.length ? `<span class="badge">${TN.length}</span>` : ""}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   if (TN.length) h += `<div class="card" style="margin-top:18px;border-color:#E06A4E"><h3 class="yt">Your turn — ${TN.length} broker${TN.length > 1 ? "s" : ""} wrote back</h3>${TN.map(k => { const d = S.finds.find(x => x.id === k), t = S.thr[k]; return `<div class="who" style="cursor:pointer" onclick="go('finds/${esc(k)}')"><b style="font-family:var(--disp);font-size:18px">${esc(d.name)}</b>${turnBlock(t)}</div>`; }).join("")}</div>`;
   const strong = F.filter(d => d.score >= 72).length;
-  const D = S.index.deals || [];
+  const D = live(S.index.deals);
   const ready = D.filter(d => /ready/i.test(d.status || "")).length;
   const wait = S.inbox.length + (S.index.waiting || []).length;
   const week = Date.now() - 7 * 864e5;
@@ -1172,7 +1174,7 @@ function obHome(){
   mark("ob");
   let h = `<div class="head"><div><div class="eyebrow">Folder</div><h1>Health Care</h1><div class="sub">Nursing homes, CHHAs, LHCSAs, home care, rehabs, assisted living — and other businesses. Or email it to yourself at eddie@elkacquisitions.com with "Health care" in the subject.</div></div><div class="grow"></div><button class="btn" onclick="openBizSend()">Send a health care deal</button></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
-  const BF = (S.bfinds || []).slice().sort((a, b) => b.bscore - a.bscore), BD = (S.biz || {}).deals || [];
+  const BF = (S.bfinds || []).slice().sort((a, b) => b.bscore - a.bscore), BD = live((S.biz || {}).deals);
   const HUB = [["bfinds","Health Care Finds", BF.length + " finds · " + BF.filter(d => d.bscore >= 70).length + " strong"],["biz","Underwrite", BD.length ? BD.length + " business memo" + (BD.length > 1 ? "s" : "") : "Send a CIM, P&Ls, tax returns"]];
   h += `<div class="hub two">${HUB.map(([k, l, sub]) => `<button class="hubc" onclick="go('${k}')"><span class="hi">${IC[k]}</span><b>${l}</b><small>${esc(sub)}</small><i>→</i></button>`).join("")}</div>`;
   if (BF.length) h += `<div class="eyebrow" style="margin:8px 0 10px">Best business finds right now</div><div class="finds">${BF.slice(0, 6).map(bcard).join("")}</div>`;
@@ -1571,9 +1573,27 @@ function stocksPage(){
 const fmtDay = s => { if (!s) return ""; const d = new Date(s + "T12:00:00"); return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); };
 
 /* ---------- deal room ---------- */
+/* Pass on a deal: X takes it off the list, the files stay, Bring back undoes it */
+async function passDeal(kind, id, on){
+  const B = kind === "biz", p = P(B ? "businesses/index.json" : "deals/index.json");
+  const d0 = ((B ? S.biz : S.index).deals || []).find(x => x.id === id); if (!d0) return;
+  if (on && !confirm(`Pass on ${d0.name}? It comes off the list. You can bring it back from "Passed" at the bottom.`)) return;
+  for (let i = 0; i < 3; i++){
+    try{
+      const f = await gh(cfg.room, p), x = JSON.parse(decode(f.content)), d = (x.deals || []).find(y => y.id === id); if (!d) throw new Error("not found");
+      if (on) d.passed_at = new Date().toISOString(); else delete d.passed_at;
+      await gh(cfg.room, p, { method: "PUT", body: JSON.stringify({ message: "Update app", content: b64u(JSON.stringify(x, null, 1)), sha: f.sha }) });
+      if (B) S.biz = x; else S.index = x; counts(); toast(on ? "Passed. It's at the bottom if you want it back." : "Back on the list.");
+      const h = "#" + (B ? "biz" : "room"); if (location.hash === h) (B ? bizList : roomList)(); else go(B ? "biz" : "room"); return;
+    }catch(e){ if (i === 2) toast("Couldn't save it. Try again."); else await new Promise(z => setTimeout(z, 500)); }
+  }
+}
+const passedBox = (L, kind) => !L.length ? "" : `<details class="area" style="margin-top:26px"><summary style="cursor:pointer;padding:8px 0"><b>Passed</b> <span class="muted">· ${L.length} deal${L.length > 1 ? "s" : ""} you didn't like</span></summary><div class="ledger">` + L.map(d => `<div class="drow px gone" tabindex="0" data-${kind === "biz" ? "b" : "f"}="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${esc(kind === "biz" ? (d.location || "") : [d.area, d.address].filter(Boolean).join(" · "))}</div></div><button type="button" class="dx" data-back="${esc(d.id)}">Bring back</button></div>`).join("") + `</div></details>`;
+const wirePass = kind => { document.querySelectorAll("[data-pass],[data-back]").forEach(b => { b.onclick = e => { e.stopPropagation(); passDeal(kind, b.dataset.pass || b.dataset.back, !!b.dataset.pass); }; b.onkeydown = e => e.stopPropagation(); }); };
+const passX = d => d.id ? `<button type="button" class="dx" data-pass="${esc(d.id)}" aria-label="Pass on ${esc(d.name)}" title="Pass on this deal">×</button>` : "";
 function roomList(){
   mark("room");
-  const all = S.index.deals || [];
+  const all = live(S.index.deals), gone = (S.index.deals || []).filter(d => d.passed_at);
   const q = (LS.get("rq", "") || "").toLowerCase();
   const list = all.filter(d => !q || [d.name, d.address, d.area, d.source, d.status, d.group].join(" ").toLowerCase().includes(q));
   const ready = all.filter(d => /ready/i.test(d.status || "")).length, nA = new Set(all.map(d => d.area)).size;
@@ -1593,20 +1613,21 @@ function roomList(){
   const areas = {}; list.forEach(d => { const g = d.group || d.area; (areas[g] = areas[g] || []).push(d); });
   const grp = new Set(list.filter(d => d.group).map(d => d.group));
   Object.keys(areas).sort((x, y) => (grp.has(y) - grp.has(x)) || x.localeCompare(y)).forEach(a => {
-    h += `<section class="area"><div class="atab"><h2>${esc(a)}</h2><span>${areas[a].length} deal${areas[a].length > 1 ? "s" : ""}</span></div><div class="ledger"><div class="drow th"><div>Property</div><div class="r">Price</div><div class="r">Cap today</div><div class="r">MOIC</div><div class="r">IRR</div><div class="r">Status</div></div>`;
+    h += `<section class="area"><div class="atab"><h2>${esc(a)}</h2><span>${areas[a].length} deal${areas[a].length > 1 ? "s" : ""}</span></div><div class="ledger"><div class="drow th px"><div>Property</div><div class="r">Price</div><div class="r">Cap today</div><div class="r">MOIC</div><div class="r">IRR</div><div class="r">Status</div></div>`;
     areas[a].forEach(d => { const ok = /ready/i.test(d.status || "");
-      h += `<div class="drow" tabindex="0" data-f="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${d.group ? esc(d.area) + " · " : ""}${esc(d.address)}${d.source ? ", from " + esc(d.source) : ""}</div></div>
+      h += `<div class="drow px" tabindex="0" data-f="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${d.group ? esc(d.area) + " · " : ""}${esc(d.address)}${d.source ? ", from " + esc(d.source) : ""}</div></div>
         <div class="r num hide"><b>${fmtM(d.price)}</b></div><div class="r num hide">${pct(d.cap_now)}</div><div class="r num"><b>${d.moic ? d.moic.toFixed(1) + "x" : "—"}</b></div><div class="r num hide">${pct(d.irr)}</div>
-        <div class="st ${ok ? "ok" : ""}"><i></i>${esc(d.status || "In progress")}</div></div>`; });
+        <div class="st ${ok ? "ok" : ""}"><i></i>${esc(d.status || "In progress")}</div>${passX(d)}</div>`; });
     h += `</div></section>`;
   });
-  $("#main").innerHTML = h;
+  h += passedBox(gone, "room");
+  $("#main").innerHTML = h; wirePass("room");
   document.querySelectorAll(".drow[data-f]").forEach(e => { const f = () => go("room/" + encodeURIComponent(e.dataset.f)); e.onclick = f; e.onkeydown = k => { if (k.key === "Enter") f(); }; });
   const qi = $("#rq"); qi.oninput = () => { LS.set("rq", qi.value); clearTimeout(window._rq); window._rq = setTimeout(() => { roomList(); const i = $("#rq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 220); };
 }
 function bizList(){
   mark("biz");
-  const all = (S.biz || {}).deals || [];
+  const all = live((S.biz || {}).deals), gone = ((S.biz || {}).deals || []).filter(d => d.passed_at);
   let h = `<div class="head"><div><div class="eyebrow">CIM, P&amp;Ls or OM in, ELK memo out</div><h1>Underwrite Health Care</h1><div class="sub">${all.length ? `${all.length} deal${all.length > 1 ? "s" : ""} underwritten` : "Nursing homes, home care, rehabs and other businesses. Send the CIM or OM, P&Ls and tax returns and you get an ELK memo."}</div></div><div class="grow"></div><button class="btn" onclick="openBizSend()">Send a health care deal</button></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
   const wait = (S.biz || {}).waiting || [], inb = S.bizInbox || [];
@@ -1615,14 +1636,15 @@ function bizList(){
   }
   if (!all.length) h += `<div class="empty"><h2>No health care memos yet</h2><p>Send a CIM, P&amp;Ls, tax returns or bank statements here, or email them to eddie@elkacquisitions.com with "Health care" in the subject. Builds run with the real estate builds.</p><button class="btn" onclick="openBizSend()">Send a health care deal</button></div>`;
   else {
-    h += `<div class="ledger"><div class="drow th"><div>Business</div><div class="r">Price</div><div class="r">EBITDA</div><div class="r">Multiple</div><div class="r">IRR</div><div class="r">Status</div></div>`;
+    h += `<div class="ledger"><div class="drow th px"><div>Business</div><div class="r">Price</div><div class="r">EBITDA</div><div class="r">Multiple</div><div class="r">IRR</div><div class="r">Status</div></div>`;
     all.forEach(d => { const ok = /ready/i.test(d.status || "");
-      h += `<div class="drow" tabindex="0" data-b="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${esc([d.industry, d.location].filter(Boolean).join(" · "))}${d.source ? ", from " + esc(d.source) : ""}</div></div>
+      h += `<div class="drow px" tabindex="0" data-b="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${esc([d.industry, d.location].filter(Boolean).join(" · "))}${d.source ? ", from " + esc(d.source) : ""}</div></div>
         <div class="r num hide"><b>${fmtM(d.price)}</b></div><div class="r num hide">${fmtM(d.ebitda)}</div><div class="r num"><b>${d.multiple ? d.multiple.toFixed(2) + "x" : "—"}</b></div><div class="r num hide">${pct(d.irr)}</div>
-        <div class="st ${ok ? "ok" : ""}"><i></i>${esc(d.status || "In progress")}</div></div>`; });
+        <div class="st ${ok ? "ok" : ""}"><i></i>${esc(d.status || "In progress")}</div>${passX(d)}</div>`; });
     h += `</div>`;
   }
-  $("#main").innerHTML = h;
+  h += passedBox(gone, "biz");
+  $("#main").innerHTML = h; wirePass("biz");
   document.querySelectorAll(".drow[data-b]").forEach(e => { const f = () => go("biz/" + encodeURIComponent(e.dataset.b)); e.onclick = f; e.onkeydown = k => { if (k.key === "Enter") f(); }; });
 }
 async function folder(f, kind){
@@ -1642,7 +1664,7 @@ async function folder(f, kind){
   let h = `<button class="back" onclick="go('${B ? "biz" : "room"}')">${B ? "← All health care memos" : "← All underwriting"}</button>
   <div class="hero"><div style="padding:24px 26px 20px"><div class="eyebrow">${esc(B ? (d.industry || "") : (d.area || ""))}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(B ? (d.location || "") : (d.address || ""))}${d.source ? " · from " + esc(d.source) : ""}</div></div>
    <div class="figs">${B ? fig(fmtM(d.price), "Price") + fig(fmtM(d.revenue), "Revenue") + fig(fmtM(d.ebitda), "Our EBITDA") + fig(d.multiple ? d.multiple.toFixed(2) + "x" : "—", "Multiple") : fig(fmtM(d.price), "Price") + fig(pct(d.cap_now), "Cap today") + fig(pct(d.occupancy), "Occupied") + fig(d.walt != null ? d.walt.toFixed(1) + " yrs" : "—", "WALT")}${fig(d.moic ? d.moic.toFixed(1) + "x" : "—", B && d.growth_moic ? "MOIC (our case)" : "MOIC", 1)}${fig(pct(d.irr), B && d.growth_moic ? "IRR (our case)" : "IRR", 1)}${B && d.growth_moic ? fig(d.growth_moic.toFixed(1) + "x", "MOIC (growth plan)", 1) + fig(pct(d.growth_irr), "IRR (growth plan)", 1) + (d.price_2x_growth ? fig(fmtM(d.price_2x_growth), "Max price for 2.0x (growth)") : "") : ""}</div></div>
-  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">${/First Look/.test(inv.name) ? "Open memo (first look)" : "Open investor memo"}</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${xl ? `<button class="btn line" data-p="${esc(xl.path)}" data-n="${esc(xl.name)}">ELK model (Excel)</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button>` : ""}</div>
+  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">${/First Look/.test(inv.name) ? "Open memo (first look)" : "Open investor memo"}</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${xl ? `<button class="btn line" data-p="${esc(xl.path)}" data-n="${esc(xl.name)}">ELK model (Excel)</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button><button class="btn line" onclick="passDeal('${B ? "biz" : "room"}','${esc(d.id)}',${d.passed_at ? "false" : "true"})">${d.passed_at ? "Bring back" : "Pass on this deal"}</button>` : ""}</div>
   <div class="cols"><div class="stack"><div class="card"><h3>Documents</h3>${src.filter(x => x.type === "file").map(row).join("") || '<p class="muted" style="margin:0">No source files yet.</p>'}</div>
    ${html.length ? `<div class="card"><h3>Editable memo files</h3>${html.map(row).join("")}</div>` : ""}</div>
    <div class="card"><h3>${B ? "What to confirm with the seller" : "What to confirm with the broker"}</h3><div class="checks muted" id="checks">Nothing yet.</div></div></div>`;

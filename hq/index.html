@@ -959,7 +959,7 @@ async function brokersPage(){
     ["#bTo", "#bSub", "#bBody"].forEach(x => $(x + i).oninput = links); links();
     $("#bCopy" + i).onclick = async () => { try{ await navigator.clipboard.writeText($("#bBody" + i).value); toast("Email copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
     const mk = async () => { try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); const o = JSON.parse(decode(f.content)); const now = new Date().toISOString(); const t = thrInfo(o); if (t && t.wait) o.reply_opened_at = now; else Object.assign(o, { to: $("#bTo" + i).value.trim(), subject: $("#bSub" + i).value, body: $("#bBody" + i).value, opened_at: now }); o.updated_at = now; await gh(cfg.room, P("outreach/" + b.outreach + ".json"), { method: "PUT", body: JSON.stringify({ message: "Outreach opened in Outlook", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); }catch(e){} };
-    ["#bApp", "#bWeb"].forEach(x => $(x + i).addEventListener("click", mk));
+    ["#bApp", "#bWeb"].forEach(x => $(x + i).addEventListener("click", e => { if (!sendGuard($("#bTo" + i).value, "", $("#bSub" + i).value, $("#bBody" + i).value, b.outreach)) { e.preventDefault(); return; } mk(); }));
     $("#bX" + i).onclick = async e => { const bt = e.currentTarget, card = bt.closest(".card"); bt.disabled = true; try{ const f = await gh(cfg.room, P("outreach/" + b.outreach + ".json")); const o = JSON.parse(decode(f.content)); const now = new Date().toISOString(); o.dismissed_at = now; o.updated_at = now; await gh(cfg.room, P("outreach/" + b.outreach + ".json"), { method: "PUT", body: JSON.stringify({ message: "Update app", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); if (S.thr && S.thr[b.outreach]) S.thr[b.outreach].wait = false; if (card) card.remove(); toast("Cleared. It comes back only if they write again."); }catch(err){ bt.disabled = false; toast("Couldn't clear it. Try again."); } }; });
 }
 /* ---------- Owner Outreach: buildings + owner contact, email drafts (outreach/_owners.json) ---------- */
@@ -1062,7 +1062,7 @@ async function ownerPage(id){
   const mk = async () => { try{ const p = P("outreach/" + b.outreach + ".json"), f = await gh(cfg.room, p), x = JSON.parse(decode(f.content)), now = new Date().toISOString(), ti = thrInfo(x);
     if (ti && ti.wait) x.reply_opened_at = now; else Object.assign(x, { to: $("#oTo").value.trim(), subject: $("#oSub").value, body: $("#oBody").value, opened_at: now, status: "outlook" }); x.updated_at = now;
     await gh(cfg.room, p, { method: "PUT", body: JSON.stringify({ message: "Outreach opened in Outlook", content: b64u(JSON.stringify(x, null, 1)), sha: f.sha }) }); S.owners.O[b.outreach] = x; }catch(e){} };
-  ["#oWeb", "#oApp"].forEach(x => $(x).addEventListener("click", mk));
+  ["#oWeb", "#oApp"].forEach(x => $(x).addEventListener("click", e => { if (!sendGuard($("#oTo").value, "", $("#oSub").value, $("#oBody").value, b.outreach)) { e.preventDefault(); e.stopImmediatePropagation(); return; } mk(); }));
   $("#oRm").onclick = e => hideOwner(b.id, e.currentTarget);
 }
 /* ---------- found-by-day (New York dates) ---------- */
@@ -1081,6 +1081,32 @@ function thrInfo(o){
   const lt = theirs[theirs.length - 1], ltAt = Date.parse(lt.at || 0) || 0, last = ms[ms.length - 1];
   const answered = (o.answered_at && Date.parse(o.answered_at) >= ltAt) || (o.dismissed_at && Date.parse(o.dismissed_at) >= ltAt) || isMine(last);
   return { wait: !answered, at: lt.at, who: (lt.from || "").split(/[<,(]/)[0].trim() || "They", text: (lt.text || "").replace(/\s+/g, " ").trim().slice(0, 150), n: theirs.length, opened: !!(o.reply_opened_at && Date.parse(o.reply_opened_at) >= ltAt) };
+}
+/* No double sends (Eddie, Dec 30, 2026): before an email opens in Outlook, check every outreach record. The same email to the same person again is blocked; a second building to someone already emailed, or an email opened but not yet seen as sent, asks first. */
+const dsAddr = v => (String(v || "").toLowerCase().match(/[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}/g) || []);
+const dsSubj = v => String(v || "").toLowerCase().replace(/^\s*((re|fw|fwd)\s*:\s*)+/g, "").replace(/\s*[–-]\s*(elk acquisitions|global group acquisitions)\s*$/, "").replace(/[^a-z0-9]+/g, " ").trim();
+const dsBody = v => String(v || "").toLowerCase().replace(/(^|\n)\s*(best|thanks|thank you|regards),?\s*\n[\s\S]*$/i, "").replace(/[^a-z0-9]+/g, " ").trim();
+const dsDay = t => t ? new Date(t).toLocaleDateString([], { month: "short", day: "numeric" }) : "earlier";
+function sendGuard(to, cc, subject, body, selfId){
+  const want = dsAddr(to + " " + (cc || "")); if (!want.length) return true;
+  const sj = dsSubj(subject), bd = dsBody(body).slice(0, 160);
+  let block = null, ask = null;
+  Object.entries(S.out || {}).forEach(([id, x]) => {
+    const o = (x && x.o) || {}; if (o.status === "cancelled" || o.status === "failed") return;
+    const mine = (o.messages || []).filter(m => isMine(m) && !/bounce/i.test(String(m.status || m.from || "")));
+    const sent = ["sent", "replied", "scheduled"].includes(o.status) || mine.length > 0;
+    const addrs = dsAddr([o.to, o.cc].concat(mine.map(m => m.to)).join(" "));
+    const hit = want.find(e => addrs.includes(e)); if (!hit) return;
+    const name = /^(broker|elk-announce)-/.test(id) ? "your intro" : String(o.name || id).split(" — ")[0], when = o.sent_at || (mine[mine.length - 1] || {}).at || o.opened_at, ti = thrInfo(o);
+    const sameBody = bd.length > 40 && (dsBody(o.body).slice(0, 160) === bd || mine.some(m => dsBody(m.text).slice(0, 160) === bd));
+    const sameSubj = sj && dsSubj(o.subject) === sj;
+    if (sent && (sameBody || (sameSubj && !(ti && ti.wait)))) { block = block || `Already sent: you emailed ${hit} about ${name} on ${dsDay(when)}. The app won't open the same email again.`; return; }
+    if (o.status === "outlook" && (sameSubj || sameBody || id === selfId) && Date.now() - Date.parse(o.opened_at || 0) < 7 * 864e5) { ask = ask || `You opened this email to ${hit} in Outlook on ${dsDay(o.opened_at)}, and it hasn't shown up as sent yet. If you already hit Send, don't send it again.\n\nOpen it anyway?`; return; }
+    if (sent && id !== selfId && !sameSubj) ask = ask || `You already emailed ${hit} about ${name} on ${dsDay(when)}. The next building should go as a short reply on that thread.\n\nOpen a new email anyway?`;
+  });
+  if (block) { toast(block, 6000); return false; }
+  if (ask) return confirm(ask);
+  return true;
 }
 const ago = t => { const m = Math.max(0, (Date.now() - Date.parse(t)) / 6e4); return m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; };
 const turnIds = pre => Object.keys(S.thr || {}).filter(k => S.thr[k].wait && (pre ? k.startsWith(pre) : !k.startsWith("biz-"))).sort((a, b) => Date.parse(S.thr[b].at) - Date.parse(S.thr[a].at));
@@ -1245,6 +1271,7 @@ function bizFindPage(id){
   const markOpened = () => {
     const to = $("#oTo").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast(d.listing ? "No email for this one — tap Copy, then paste it into the listing's contact form" : "Type the email address first", 4200); return false; }
+    if (!sendGuard(to, $("#oCc") ? $("#oCc").value : "", $("#oSub").value, $("#oBody").value, "biz-" + d.id)) return false;
     (async () => {
       let o = {}; try{ const f = await gh(cfg.room, P(OP)); oSha = f.sha; o = JSON.parse(decode(f.content)); }catch(e){}
       if (["sent", "replied"].includes(o.status)) return;
@@ -1409,6 +1436,7 @@ function findPage(id){
   const markOpened = () => {
     const to = $("#oTo").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast("Type the email address first"); return false; }
+    if (!sendGuard(to, $("#oCc") ? $("#oCc").value : "", $("#oSub").value, $("#oBody").value, d.id)) return false;
     (async () => {
       let o = {}; try{ const f = await gh(cfg.room, P(OP)); oSha = f.sha; o = JSON.parse(decode(f.content)); }catch(e){}
       if (["sent", "replied"].includes(o.status)) return;

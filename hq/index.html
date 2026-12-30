@@ -742,7 +742,7 @@ const liveInfo = d => { const L = d.live || {}, t = L.date ? Date.parse(L.date) 
   if (!d.unconf && L.status === "confirmed" && days <= 14) return { ok: true, lbl: "Checked live " + new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }), how: L.how || "" };
   return { ok: false, lbl: "Not confirmed live — check before emailing", how: L.how || "" }; };
 const liveTag = d => { const l = liveInfo(d); return `<span class="tag" title="${esc(l.how)}" style="${l.ok ? "border-color:#5FA77A;color:#7FC79A" : "border-color:#E06A4E;color:#F0A493"}">${l.ok ? "✓ " : "⚠ "}${esc(l.lbl)}</span>`; };
-const MKT = { NJ: "New Jersey", NYC: "New York", Miami: "Miami", National: "Nationwide" };
+const MKT = { NJ: "New Jersey", NYC: "New York", Miami: "Miami", National: "Nationwide", Israel: "Israel" };
 
 async function loadBizFinds(){
   let list = [];
@@ -1317,7 +1317,7 @@ function findsList(){
   mark("finds");
   let h = `<div class="head"><div><div class="eyebrow">Off-market and distressed office</div><h1>Deal Finds</h1><div class="sub">Ranked by fit to the ELK box: ~60% occupied, long leases, a way in, strong market.</div></div><div class="grow"></div><input class="search" id="fq" placeholder="Search name, owner, broker, servicer" value="${esc(F_ST.q)}" aria-label="Search finds"></div>`;
   if (!cfg.token){ $("#main").innerHTML = h + needKey(); return; }
-  h += `<div class="chips">${[["all","All"],["NYC","New York"],["NJ","New Jersey"],["Miami","Florida"],["National","Other markets"]].map(([k, l]) => `<button class="chip" data-m="${k}" aria-pressed="${F_ST.mkt === k}">${l} <span class="dim">${k === "all" ? S.finds.length : S.finds.filter(d => d.mkt === k).length}</span></button>`).join("")}</div>`;
+  h += `<div class="chips">${[["all","All"],["NYC","New York"],["NJ","New Jersey"],["Miami","Florida"],["National","Other markets"],["Israel","Israel"]].map(([k, l]) => `<button class="chip" data-m="${k}" aria-pressed="${F_ST.mkt === k}">${l} <span class="dim">${k === "all" ? S.finds.length : S.finds.filter(d => d.mkt === k).length}</span></button>`).join("")}</div>`;
   if (S.findsErr) h += `<div class="notice">${esc(S.findsErr)}</div>`;
   const q = F_ST.q.toLowerCase();
   const list = S.finds.filter(d => (F_ST.mkt === "all" || d.mkt === F_ST.mkt) && (!q || [d.name, d.addr, d.sub, d.owner, d.summary, d.tenants, d.contacts.map(c => c.org + " " + c.person).join(" "), d.debt.map(r => r.join(" ")).join(" ")].join(" ").toLowerCase().includes(q))).sort((a, b) => b.score - a.score);

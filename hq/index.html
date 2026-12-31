@@ -1388,6 +1388,7 @@ function findPage(id){
     <div class="card out"><h3 id="oHead">${SENTST(d.id) ? "Conversation" : "Reach out"}</h3>
       <div class="best"><div><div class="muted" style="font-size:12.5px">Best contact</div><b style="font-size:17px">${c ? esc(c.person || c.org) : "No contact on file yet"}</b>${c && c.person ? `<div class="muted" style="font-size:13.5px">${esc(c.org)} · ${esc(c.role || "")}</div>` : ""}</div>
       ${c && c.phone ? `<a class="btn sm" href="${tel(c.phone)}">Call ${esc(c.phone)}</a>` : ""}</div>
+      ${d.deal_room ? `<div class="btns"><a class="btn sm" href="${esc(d.deal_room)}" target="_blank" rel="noopener noreferrer">Open deal room ↗</a></div>` : ""}
       <div id="oCompose"${SENTST(d.id) ? ' hidden' : ""}>
       ${c && !c.email ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email yet. Call the number, or type the email once you have it.</p>' : ""}
       ${d.contacts.filter(x => x.email).length > 1 ? `<div class="field"><label>Who to email</label><div class="pick" id="oPick">${d.contacts.map((x, i) => x.email ? `<button type="button" class="chip${x === c ? " on" : ""}" data-i="${i}">${esc((x.person || x.org).split(/[,(]/)[0].trim())}<small>${esc((x.role || "").split(/[—(]/)[0].trim())}</small></button>` : "").join("")}</div></div>` : ""}

@@ -809,7 +809,7 @@ async function loadRoom(){
   try{
     const fl = (await gh(cfg.room, P("outreach"))).filter(x => x.type === "file" && /\.json$/.test(x.name) && !x.name.startsWith("_"));
     S.intro = {};
-    S.out = {}; await Promise.all(fl.map(async x => { try{ const fo = await gh(cfg.room, P("outreach/" + x.name)); const o = JSON.parse(decode(fo.content)); S.out[x.name.replace(/\.json$/, "")] = { o, sha: fo.sha }; if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; if (["sent","replied"].includes(o.status) || (o.messages || []).length) addIntro(o.to, o.name || x.name, o.sent_at || o.updated_at, x.name.replace(/\.json$/, ""), o.status === "replied" || (o.messages || []).some(m => !m.mine && m.from && !/elkacquisitions\.com|ggacq\.com/i.test(m.from))); }catch(e){} }));
+    S.out = {}; await Promise.all(fl.map(async x => { try{ const fo = await gh(cfg.room, P("outreach/" + x.name)); const o = JSON.parse(decode(fo.content)); S.out[x.name.replace(/\.json$/, "")] = { o, sha: fo.sha }; if (["outlook","scheduled","sent","replied"].includes(o.status) || (o.outlook_sends || []).length) S.sent[x.name.replace(/\.json$/, "")] = o.status; const t = thrInfo(o); if (t) S.thr[x.name.replace(/\.json$/, "")] = t; if (["sent","replied"].includes(o.status) || (o.messages || []).length) addIntro(o.to, bldgOf(x.name, o), o.sent_at || o.updated_at, x.name.replace(/\.json$/, ""), o.status === "replied" || (o.messages || []).some(m => !m.mine && m.from && !/elkacquisitions\.com|ggacq\.com/i.test(m.from))); }catch(e){} }));
     for (const f of ["_introduced.json", "_already_work_with.json"]) { try{ const j = JSON.parse(decode((await gh(cfg.room, P("outreach/" + f))).content)); (j.people || []).forEach(q => addIntro(q.email, q.note || q.reason || "already in touch", q.added, "", true)); }catch(e){} }
   }catch(e){}
 }
@@ -863,11 +863,14 @@ function bestContact(d){
 }
 /* Who Eddie has already introduced himself to: emails from sent/replied outreach + outreach/_introduced.json. Drafts to them skip the intro. */
 function emKey(e){ const m = String(e || "").toLowerCase().match(/([a-z0-9._%+-]+)@([a-z0-9.-]+)/); if (!m) return ""; const dm = m[2].split("."); return m[1] + "@" + dm.slice(-2).join("."); }
-function addIntro(to, what, at, id, replied){ String(to || "").split(/[;,]/).forEach(e => { const k = emKey(e); if (!k) return; S.intro = S.intro || {}; const o = S.intro[k]; if (!o) { S.intro[k] = { what, at, id, replied: !!replied, open: replied ? null : what, openAt: replied ? "" : String(at || "") }; return; } o.replied = o.replied || !!replied; if (!replied && (!o.openAt || String(at || "") > o.openAt)) { o.open = what; o.openAt = String(at || ""); } }); }
+/* Dec 31, 2026: introductions, announcements and lender/owner notes are named after a PERSON or firm, not a building. They never go into "follow up on my email about ...". */
+function bldgOf(file, o){ if (/^(broker|lender|elk-announce)-/.test(file) || /intro|announce|lender|owner-reit/.test(o.group || "")) return ""; return String(o.name || "").split(/\s+—\s+/)[0].trim(); }
+function addIntro(to, what, at, id, replied){ String(to || "").split(/[;,]/).forEach(e => { const k = emKey(e); if (!k) return; S.intro = S.intro || {}; const o = S.intro[k]; if (!o) { S.intro[k] = { what, at, id, replied: !!replied, open: replied || !what ? null : what, openAt: replied || !what ? "" : String(at || "") }; return; } o.replied = o.replied || !!replied; if (!replied && what && (!o.openAt || String(at || "") > o.openAt)) { o.open = what; o.openAt = String(at || ""); } }); }
 function introOf(to, selfId){ const k = emKey(to), r = k && (S.intro || {})[k]; return r && r.id !== selfId ? r : null; }
 /* Eddie, Dec 27, 2026: first email = intro. Emailed before + no reply = follow up on that deal first. Emailed before + they replied = no intro, just "I was just curious about...". Plain and human. */
 function noIntro(body, r, name){
   if (/Just wanted to follow up on my email about|I was just curious about|Hope all's well and that you had/.test(String(body || ""))) return String(body || "");
+  if (!/I'm Eddie Khezrie|I run |all[- ]cash/.test(String(body || "")) && /Hope you're|Hope all|follow up on/.test(String(body || ""))) return String(body); /* already written for someone he knows */
   const ps = String(body || "").split(/\n\n/);
   const gi = ps.findIndex(p => /^(Hi|Hello)\b/.test(p));
   const prev = r && !r.replied && r.open && r.open !== name ? r.open : "";
@@ -878,12 +881,12 @@ function noIntro(body, r, name){
   let rest = strip(ps[i] || "");
   const ca = /I came across ([^.,]+)[.,]?\s*(?:and )?(?:It seems like it could be a great fit for us\.)?/;
   if (ca.test(rest)) rest = rest.replace(ca, prev ? "I also came across $1, and it seems like it could be a great fit. " : "I was just curious about $1. It seems like it could be a great fit. ").trim();
-  else if (!prev) rest = ("I was just curious about " + nm + ". " + rest).trim();
+  else if (!prev && !/\b(I saw|I noticed|I'm interested|I came across|Is |Are |Would |Could |curious)\b/.test(rest)) rest = ("I was just curious about " + nm + ". " + rest).trim();
   const out = ps.slice();
   out[i] = prev ? "Hope you're doing well. Just wanted to follow up on my email about " + prev + " and see if it's still available.\n\n" + rest : ("Hope all's well. " + rest).trim();
   return out.filter(p => p.trim()).join("\n\n");
 }
-function introNote(){ const el = $("#oIntro"), t = $("#oTo"); if (!el || !t) return; const r = introOf(t.value, (S.curFind || "")); el.hidden = !r; if (r && /I'm Eddie Khezrie|all-cash buyers/.test($("#oBody").value)) $("#oBody").value = noIntro($("#oBody").value, r, String(($("#oSub") || {}).value || "").replace(/\s*[–-]\s*ELK Acquisitions\s*$/, "")); if (r) el.textContent = r.replied ? "You emailed this person before and they replied, so the intro is left out." : "You emailed this person before about " + (r.open || r.what || "another deal") + " and haven't heard back, so the draft follows up on that first and leaves out the intro."; }
+function introNote(){ const el = $("#oIntro"), t = $("#oTo"); if (!el || !t) return; const r = introOf(t.value, (S.curFind || "")); el.hidden = !r; if (r && /I'm Eddie Khezrie|all-cash buyers/.test($("#oBody").value)) $("#oBody").value = noIntro($("#oBody").value, r, String(($("#oSub") || {}).value || "").replace(/\s*[–-]\s*ELK Acquisitions\s*$/, "")); if (r) el.textContent = r.replied ? "You emailed this person before and they replied, so the intro is left out." : !r.open ? "You already introduced yourself to this person, so the intro is left out." : "You emailed this person before about " + r.open + " and haven't heard back, so the draft follows up on that first and leaves out the intro."; }
 function draftFor(d, c){
   const nm = c && c.person ? c.person.split(/[,(]/)[0].trim() : "";
   const first = /^[A-Z][a-z]+ [A-Z][A-Za-z.'-]+$/.test(nm) && !/group|team|management|servic|desk|office|asset|line|department|capital|partners/i.test(nm) ? nm.split(" ")[0] : "";

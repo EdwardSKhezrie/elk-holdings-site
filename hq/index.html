@@ -132,6 +132,9 @@ h3{font-family:var(--mark);font-weight:500;font-size:11px;letter-spacing:.22em;t
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
 .cols.wide{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 .stack{display:flex;flex-direction:column;gap:18px}
+.vw{display:inline-block;border-radius:6px;padding:4px 11px;font-size:14px;font-weight:600;border:1px solid var(--line);color:var(--gold-hi);background:rgba(201,164,92,.10)}.vw.yes{color:#A9D6B0;background:rgba(120,190,135,.12);border-color:rgba(120,190,135,.32)}.vw.no{color:#F0A493;background:rgba(227,130,111,.10);border-color:rgba(227,130,111,.28)}
+.vline{font-size:12.5px;margin-top:4px;color:var(--gold-hi)}.vline.yes{color:#A9D6B0}.vline.no{color:#F0A493}
+.op ul{margin:10px 0 0;padding-left:18px}.op li{margin-bottom:6px;font-size:14.5px}.op table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}.op td,.op th{padding:6px 5px;border-top:1px solid var(--hair);text-align:right;vertical-align:top}.op th{color:var(--muted);font-weight:500;border-top:0}.op td:first-child,.op th:first-child{text-align:left}.op tr.k td{font-weight:600;color:var(--gold-hi)}
 .lede{font-size:16.5px;color:#E2DACB;margin:0}
 ul.clean{list-style:none;margin:0;padding:0}
 ul.clean li{padding:8px 0 8px 18px;position:relative;border-top:1px solid var(--hair)}
@@ -390,7 +393,7 @@ body{overflow-x:hidden}
   .hero .ph{height:180px}
   .search{width:100%}
   .g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .g2,.cols,.cols.wide{grid-template-columns:1fr}
+  .g2,.cols,.cols.wide{grid-template-columns:minmax(0,1fr)}
   .hero .row{grid-template-columns:repeat(3,1fr)}
   .hero .row div:nth-child(4){border-left:0}
   .hero .row div:nth-child(n+4){border-top:1px solid var(--line)}
@@ -1592,7 +1595,7 @@ async function passDeal(kind, id, on){
     }catch(e){ if (i === 2) toast("Couldn't save it. Try again."); else await new Promise(z => setTimeout(z, 500)); }
   }
 }
-const passedBox = (L, kind) => !L.length ? "" : `<details class="area" style="margin-top:26px"><summary style="cursor:pointer;padding:8px 0"><b>Passed</b> <span class="muted">· ${L.length} deal${L.length > 1 ? "s" : ""} you didn't like</span></summary><div class="ledger">` + L.map(d => `<div class="drow px gone" tabindex="0" data-${kind === "biz" ? "b" : "f"}="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${esc(kind === "biz" ? (d.location || "") : [d.area, d.address].filter(Boolean).join(" · "))}</div></div><button type="button" class="dx" data-back="${esc(d.id)}">Bring back</button></div>`).join("") + `</div></details>`;
+const passedBox = (L, kind) => !L.length ? "" : `<details class="area" style="margin-top:26px"><summary style="cursor:pointer;padding:8px 0"><b>Passed</b> <span class="muted">· ${L.length} deal${L.length > 1 ? "s" : ""} you didn't like</span></summary><div class="ledger">` + L.map(d => `<div class="drow px gone" tabindex="0" data-${kind === "biz" ? "b" : "f"}="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${esc(kind === "biz" ? (d.location || "") : [d.area, d.address].filter(Boolean).join(" · "))}</div>${viewLine(d, 1)}</div><button type="button" class="dx" data-back="${esc(d.id)}">Bring back</button></div>`).join("") + `</div></details>`;
 const wirePass = kind => { document.querySelectorAll("[data-pass],[data-back]").forEach(b => { b.onclick = e => { e.stopPropagation(); passDeal(kind, b.dataset.pass || b.dataset.back, !!b.dataset.pass); }; b.onkeydown = e => e.stopPropagation(); }); };
 const passX = d => d.id ? `<button type="button" class="dx" data-pass="${esc(d.id)}" aria-label="Pass on ${esc(d.name)}" title="Pass on this deal">×</button>` : "";
 function roomList(){
@@ -1619,7 +1622,7 @@ function roomList(){
   Object.keys(areas).sort((x, y) => (grp.has(y) - grp.has(x)) || x.localeCompare(y)).forEach(a => {
     h += `<section class="area"><div class="atab"><h2>${esc(a)}</h2><span>${areas[a].length} deal${areas[a].length > 1 ? "s" : ""}</span></div><div class="ledger"><div class="drow th px"><div>Property</div><div class="r">Price</div><div class="r">Cap today</div><div class="r">MOIC</div><div class="r">IRR</div><div class="r">Status</div></div>`;
     areas[a].forEach(d => { const ok = /ready/i.test(d.status || "");
-      h += `<div class="drow px" tabindex="0" data-f="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${d.group ? esc(d.area) + " · " : ""}${esc(d.address)}${d.source ? ", from " + esc(d.source) : ""}</div></div>
+      h += `<div class="drow px" tabindex="0" data-f="${esc(d.folder)}"><div><div class="nm">${esc(d.name)}</div><div class="ad">${d.group ? esc(d.area) + " · " : ""}${esc(d.address)}${d.source ? ", from " + esc(d.source) : ""}</div>${viewLine(d)}</div>
         <div class="r num hide"><b>${fmtM(d.price)}</b></div><div class="r num hide">${pct(d.cap_now)}</div><div class="r num"><b>${d.moic ? d.moic.toFixed(1) + "x" : "—"}</b></div><div class="r num hide">${pct(d.irr)}</div>
         <div class="st ${ok ? "ok" : ""}"><i></i>${esc(d.status || "In progress")}</div>${passX(d)}</div>`; });
     h += `</div></section>`;
@@ -1651,6 +1654,10 @@ function bizList(){
   $("#main").innerHTML = h; wirePass("biz");
   document.querySelectorAll(".drow[data-b]").forEach(e => { const f = () => go("biz/" + encodeURIComponent(e.dataset.b)); e.onclick = f; e.onkeydown = k => { if (k.key === "Enter") f(); }; });
 }
+/* Do we like it, at what price, and why (from the deal's `view` in the private repo) */
+const viewWord = v => v.like === "yes" ? `We like it at ${v.price}` : v.like === "price" ? `We like it at ${v.price}` : "We don't like the price";
+const viewLine = (d, x) => !d.view ? "" : `<div class="vline ${esc(d.view.like)}">${esc(viewWord(d.view))}${d.view.like === "no" ? " · we'd need " + esc(d.view.price) : ""}${x ? "" : " · " + esc(d.view.wait || "")}</div>`;
+const viewCard = (d, one) => `<div class="card op"><h3>One-page summary</h3>${d.view ? `<span class="vw ${esc(d.view.like)}">${esc(viewWord(d.view))}</span>${d.view.like === "no" ? `<p style="margin:10px 0 0">The price we'd need: <b>${esc(d.view.price)}</b></p>` : ""}<p class="muted" style="margin:10px 0 0">${esc(d.view.wait || "")}</p><ul>${(d.view.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p class="muted" style="margin:0">No view on this one yet.</p>`}<div id="opTable"></div>${one ? `<div class="btns" style="margin-top:14px"><button class="btn" data-p="${esc(one.path)}" data-n="${esc(one.name)}">Open one-page summary</button></div>` : ""}</div>`;
 async function folder(f, kind){
   const B = kind === "biz"; mark(B ? "biz" : "room");
   if (!cfg.token){ $("#main").innerHTML = needKey(); return; }
@@ -1661,6 +1668,7 @@ async function folder(f, kind){
   try{ items = await gh(cfg.room, P(root + f)); }catch(e){}
   try{ src = await gh(cfg.room, P(`${root}${f}/source`)); }catch(e){}
   const inv = items.find(x => /(Investor|Business) Memorandum\.pdf$/.test(x.name)) || items.find(x => /First Look\.pdf$/.test(x.name)), full = items.find(x => /Full Underwriting\)\.pdf$/.test(x.name)); const xl = items.find(x => /ELK Model\.xlsx$/.test(x.name));
+  const one = items.find(x => /One Page\.pdf$/.test(x.name)), opj = items.find(x => x.name === "onepage.json"), side = !B && (d.view || one);
   const html = items.filter(x => /\.html$/.test(x.name));
   const ext = n => (n.split(".").pop() || "").toUpperCase().slice(0, 4);
   const row = x => `<div class="file"><span class="ext ${/\.pdf$/i.test(x.name) ? "pdf" : ""}">${esc(ext(x.name))}</span><button data-p="${esc(x.path)}" data-n="${esc(x.name)}">${esc(x.name)}</button><span class="sz">${size(x.size)}</span></div>`;
@@ -1668,12 +1676,16 @@ async function folder(f, kind){
   let h = `<button class="back" onclick="go('${B ? "biz" : "room"}')">${B ? "← All health care memos" : "← All underwriting"}</button>
   <div class="hero"><div style="padding:24px 26px 20px"><div class="eyebrow">${esc(B ? (d.industry || "") : (d.area || ""))}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(B ? (d.location || "") : (d.address || ""))}${d.source ? " · from " + esc(d.source) : ""}</div></div>
    <div class="figs">${B ? fig(fmtM(d.price), "Price") + fig(fmtM(d.revenue), "Revenue") + fig(fmtM(d.ebitda), "Our EBITDA") + fig(d.multiple ? d.multiple.toFixed(2) + "x" : "—", "Multiple") : fig(fmtM(d.price), "Price") + fig(pct(d.cap_now), "Cap today") + fig(pct(d.occupancy), "Occupied") + fig(d.walt != null ? d.walt.toFixed(1) + " yrs" : "—", "WALT")}${fig(d.moic ? d.moic.toFixed(1) + "x" : "—", B && d.growth_moic ? "MOIC (our case)" : "MOIC", 1)}${fig(pct(d.irr), B && d.growth_moic ? "IRR (our case)" : "IRR", 1)}${B && d.growth_moic ? fig(d.growth_moic.toFixed(1) + "x", "MOIC (growth plan)", 1) + fig(pct(d.growth_irr), "IRR (growth plan)", 1) + (d.price_2x_growth ? fig(fmtM(d.price_2x_growth), "Max price for 2.0x (growth)") : "") : ""}</div></div>
-  <div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">${/First Look/.test(inv.name) ? "Open memo (first look)" : "Open investor memo"}</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${xl ? `<button class="btn line" data-p="${esc(xl.path)}" data-n="${esc(xl.name)}">ELK model (Excel)</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button><button class="btn line" onclick="passDeal('${B ? "biz" : "room"}','${esc(d.id)}',${d.passed_at ? "false" : "true"})">${d.passed_at ? "Bring back" : "Pass on this deal"}</button>` : ""}</div>
+  ${side ? `<div class="cols"><div class="card"><h3>Investor memo</h3>${inv ? `<p class="muted" style="margin:0 0 14px">The numbers at the top are the memo's. The one-page summary has our latest price.</p>` : ""}<div class="btns">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">${/First Look/.test(inv.name) ? "Open memo (first look)" : "Open investor memo"}</button>` : `<span class="muted">${d.passed_at ? "No investor memo. We passed before one was built." : "The memo isn't built yet. It shows up here after the next build."}</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${xl ? `<button class="btn line" data-p="${esc(xl.path)}" data-n="${esc(xl.name)}">ELK model (Excel)</button>` : ""}</div><div class="btns" style="margin-top:12px">${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button><button class="btn line" onclick="passDeal('${B ? "biz" : "room"}','${esc(d.id)}',${d.passed_at ? "false" : "true"})">${d.passed_at ? "Bring back" : "Pass on this deal"}</button>` : ""}</div></div>${viewCard(d, one)}</div>` : `<div class="btns" style="margin:18px 0">${inv ? `<button class="btn" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">${/First Look/.test(inv.name) ? "Open memo (first look)" : "Open investor memo"}</button>` : `<span class="muted">${d.passed_at ? "No investor memo. We passed before one was built." : "The memo isn't built yet. It shows up here after the next build."}</span>`}${full ? `<button class="btn line" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Full underwriting</button>` : ""}${xl ? `<button class="btn line" data-p="${esc(xl.path)}" data-n="${esc(xl.name)}">ELK model (Excel)</button>` : ""}${d.id ? `<button class="btn line" onclick="${B ? "openBizSend" : "openSend"}('${esc(d.id)}')">Add files or changes</button><button class="btn line" onclick="passDeal('${B ? "biz" : "room"}','${esc(d.id)}',${d.passed_at ? "false" : "true"})">${d.passed_at ? "Bring back" : "Pass on this deal"}</button>` : ""}</div>`}
   <div class="cols"><div class="stack"><div class="card"><h3>Documents</h3>${src.filter(x => x.type === "file").map(row).join("") || '<p class="muted" style="margin:0">No source files yet.</p>'}</div>
    ${html.length ? `<div class="card"><h3>Editable memo files</h3>${html.map(row).join("")}</div>` : ""}</div>
    <div class="card"><h3>${B ? "What to confirm with the seller" : "What to confirm with the broker"}</h3><div class="checks muted" id="checks">Nothing yet.</div></div></div>`;
   $("#main").innerHTML = h;
   document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => openFile(b.dataset.p, b.dataset.n));
+  if (opj && side) (async () => { try{
+    const o = JSON.parse(await (await gh(cfg.room, P(opj.path), raw)).text()), t = (o.tables || [])[0], el = $("#opTable");
+    if (t && el) el.innerHTML = `<table><tr>${t.heads.map(x => `<th>${esc(x)}</th>`).join("")}</tr>${t.rows.filter(r => /^(\*|Price$|Price,|Price \(|Cap rate)/.test(r[0])).map(r => `<tr class="${r[0][0] === "*" ? "k" : ""}">${r.map(c => `<td>${esc(c.replace(/^\*/, ""))}</td>`).join("")}</tr>`).join("")}</table>`;
+  }catch(e){} })();
   const ck = items.find(x => x.name === "CHECKS.md");
   if (ck){ try{
     const t = (await (await gh(cfg.room, P(ck.path), raw)).text()).split("\n").filter(l => !/^# /.test(l));

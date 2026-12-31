@@ -258,6 +258,7 @@ async function folder(f){
   try{ src = await gh(R(P(`deals/${f}/source`))); }catch(e){}
   const inv = items.find(x => /Investor Memorandum\.pdf$/.test(x.name));
   const full = items.find(x => /Full Underwriting\)\.pdf$/.test(x.name));
+  const one = items.find(x => /One Page\.pdf$/.test(x.name)), v = d.view;
   const html = items.filter(x => /\.html$/.test(x.name));
   const ext = n => (n.split(".").pop() || "").toUpperCase().slice(0, 4);
   const row = x => `<div class="file"><span class="ext ${/\.pdf$/i.test(x.name) ? "pdf" : ""}">${esc(ext(x.name))}</span><button data-p="${esc(x.path)}" data-n="${esc(x.name)}">${esc(x.name)}</button><span class="sz">${size(x.size)}</span></div>`;
@@ -266,7 +267,9 @@ async function folder(f){
   <div class="hero"><div class="path">${FOLDER_ICON} ${esc(f)}</div><h1>${esc(d.name)}</h1><div class="ad">${esc(d.address || "")}${d.source ? " · from " + esc(d.source) : ""}</div>
    <div class="figs">${fig(fmtM(d.price), "Price")}${fig(pct(d.cap_now), "Cap today")}${fig(pct(d.occupancy), "Occupied")}${fig(d.walt != null ? d.walt.toFixed(1) + " yrs" : "—", "WALT")}${fig(d.moic ? d.moic.toFixed(1) + "x" : "—", "MOIC", 1)}${fig(pct(d.irr), "IRR", 1)}</div></div>
   <div class="memos">${inv ? `<button class="btn brass" data-p="${esc(inv.path)}" data-n="${esc(inv.name)}">Open investor memo</button>` : `<span class="muted">The memo isn't built yet. It shows up here after the next build.</span>`}
-   ${full ? `<button class="btn ghost" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Open full underwriting</button>` : ""}</div>
+   ${full ? `<button class="btn ghost" data-p="${esc(full.path)}" data-n="${esc(full.name)}">Open full underwriting</button>` : ""}
+   ${one ? `<button class="btn ghost" data-p="${esc(one.path)}" data-n="${esc(one.name)}">Open one-page summary</button>` : ""}</div>
+  ${v ? `<div class="panel" style="margin-bottom:18px"><h3>${esc(v.like === "no" ? "We don't like the price. We'd need " + v.price : "We like it at " + v.price)}</h3><p class="muted">${esc(v.wait || "")}</p>${(v.why || []).map(w => `<p>• ${esc(w)}</p>`).join("")}</div>` : ""}
   <div class="cols"><div>
     <div class="panel"><h3>Documents</h3>${src.filter(x => x.type === "file").map(row).join("") || '<p class="muted">No source files yet.</p>'}</div>
     ${html.length ? `<div class="panel"><h3>Editable memo files</h3>${html.map(row).join("")}</div>` : ""}

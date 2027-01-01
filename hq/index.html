@@ -1309,7 +1309,7 @@ function findsList(note){
     h += foldersHtml(secs, F_ST, "data-k", c, q);
   }
   if (OW.length) h += `<div class="card" style="margin-top:14px;border-color:#E06A4E"><h3 class="yt">Brokers who wrote you</h3><p class="muted" style="margin:0 0 6px;font-size:13px">Not about a deal on this page. Talk to Claude in chat to answer.</p>${OW.map(k => { const o = ((S.out || {})[k] || {}).o || {}; return `<div class="who"><b>${esc((o.name || S.thr[k].who || "").split(" — ")[0])}</b>${turnBlock(S.thr[k])}<button class="btn line sm owx" data-o="${esc(k)}" style="margin-top:8px">Clear</button></div>`; }).join("")}</div>`;
-  h += `<p class="dim" style="font-size:13px;margin-top:22px">Each deal sits in one folder. It moves to Emailed when Claude sends the email you approved in chat, and to Your turn when they write back.</p>`;
+  h += `<p class="dim" style="font-size:13px;margin-top:22px">Each deal sits in one folder. It moves to Emailed when you send from Outlook or Claude sends it for you, and to Your turn when they write back.</p>`;
   $("#main").innerHTML = h;
   document.querySelectorAll(".owx").forEach(x => x.onclick = async () => { const k = x.dataset.o; x.disabled = true; try{ const f = await gh(cfg.room, P("outreach/" + k + ".json")), o = JSON.parse(decode(f.content)), now = new Date().toISOString(); o.dismissed_at = now; o.updated_at = now; await gh(cfg.room, P("outreach/" + k + ".json"), { method: "PUT", body: JSON.stringify({ message: "Update app", content: b64u(JSON.stringify(o, null, 1)), sha: f.sha }) }); S.thr[k].wait = false; findsList(note); toast("Cleared. It comes back only if they write again."); }catch(e){ x.disabled = false; toast("Couldn't clear it. Try again."); } });
   document.querySelectorAll(".chip").forEach(b => b.onclick = () => { F_ST.mkt = b.dataset.m; LS.set("fst", F_ST); findsList(note); });
@@ -1344,7 +1344,7 @@ function findPage(id){
   mark(BK[0]);
   if (!d){ $("#main").innerHTML = `<button class="back" onclick="go('${BK[0]}')">← ${BK[1]}</button>` + (S.loading || !cfg.token ? (cfg.token ? '<p class="muted">Loading…</p>' : needKey()) : `<div class="empty"><h2>Not found</h2><p>This find may have been removed.</p></div>`); return; }
   S.curFind = d.id;
-  const c = bestContact(d);
+  const c = bestContact(d), dr = draftFor(d, c);
   const fig = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
   let h = `<button class="back" onclick="go('${BK[0]}')">← ${BK[1]}</button>
   <div class="hero"><div class="ph">${photo(d)}${d.photoCredit ? `<span class="credit">${esc(d.photoCredit)}</span>` : ""}<div class="cap"><div class="tags">${d.tags.map(t => `<span class="tag">${TAGS[t][0]}</span>`).join("")}</div><h1>${esc(d.name)}</h1><div class="muted">${esc(d.addr)} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.addr)}" target="_blank" rel="noopener">Map ↗</a></div></div></div>
@@ -1358,12 +1358,21 @@ function findPage(id){
     ${d.path.length ? `<div class="card"><h3>How we get it</h3><ol class="steps">${d.path.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
     ${d.gaps.length ? `<div class="card"><h3>Still unknown</h3><ul class="clean">${d.gaps.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
   </div><div class="stack">
-    <div class="card out"><h3 id="oHead">${SENTST(d.id) ? "Conversation" : "Contact"}</h3>
+    <div class="card out"><h3 id="oHead">${SENTST(d.id) ? "Conversation" : "Reach out"}</h3>
       <div class="best"><div><div class="muted" style="font-size:12.5px">Best contact</div><b style="font-size:17px">${c ? esc(c.person || c.org) : "No contact on file yet"}</b>${c && c.person ? `<div class="muted" style="font-size:13.5px">${esc(c.org)} · ${esc(c.role || "")}</div>` : ""}</div>
       ${c && c.phone ? `<a class="btn sm" href="${tel(c.phone)}">Call ${esc(c.phone)}</a>` : ""}</div>
       ${d.deal_room ? `<div class="btns"><a class="btn sm" href="${esc(d.deal_room)}" target="_blank" rel="noopener noreferrer">Open deal room ↗</a></div>` : ""}
-      ${c && c.email ? `<div class="ln" style="margin-top:10px;font-size:14px"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>` : ""}
-      <p class="muted" id="oHow" style="font-size:13.5px;margin:12px 0 0">To email them, tell Claude in chat. You go over it together and it goes out after your yes. Replies show up here.</p>
+      <div class="btns"><button class="btn line sm" id="oNew" type="button"${SENTST(d.id) ? "" : " hidden"}>Write another email</button></div>
+      <div id="oCompose"${SENTST(d.id) ? ' hidden' : ""}>
+      ${c && !c.email ? '<p class="muted" style="font-size:13.5px;margin:12px 0 0">No public email yet. Call the number, or type the email once you have it.</p>' : ""}
+      ${d.contacts.filter(x => x.email).length > 1 ? `<div class="field"><label>Who to email</label><div class="pick" id="oPick">${d.contacts.map((x, i) => x.email ? `<button type="button" class="chip${x === c ? " on" : ""}" data-i="${i}">${esc((x.person || x.org).split(/[,(]/)[0].trim())}<small>${esc((x.role || "").split(/[—(]/)[0].trim())}</small></button>` : "").join("")}</div></div>` : ""}
+      <div class="field"><label for="oTo">To</label><input id="oTo" value="${esc(dr.to)}" placeholder="name@company.com"></div>
+      <div class="field"><label for="oCc">CC</label><input id="oCc" value="${esc(dr.cc || "")}" placeholder="optional, e.g. second person on the team"></div>
+      <div class="field"><label for="oSub">Subject</label><input id="oSub" value="${esc(dr.subject)}"></div>
+      <div class="field"><label for="oBody">Email</label><textarea id="oBody">${esc(dr.body)}</textarea></div><p class="muted" id="oIntro" style="font-size:12.5px;margin:-4px 0 8px" hidden></p>
+      <div class="btns"><a class="btn sm" id="oWeb" href="#" target="_blank" rel="noopener">Send from Outlook</a><a class="btn line sm" id="oApp" href="#">Outlook app</a><button class="btn line sm" id="oCopy">Copy</button></div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the email in Outlook from eddie@elkacquisitions.com. You hit Send. Claude reads that mailbox, so replies show up here on their own. Or tell Claude in chat to send it.</p>
+      </div>
       ${c && c.phone && c.wa ? `<div id="waBox" style="margin-top:14px;border-top:1px solid var(--line,#2a2620);padding-top:12px"><div class="field"><label for="waMsg">WhatsApp to ${esc(c.person || c.org)}</label><textarea id="waMsg" style="min-height:120px">${esc(c.wa)}</textarea></div><div class="btns"><a class="btn sm" id="waGo" href="#" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn line sm" id="waDone">Mark as sent</button></div><p class="muted" id="waNote" style="font-size:12.5px;margin:8px 0 0">Opens WhatsApp with the message filled in. After you hit send there, come back and tap Mark as sent.</p></div>` : ""}
       <div id="oThread"></div>
     </div>
@@ -1372,15 +1381,28 @@ function findPage(id){
     ${d.src.length ? `<div class="card srcs"><h3>Sources</h3>${d.src.map(s => `<a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])} ↗</a>`).join("")}</div>` : ""}
   </div></div>`;
   $("#main").innerHTML = h;
+  const TRK = (S.tpl && S.tpl.track) || ""; /* tracking address lives in the private repo */
+  const links = () => { introNote(); const to = encodeURIComponent($("#oTo").value.trim()).replace(/%40/g, "@"), cc = $("#oCc") ? encodeURIComponent($("#oCc").value.trim().replace(/\s*[;,]\s*/g, ",")).replace(/%40/g, "@").replace(/%2C/g, ",") : "", s = encodeURIComponent($("#oSub").value), b = encodeURIComponent($("#oBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : "";
+    $("#oWeb").href = "https://outlook.office.com/mail/deeplink/compose?to=" + to + (cc ? "&cc=" + cc : "") + (bc ? "&bcc=" + bc : "") + "&subject=" + s + "&body=" + b;
+    $("#oApp").href = (/iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + to + (cc ? "&cc=" + cc : "") + (bc ? "&bcc=" + bc : "") + "&subject=" + s + "&body=" + b : "mailto:" + to + "?" + (cc ? "cc=" + cc + "&" : "") + (bc ? "bcc=" + bc + "&" : "") + "subject=" + s + "&body=" + b); };
+  ["#oTo", "#oCc", "#oSub", "#oBody"].forEach(s => { if ($(s)) $(s).oninput = links; }); links();
+  document.querySelectorAll("#oPick .chip").forEach(b => b.onclick = () => { const x = d.contacts[+b.dataset.i], r = draftFor(d, x); $("#oTo").value = r.to; if ($("#oCc")) $("#oCc").value = r.cc || ""; $("#oSub").value = r.subject; $("#oBody").value = r.body; document.querySelectorAll("#oPick .chip").forEach(z => z.classList.toggle("on", z === b)); links(); });
+  $("#oCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("#oBody").value); toast("Email copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
   const OP = "outreach/" + d.id + ".json"; let oSha = null;
   const showThread = o => {
-    const st = { outlook: "Opened in Outlook. Claude checks if it went out and tracks replies here.", requested: "Waiting for Claude to make the draft (within the hour).", draft: "Draft is ready. Open your ELK website chat in Claude and say \"send\" to approve it.", scheduled: "Going out " + (o.send_at ? new Date(o.send_at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "soon") + ". Replies go to you and Claude tracks them.", sent: o.via === "whatsapp" ? "Sent on WhatsApp. Waiting for a reply." : "Sent. Waiting for a reply.", replied: "They replied.", cancelled: "Cancelled." }[o.status] || o.status;
+    const st = { outlook: "Opened in Outlook. Once you hit Send there, Claude picks it up within the hour and tracks replies here.", requested: "Waiting for Claude to make the draft (within the hour).", draft: "Draft is ready. Open your ELK website chat in Claude and say \"send\" to approve it.", scheduled: "Going out " + (o.send_at ? new Date(o.send_at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "soon") + ". Replies go to you and Claude tracks them.", sent: o.via === "whatsapp" ? "Sent on WhatsApp. Waiting for a reply." : "Sent. Waiting for a reply.", replied: "They replied.", cancelled: "Cancelled." }[o.status] || o.status;
     const ti = thrInfo(o);
     $("#oThread").innerHTML = `<div class="thread" style="margin-top:12px;border-top:1px solid var(--line,#2a2620);padding-top:12px">${ti && ti.wait ? `<div class="turn" style="margin:0 0 10px"><b class="yt">Your turn.</b> ${esc(ti.who)} wrote ${esc(ago(ti.at))} and you haven't answered yet.${ti.opened ? " You opened a reply in Outlook; it moves out of this list once Claude sees it was sent." : ""} <button class="btn" id="tDone" style="margin-left:6px;padding:4px 10px;font-size:12.5px;background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">I already answered</button></div>` : ""}<div style="font-size:13.5px"><b style="color:var(--gold,#C9A45C)">${esc(st)}</b>${o.sent_at ? `<span class="muted"> · sent ${esc(new Date(o.sent_at).toLocaleDateString())} to ${esc(o.via === "whatsapp" ? o.to_phone : o.to)}</span>` : ""}</div>` +
       (o.messages || []).map(m => `<div style="margin-top:10px;font-size:13.5px"><div class="muted">${esc(m.from || "")} · ${esc(m.at ? new Date(m.at).toLocaleString() : "")}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(m.text || "")}</div>${(m.attachments || []).length ? `<div class="muted" style="margin-top:4px">📎 ${m.attachments.map(esc).join(", ")}</div>` : ""}</div>`).join("") +
       (o.note ? `<div class="muted" style="margin-top:10px;font-size:13px">${esc(o.note)}</div>` : "") +
-      (o.reply_draft && SHOWDR(o, ti) ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Reply to go over in chat</div>${o.reply_draft.note ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${esc(o.reply_draft.note)}</div>` : ""}<div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px;margin-top:2px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><div style="white-space:pre-wrap;margin-top:8px;font-size:14px">${esc(o.reply_draft.body)}</div><div class="dim" style="font-size:12px;margin-top:8px">Tell Claude in chat to send it, or what to change.</div></div>` : "") + `</div>`;
-    if ($("#oHead")) $("#oHead").textContent = "Conversation";
+      (o.reply_draft && SHOWDR(o, ti) ? `<div style="margin-top:14px;border:1px solid var(--gold,#C9A45C);border-radius:12px;padding:12px 14px"><div class="eyebrow" style="margin-bottom:6px">Your reply · ready to send</div>${o.reply_draft.note ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${esc(o.reply_draft.note)}</div>` : ""}<div style="font-size:13.5px"><b>To:</b> ${esc(o.reply_draft.to)}</div><div style="font-size:13.5px;margin-top:2px"><b>Subject:</b> ${esc(o.reply_draft.subject)}</div><textarea id="rBody" rows="10" style="width:100%;margin-top:8px;background:transparent;color:inherit;border:1px solid var(--line,#2a2620);border-radius:8px;padding:8px;font:inherit;font-size:14px">${esc(o.reply_draft.body)}</textarea><div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><a class="btn" id="rOpen" href="#">Reply in Outlook</a><button class="btn" id="rCopy" style="background:transparent;color:var(--gold,#C9A45C);border:1px solid var(--gold,#C9A45C)">Copy text</button></div><div class="dim" style="font-size:12px;margin-top:6px">Opens a new email in Outlook with this text filled in. On your phone it opens the Outlook app.</div></div>` : "") + `</div>`;
+    if (o.reply_draft && SHOWDR(o, ti)) {
+      const rl = () => { if (o.reply_draft.outlook_link){ const ro = $("#rOpen"); if (!/iPhone|iPad/i.test(navigator.userAgent)){ ro.href = o.reply_draft.outlook_link; ro.target = "_blank"; ro.textContent = "Open the reply"; if (!$("#rHint")){ const hn = document.createElement("div"); hn.id = "rHint"; hn.className = "muted"; hn.style.cssText = "font-size:12.5px;margin-top:6px"; hn.textContent = "The same reply is also at the top of Drafts in your Outlook app, on the same thread with everyone CC'd. Send it from either place."; (ro.closest(".btns") || ro.parentNode).after(hn); } } else { ro.href = "ms-outlook://"; ro.removeAttribute("target"); ro.textContent = "Open Outlook app"; if (!$("#rWeb")){ const w = document.createElement("a"); w.id = "rWeb"; w.href = o.reply_draft.outlook_link; w.target = "_blank"; w.rel = "noopener"; w.className = "btn line sm"; w.textContent = "Open on the web"; ro.after(w); } if (!$("#rHint")){ const hn = document.createElement("div"); hn.id = "rHint"; hn.className = "muted"; hn.style.cssText = "font-size:12.5px;margin-top:6px"; hn.textContent = "The reply is ready in Outlook. It is at the top of your Drafts folder, on the same thread, with everyone CC'd. Open it and hit Send."; (ro.closest(".btns") || ro.parentNode).after(hn); } } return; } const t = encodeURIComponent(o.reply_draft.to).replace(/%40/g, "@"), sj = encodeURIComponent(o.reply_draft.subject), bd = encodeURIComponent($("#rBody").value), bc = TRK ? encodeURIComponent(TRK).replace(/%40/g, "@") : ""; $("#rOpen").href = /iPhone|iPad/i.test(navigator.userAgent) ? "ms-outlook://compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd : "https://outlook.office.com/mail/deeplink/compose?to=" + t + (bc ? "&bcc=" + bc : "") + "&subject=" + sj + "&body=" + bd; if (!/iPhone|iPad/i.test(navigator.userAgent)) $("#rOpen").target = "_blank"; };
+      $("#rBody").oninput = rl; rl();
+      $("#rOpen").addEventListener("click", () => saveThr({ reply_opened_at: new Date().toISOString() }));
+      $("#rCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("#rBody").value); toast("Reply copied"); }catch(e){ toast("Couldn't copy. Select the text and copy it."); } };
+    }
+    composeMode(o);
     const td = $("#tDone"); if (td) td.onclick = async () => { await saveThr({ answered_at: new Date().toISOString() }); toast("Marked as answered"); };
   };
   const saveThr = async patch => {
@@ -1390,7 +1412,20 @@ function findPage(id){
       oSha = r.content && r.content.sha; const t = thrInfo(o); if (t) (S.thr = S.thr || {})[d.id] = t; showThread(o);
     }catch(e){ toast("Couldn't save. Try again."); }
   };
-  gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => {});
+  gh(cfg.room, P(OP)).then(f => { oSha = f.sha; showThread(JSON.parse(decode(f.content))); }).catch(() => composeMode(null));
+  const markOpened = () => {
+    const to = $("#oTo").value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast("Type the email address first"); return false; }
+    if (!sendGuard(to, $("#oCc") ? $("#oCc").value : "", $("#oSub").value, $("#oBody").value, d.id)) return false;
+    (async () => {
+      let o = {}; try{ const f = await gh(cfg.room, P(OP)); oSha = f.sha; o = JSON.parse(decode(f.content)); }catch(e){}
+      if (["sent", "replied"].includes(o.status)) return;
+      const at = new Date().toISOString();
+      o = Object.assign(o, { id: d.id, name: d.name, to, subject: $("#oSub").value, body: $("#oBody").value, via: "outlook", status: "outlook", opened_at: at, updated_at: at });
+      try{ const r = await gh(cfg.room, P(OP), { method: "PUT", body: JSON.stringify({ message: "Outreach opened in Outlook", content: b64u(JSON.stringify(o, null, 1)), sha: oSha || undefined }) }); oSha = r.content && r.content.sha; showThread(o); }catch(e){}
+    })();
+    return true;
+  };
   if ($("#waGo")){
     const wl = () => { $("#waGo").href = "https://wa.me/" + String(c.phone).replace(/[^0-9]/g, "") + "?text=" + encodeURIComponent($("#waMsg").value); };
     $("#waMsg").oninput = wl; wl();
@@ -1408,6 +1443,7 @@ function findPage(id){
       }catch(x){ bt.disabled = false; toast("Couldn't save. Try again."); }
     };
   }
+  ["#oWeb", "#oApp"].forEach(s => $(s).addEventListener("click", e => { if (!markOpened()) e.preventDefault(); }));
   $("#toRoom").onclick = () => { $("#f-name").value = d.name; $("#f-addr").value = d.addr; const k = bestContact(d); if (k) $("#f-from").value = (k.person ? k.person + ", " : "") + k.org; openSend(); };
 }
 
